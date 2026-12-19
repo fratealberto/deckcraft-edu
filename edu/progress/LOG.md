@@ -59,3 +59,4 @@ Entry format:
 - Done: `edu/scripts/remove-windows-toolchain.sh` removes the cross-build output, the `x86_64-pc-windows-gnu` Rust target and the mingw-w64 apt packages (by name, no autoremove; asks first). DEVELOPER_GUIDE §G updated.
 - Why: author request, to clean up WSL after P0.7.
 - Next: unchanged (P0.7 in progress by the author).
+- Follow-up: the script now requires `--interactive` (confirm each step) or `--yes`; without arguments it prints its help.
