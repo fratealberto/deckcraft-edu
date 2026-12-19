@@ -89,3 +89,9 @@ payload, regenerate the fallback. (2) Media referenced only from a tag is pruned
 carrier, decided in Phase 6. (3) No chunking of `EDU_PAYLOAD` unless a real limit is hit (PPTX
 reader caps all tags of a holder at 64 MiB).
 Instead of: D-002's `ShapeKind::Extension` (breaks upstream compatibility, more seams).
+
+**D-023 · 2026-12-19 · Windows builds are cross-compiled in WSL with the GNU target (`x86_64-pc-windows-gnu`, mingw-w64) through `edu/scripts/build-windows.sh` (closes O4).**
+Why: verified in P0.7, the desktop app builds and runs on Windows with no Windows-side toolchain.
+`cargo-xwin` (MSVC) and a native Windows clone stay as fallbacks if a Windows-only problem appears.
+Not yet checked in detail: icon embedding, audio and other Windows-specific behaviour; check them
+when a Windows-specific feature is developed. `edu/scripts/remove-windows-toolchain.sh` removes the toolchain.

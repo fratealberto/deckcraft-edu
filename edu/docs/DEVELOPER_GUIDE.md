@@ -149,5 +149,5 @@ spurious changes (file modes, line endings), and some build tools fail on UNC pa
 | **2. Cross-compile in WSL, MSVC target** | If option 1 fails, or to match official builds | `cargo install --locked cargo-xwin` and `sudo apt-get install -y clang lld`, then `cargo xwin build --release -p deckcraft --target x86_64-pc-windows-msvc`. xwin downloads the Microsoft CRT/SDK, so you must accept Microsoft's licence. |
 | **3. Separate native clone on Windows** | Debugging Windows-only behaviour | Install `rustup-init.exe` and *Visual Studio Build Tools* ("Desktop development with C++"), then `git clone` your fork into `C:\dev\deckcraft-edu`. Exchange work only through git (push from WSL, pull on Windows). |
 
-Which option works with upstream's build scripts (icon embedding, audio) is verified in task P0.7.
+Option 1 was verified in P0.7 (D-023): `deckcraft.exe` builds in WSL and runs on Windows. Options 2 and 3 remain fallbacks.
 The same applies to `edu-runner` (F5c), but for WSL users the Linux binary is enough (D-014).

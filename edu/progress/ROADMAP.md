@@ -10,7 +10,7 @@
 - [x] P0.4 Read upstream `docs/architecture.md`, `AGENTS.md`, `docs/file-format-parity.md`, `docs/control-protocol.md`
 - [x] P0.5 Fill the *Upstream map* in `ARCHITECTURE.md` (ShapeKind, render pictures/SVG, format, pptx tags/svgBlip, command registry, panels, theme tokens, layers)
 - [x] P0.6 Refine seams S1–S6 in `SEAMS.md` with exact files; decide O2
-- [ ] P0.7 Verify the Windows build from WSL (`edu/scripts/build-windows.sh`, gnu target; try `cargo xwin` if it fails); decide O4
+- [x] P0.7 Verify the Windows build from WSL (`edu/scripts/build-windows.sh`, gnu target; try `cargo xwin` if it fails); decide O4
 - [ ] P0.8 Verify WSL interop for runners: start Windows `python.exe` from WSL with a webcam demo, check stdout streaming (`-u`), Stop (process tree), cwd on the Linux file system, conda env DLL paths
 
 ## Phase 1 — Proof of concept: tagged-picture element (C1, C3, F1, F9; D-022)

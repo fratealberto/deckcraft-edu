@@ -61,3 +61,9 @@ Entry format:
 - Next: unchanged (P0.7 in progress by the author).
 - Follow-up: the script now requires `--interactive` (confirm each step) or `--yes`; without arguments it prints its help.
 - Follow-up: added `--dry-run` (prints the commands, changes nothing).
+
+## 2026-12-19 — Windows build verified (P0.7)
+- Done: the author cross-compiled `deckcraft.exe` in WSL with `build-windows.sh` (GNU target) and ran
+  it on Windows. D-023, O4 closed, DEVELOPER_GUIDE §G updated.
+- Open: Windows-specific details (icon, audio) not checked in depth.
+- Next: P0.8 WSL interop for runners.

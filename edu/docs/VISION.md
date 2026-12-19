@@ -62,5 +62,5 @@ interactive teaching material, while keeping full compatibility with upstream De
 | O1 | Public product name: the ArtCraft/DeckCraft names and logos are trademarks of upstream. "DeckCraft Edu" is an internal working name; pick a distinct name before any public release. | open |
 | O2 | Where exactly the payload lives in PPTX (shape tags vs custom XML part) and whether upstream already supports `svgBlip`. | **decided: D-022** (shape tags + `svgBlip`, supported by craft-drawingml) |
 | O3 | Math renderer: Typst (+ mitex) vs a lighter crate. WASM binary size matters. | to decide in Phase 3 |
-| O4 | Windows build of the desktop app: cross-compile from WSL (`x86_64-pc-windows-gnu` or `cargo-xwin`/MSVC) vs a native Windows clone. | verify in Phase 0 (P0.7) |
+| O4 | Windows build of the desktop app: cross-compile from WSL (`x86_64-pc-windows-gnu` or `cargo-xwin`/MSVC) vs a native Windows clone. | **decided: D-023** (GNU target cross-compiled in WSL) |
 | O5 | Edu element carrier: new `ShapeKind` variant or `Picture` + shape tags. | **decided: D-022** (Picture + tags) |
