@@ -145,7 +145,7 @@ spurious changes (file modes, line endings), and some build tools fail on UNC pa
 
 | Option | When | How |
 |--------|------|-----|
-| **1. Cross-compile in WSL, GNU target** (default) | Quick Windows test of your changes | `edu/scripts/build-windows.sh` (installs `mingw-w64` and the `x86_64-pc-windows-gnu` target the first time). Output: `target/x86_64-pc-windows-gnu/release/deckcraft.exe`. You can start it straight from WSL: interop opens it on the Windows desktop. `--copy <windows-dir>` copies it, e.g. to `/mnt/c/Users/<you>/Apps/`. |
+| **1. Cross-compile in WSL, GNU target** (default) | Quick Windows test of your changes | `edu/scripts/build-windows.sh` (installs `mingw-w64` and the `x86_64-pc-windows-gnu` target the first time). Output: `target/x86_64-pc-windows-gnu/release/deckcraft.exe`. You can start it straight from WSL: interop opens it on the Windows desktop. `--copy <windows-dir>` copies it, e.g. to `/mnt/c/Users/<you>/Apps/`. `edu/scripts/remove-windows-toolchain.sh` removes the build output, the Rust target and the mingw-w64 packages again (asks first; `--keep-build` keeps the `.exe`). |
 | **2. Cross-compile in WSL, MSVC target** | If option 1 fails, or to match official builds | `cargo install --locked cargo-xwin` and `sudo apt-get install -y clang lld`, then `cargo xwin build --release -p deckcraft --target x86_64-pc-windows-msvc`. xwin downloads the Microsoft CRT/SDK, so you must accept Microsoft's licence. |
 | **3. Separate native clone on Windows** | Debugging Windows-only behaviour | Install `rustup-init.exe` and *Visual Studio Build Tools* ("Desktop development with C++"), then `git clone` your fork into `C:\dev\deckcraft-edu`. Exchange work only through git (push from WSL, pull on Windows). |
 

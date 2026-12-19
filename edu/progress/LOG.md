@@ -54,3 +54,8 @@ Entry format:
   without embedded fonts). Media referenced only from tags would be pruned: doc bundles need their
   own carrier (Phase 6).
 - Next: P0.7 Windows build from WSL, then P0.8.
+
+## 2026-12-19 — Windows toolchain removal script
+- Done: `edu/scripts/remove-windows-toolchain.sh` removes the cross-build output, the `x86_64-pc-windows-gnu` Rust target and the mingw-w64 apt packages (by name, no autoremove; asks first). DEVELOPER_GUIDE §G updated.
+- Why: author request, to clean up WSL after P0.7.
+- Next: unchanged (P0.7 in progress by the author).
