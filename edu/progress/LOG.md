@@ -43,3 +43,14 @@ Entry format:
   unreadable by upstream builds; command registry, panes, dialogs, ribbon and overlays are closed lists.
 - Open: O5 (carrier: new variant vs Picture + tags; proposal: tags). `/edu-sync` never run.
 - Next: author decides O5; then D-022, P0.6 seams.
+
+## 2026-12-19 — Upstream sync; D-022 carrier; seams refined (P0.6)
+- Done: `/edu-sync` (first run): upstream unchanged at 68caaba7, sync recorded, quick checks pass.
+  Author chose plan B: D-022 (Edu element = Picture + `EDU_*` shape tags), D-002 superseded, O2 and
+  O5 closed. Rewrote ARCHITECTURE §2/§3/§6, FORMATS §1/§6, SEAMS S1–S6 with exact files and lines,
+  Phase 1 tasks.
+- Why: tags already round-trip in `.deckcraft` and PPTX and keep Edu decks readable by upstream.
+- Findings: no upstream overlap with Edu features in this sync. `../craft-fonts` missing (builds
+  without embedded fonts). Media referenced only from tags would be pruned: doc bundles need their
+  own carrier (Phase 6).
+- Next: P0.7 Windows build from WSL, then P0.8.

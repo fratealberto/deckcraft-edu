@@ -9,20 +9,20 @@
 - [x] P0.3 VS Code Remote-WSL with the Claude Code and rust-analyzer extensions installed in WSL; `/edu-resume` works
 - [x] P0.4 Read upstream `docs/architecture.md`, `AGENTS.md`, `docs/file-format-parity.md`, `docs/control-protocol.md`
 - [x] P0.5 Fill the *Upstream map* in `ARCHITECTURE.md` (ShapeKind, render pictures/SVG, format, pptx tags/svgBlip, command registry, panels, theme tokens, layers)
-- [ ] P0.6 Refine seams S1–S6 in `SEAMS.md` with exact files; decide O2
+- [x] P0.6 Refine seams S1–S6 in `SEAMS.md` with exact files; decide O2
 - [ ] P0.7 Verify the Windows build from WSL (`edu/scripts/build-windows.sh`, gnu target; try `cargo xwin` if it fails); decide O4
 - [ ] P0.8 Verify WSL interop for runners: start Windows `python.exe` from WSL with a webcam demo, check stdout streaming (`-u`), Stop (process tree), cwd on the Linux file system, conda env DLL paths
 
-## Phase 1 — Proof of concept: generic extension element (C1, C3, F1, F9)
-- [ ] P1.1 Seam S6: `edu-core` crate in workspace and layers (empty crate with docs header)
-- [ ] P1.2 Seam S1: `ShapeKind::Extension` + model tests
-- [ ] P1.3 `edu-core`: envelope, `ExtensionKind` trait and registry, fallback (SVG + PNG) helpers
-- [ ] P1.4 Seam S2: render the fallback; verify on screen and in PDF
-- [ ] P1.5 `edu-code`: inline code → syntect → SVG fallback; command `edu.insert_code`
-- [ ] P1.6 Seam S3: `.deckcraft` round-trip test
-- [ ] P1.7 Seam S4: PPTX round-trip (picture + svgBlip + tags); manual check in PowerPoint and LibreOffice
-- [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers)
-- [ ] P1.9 Demo deck in `edu/examples/`; screenshots; draft upstream proposal (DEVELOPER_GUIDE §E)
+## Phase 1 — Proof of concept: tagged-picture element (C1, C3, F1, F9; D-022)
+- [ ] P1.1 Seam S6 (part): `edu-core` crate in workspace and layers (empty crate with docs header)
+- [ ] P1.2 Seam S1: `PictureFill.svg` + media walker; model/format round-trip test (old files still load)
+- [ ] P1.3 Seam S2: draw SVG pictures through craft-svg; render test (SVG picture is drawn, not the missing box); check WASM
+- [ ] P1.4 Seam S3: PPTX round-trip of `svgBlip`; test
+- [ ] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
+- [ ] P1.6 Seam S4: command registration hook; `edu-code`: inline code → syntect → SVG/PNG fallback; command `edu.insertCode` (passes engine hostile-params tests)
+- [ ] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint and LibreOffice; open an Edu deck in unmodified upstream DeckCraft
+- [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers); locate the slideshow overlay hook
+- [ ] P1.9 Demo deck in `edu/examples/`; screenshots; draft upstream proposal for S1–S5 (DEVELOPER_GUIDE §E)
 
 ## Phase 2 — File-backed code and editing (F2, F3, F8)
 - [ ] P2.1 Region parser (VS Code / generic / Asciidoctor) + symbol extraction (Python) + tests

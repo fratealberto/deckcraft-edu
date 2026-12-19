@@ -38,29 +38,34 @@
 | Workspace | `Cargo.toml` | `members = ["crates/*", …]` (glob: `crates/edu-*` join automatically); `[workspace.dependencies]` holds the internal path crates; lints `[lints] workspace = true`. |
 | App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | One `edu::register()` at the top of each `main`, before the first `command_specs()`. |
 
-**Finding that affects D-002**: a picture with Edu tags round-trips through `.deckcraft` and PPTX
-and opens in unmodified DeckCraft, while a new `ShapeKind` variant breaks opening in upstream
-builds and needs a mapping in `craft_pptx` anyway. See open question O5 in VISION.md.
+**Finding that led to D-022**: a picture with Edu tags round-trips through `.deckcraft` and PPTX
+and opens in unmodified DeckCraft, while a new `ShapeKind` variant breaks opening in upstream builds
+and needs a mapping in `craft_pptx` anyway.
 
-## 2. Core idea: one generic extension element
+## 2. Core idea: an Edu element is a tagged picture (D-022)
 
-Instead of one upstream change per feature, add **one** generic element (seam S1):
+No new element type upstream. An Edu element is an ordinary `ShapeKind::Picture` whose shape tags
+say what it is:
 
-```rust
-ShapeKind::Extension(ExtensionShape)
-
-struct ExtensionShape {
-    kind: String,              // "edu.code", "edu.markdown", "edu.docs", "edu.console"
-    version: u32,              // payload schema version, migrated by the owning crate
-    payload: serde_json::Value,// element data, opaque to upstream
-    fallback: FallbackRef,     // media id of the SVG (+ PNG) rendering
+```text
+Shape {
+  kind: Picture { fill: PictureFill {
+      media: <PNG fallback>,          // what any DeckCraft or PowerPoint shows
+      svg:   Some(<SVG fallback>),    // seam S1; drawn when present (S2), written as svgBlip (S3)
+      .. } },
+  tags: [ ("EDU_KIND", "edu.code"),   // the element kind
+          ("EDU_VERSION", "1"),       // payload schema version, migrated by the owning crate
+          ("EDU_PAYLOAD", "{…}") ],   // compact JSON envelope (FORMATS.md §1)
+  ..
 }
 ```
 
-**The fallback SVG is the canonical static rendering.** Upstream code never needs to understand
-Edu elements. It only draws the fallback (on screen, in PDF, as a PNG export and in PPTX). Edu
-crates regenerate the fallback whenever the payload or style changes. This keeps the seams small
-and makes the whole design degrade gracefully (C3).
+**The fallback is the canonical static rendering.** Upstream code never needs to understand
+Edu elements: it draws, prints and exports a picture. Edu crates regenerate the fallback whenever
+the payload or style changes, and re-validate an element when they meet it, because upstream may
+have cropped, recoloured or replaced the picture while keeping the tags. This keeps the seams small
+and makes the whole design degrade gracefully (C3): an Edu deck opened in upstream DeckCraft or in
+PowerPoint shows the pictures, and the tags survive their saves.
 
 Interactivity (scrolling, editing, run buttons, docs browsing) is an **egui overlay** placed over
 the element's rectangle when the slide is shown at 1:1 in the editor or in the slideshow. The
@@ -87,6 +92,9 @@ overlay is provided by the Edu crate through a registry (seam S5).
 
 Rules: dependencies only point downwards; there are no cycles between Edu crates; shared logic
 lives in `edu-core` (no duplication). Exact layer placement is checked against `xtask/src/layers.rs`.
+A crate that defines engine commands depends on `engine` (L5), so it sits at L6 and registers its
+`CommandSpec`s through seam S4 from the apps; `edu-ui` depends on `ui-egui` through an
+`INTRA_LAYER_ORDER` entry (seam S6).
 
 ## 4. Key flows
 
@@ -135,8 +143,9 @@ attachments. Slide-only PDF reuses upstream `pdf`, with vector fallbacks.
 | Doc import (provider) | ✔ | ✔ | ✔ | import a prebuilt bundle only |
 | Export HTML/PDF | ✔ | ✔ | ✔ | ✔ (where upstream supports file saving) |
 
-## 6. Seams (planned; the authoritative list is [SEAMS.md](SEAMS.md))
+## 6. Seams (the authoritative list is [SEAMS.md](SEAMS.md))
 
-S0 `CLAUDE.md` import line · S1 `ShapeKind::Extension` in `model` · S2 draw the fallback in
-`render` · S3 persist in `format` · S4 PPTX mapping (picture + `svgBlip` + tags) · S5 UI hook for
-overlays, panels and command registration · S6 register `edu-*` crates in the workspace and layers.
+S0 `CLAUDE.md` import line · S1 `PictureFill.svg` in `model` (+ media walker) · S2 draw SVG
+pictures in `render` (craft-svg) · S3 map `svg` ↔ `svgBlip` in `pptx/convert.rs` · S4 command
+registration hook in `engine` · S5 UI hooks for panes and canvas overlays · S6 workspace, layers
+and app registration calls.

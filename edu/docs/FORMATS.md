@@ -3,11 +3,13 @@
 > Every format here is **versioned**. Changing a schema means bumping its version, adding a
 > migration in the owning crate and recording it in [DECISIONS.md](DECISIONS.md).
 
-## 1. Extension payload envelope (stored in `ShapeKind::Extension`)
+## 1. Extension payload envelope (stored in the `EDU_PAYLOAD` shape tag, D-022)
 
 ```jsonc
 { "kind": "edu.code", "version": 1, "data": { /* kind-specific, see below */ } }
 ```
+The same `kind` and `version` are also stored in the `EDU_KIND` and `EDU_VERSION` tags, so an element
+can be recognised without parsing the payload. On mismatch the payload wins and the tags are rewritten.
 
 ### `edu.code` v1
 ```jsonc
@@ -157,6 +159,6 @@ that are referenced and keeps the same relative layout, so no path rewriting is 
 
 | Target | Representation |
 |--------|----------------|
-| `.deckcraft` | `Extension` shape in `presentation.json`. Fallback SVG/PNG and bundles in `media/`. (Exact form decided by seam S3.) |
-| `.pptx` | `p:pic`: PNG `a:blip` plus an `asvg:svgBlip` extension (SVG). Payload in shape tags (`p:custDataLst`): `EDU_KIND`, `EDU_VERSION`, `EDU_PAYLOAD` (compact JSON, chunked if large). **Decided in the Phase 1 PoC (O2).** |
+| `.deckcraft` | A picture shape in `presentation.json` with the `EDU_*` entries in `tags`; PNG fallback (`fill.media`) and SVG fallback (`fill.svg`, seam S1) in `media/`. Builds without S1 ignore `svg` and show the PNG. Large blobs such as doc bundles: carrier decided in Phase 6 (D-022). |
+| `.pptx` | `p:pic`: PNG `a:blip` plus an `asvg:svgBlip` extension (SVG). Payload in shape tags (`p:custDataLst` → `ppt/tags/tagN.xml`): `EDU_KIND`, `EDU_VERSION`, `EDU_PAYLOAD` (compact JSON; no chunking, the reader caps a holder's tags at 64 MiB). Decided in D-022. |
 | PDF/PNG | Fallback (vector in PDF where upstream allows). |

@@ -3,25 +3,23 @@
 **Updated:** 2026-12-19 (3rd session) · **Phase:** 0 — Setup · **Branch:** `edu/main`
 
 ## State
-Bootstrap done (P0.1–P0.3). Upstream study done (P0.4–P0.5): the *Upstream map* in
-`edu/docs/ARCHITECTURE.md` §1 lists every touch point with file:line (upstream 68caaba7,
-craft-libs c7f3ca3). The study opened **O5** (`VISION.md`): it questions D-002.
+Phase 0: P0.1–P0.6 done. Upstream synced (68caaba7, no new commits). O5 decided as **D-022**: an Edu
+element is a `Picture` with `EDU_KIND`/`EDU_VERSION`/`EDU_PAYLOAD` shape tags (D-002 superseded).
+SEAMS.md S1–S6 rewritten with exact files/lines; Phase 1 tasks in ROADMAP.md adjusted.
 
 ## In progress
-_Nothing._ Waiting for the author's decision on O5.
+_Nothing._
 
 ## Next action
-1. **Author:** decide O5. (A) new `ShapeKind::Extension` variant (D-002), or (B) an ordinary
-   `Picture` carrying `EDU_KIND`/`EDU_VERSION`/`EDU_PAYLOAD` shape tags (proposal). Facts for the
-   choice: ARCHITECTURE.md §1 "Upstream map" and the note below it.
-2. **AI, after the decision:** record it in DECISIONS.md (D-022; mark D-002 superseded if B), update
-   ARCHITECTURE.md §2/§6 and FORMATS.md, then P0.6: rewrite SEAMS.md S1–S6 with exact files. With B
-   the expected seams are: SVG branch in `render/src/images.rs` `decode_at` (via craft-svg), `svg`
-   field on model `PictureFill` + mapping in `pptx/src/convert.rs:181-204` (svgBlip), command
-   registration hook in `engine/src/cmd.rs:161`, pane/overlay hooks in `ui-egui/src/panels.rs:83,156`
-   and `canvas.rs:96-110`, workspace + `xtask/src/layers.rs` rows.
-3. Then P0.7 (Windows build from WSL) and P0.8 (WSL interop for runners).
-4. Pending: `/edu-sync` was never run (`UPSTREAM_SYNC` = never).
+P0.7: verify the Windows build from WSL.
+1. Read `edu/scripts/build-windows.sh` and DEVELOPER_GUIDE §G; run it (gnu target
+   `x86_64-pc-windows-gnu`; needs `rustup target add` and mingw-w64, ask the author before `apt`).
+2. If it fails, try `cargo xwin` (MSVC). Record the outcome as D-023 and close O4 in VISION.md.
+3. Then P0.8 (WSL interop for runners: Windows `python.exe` from WSL, `-u` streaming, Stop of the
+   process tree, cwd on the Linux file system, conda env DLL paths) — needs the author's Windows
+   Python/conda install; ask for the paths.
+After P0.8: `check.sh --full`, close Phase 0, start P1.1.
 
 ## Pending decisions / blockers
-- **O5 carrier (blocks P0.6 and Phase 1).** O1 product name (not blocking). O2 depends on O5. O4 in P0.7, O3 in Phase 3.
+- O1 product name (not blocking). O4 in P0.7, O3 in Phase 3. O2 and O5 closed by D-022.
+- `../craft-fonts` is missing: builds embed no craft-fonts (warning from `crates/fonts/build.rs`). Author: clone storytold/craft-fonts beside the repo if renders should match upstream.

@@ -11,9 +11,12 @@
 | ID | File(s) | Purpose | Status | Upstreamable |
 |----|---------|---------|--------|--------------|
 | S0 | `CLAUDE.md` | Append `@edu/docs/AI_GUIDE.md` so every AI session loads the Edu guide | applied by bootstrap | no (fork only) |
-| S1 | `crates/model/…` | `ShapeKind::Extension(ExtensionShape)` | planned (Phase 1) | yes |
-| S2 | `crates/render/…` | Draw the extension fallback (SVG) | planned (Phase 1) | yes |
-| S3 | `crates/format/…` | Persist extension shapes and their media in `.deckcraft` | planned (Phase 1) | yes |
-| S4 | `crates/pptx/…` | Write/read picture + `svgBlip` + shape tags for extension shapes | planned (Phase 1) | yes |
-| S5 | `crates/ui-egui/…`, `crates/engine/…` | Registry hook: overlays, property panels, commands from external crates | planned (Phase 1) | yes |
-| S6 | `Cargo.toml`, `xtask/src/layers.rs`, `apps/*` | Add `edu-*` crates to the workspace, layers and apps | planned (Phase 1) | no |
+| S1 | `crates/model/src/style.rs:168-184` (`PictureFill`), `crates/engine/src/media_refs.rs:29-34` (`picture()` walker) | Add `svg: Option<MediaId>` (`#[serde(default, skip_serializing_if = "Option::is_none")]`) and report it to the media walker so it is kept, remapped and not pruned | planned (Phase 1) | yes: fixes lost SVG pictures |
+| S2 | `crates/render/src/images.rs:124-137` (`decode_at`), `crates/render/src/paint.rs:190-213` (`picture`), `crates/render/Cargo.toml` | Rasterise SVG at the target size through craft-svg (`tree`, `draw`), like `metafile.rs` does for EMF/WMF; `paint::picture` prefers `svg` over `media` when it decodes | planned (Phase 1) | yes: SVG insertion parity |
+| S3 | `crates/pptx/src/convert.rs:181-204` (`picture_fill_to` / `picture_fill_from`) | Map model `svg` ↔ `craft_drawingml` `PictureFill.svg` (`asvg:svgBlip`, already read and written by craft-drawingml) | planned (Phase 1) | yes: keeps svgBlip on round trip |
+| S4 | `crates/engine/src/cmd.rs:161-195` (`command_specs`) | Registration hook: `pub fn register_specs(f: fn() -> Vec<CommandSpec>)` stored in a static list that `get_or_init` reads after the built-in modules; must run before the first `command_specs()` call | planned (Phase 1) | yes: external command providers |
+| S5 | `crates/ui-egui/src/panels.rs:83-94, 156-167` (pane title/body), `crates/ui-egui/src/canvas.rs:96-110` (overlay sequence) | Registry of external panes (`Pane::Task` id → title, body fn) and canvas overlays (fn called after `handles::show`). Slideshow overlays: to be located in Phase 1 (P1.8) | planned (Phase 1) | yes |
+| S6 | `Cargo.toml` (`[workspace.dependencies]`), `xtask/src/layers.rs:35-66` (`TABLE`, `INTRA_LAYER_ORDER`), `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs` (`start`), their `Cargo.toml` | Add `edu-*` crates to the workspace dependencies and layers; call `edu_ui::register()` (or `edu_core` for CLI) at the top of each `main` | planned (Phase 1) | no |
+
+No seam in `crates/format`: unknown fields are ignored by upstream readers and `svg` is an ordinary
+serde field (D-022). Line numbers refer to upstream 68caaba7; re-check them after each sync.

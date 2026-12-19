@@ -10,7 +10,7 @@ Why: merges never rewrite history, nothing needs a force-push, and interrupted w
 Instead of: a separate rebased `edu/seams` branch (proposed first, rejected as too much friction).
 An upstream PR will be built later by cherry-picking seam commits onto a fresh branch.
 
-**D-002 · 2026-12-19 · One generic `ShapeKind::Extension` element, with a fallback SVG as the canonical static rendering.**
+**D-002 · 2026-12-19 · One generic `ShapeKind::Extension` element, with a fallback SVG as the canonical static rendering.** — *Superseded by D-022 (carrier); the fallback idea stands.*
 Why: one small seam set instead of one per feature. Upstream renders, prints and exports Edu
 elements without understanding them. Gives graceful degradation (C3).
 
@@ -71,3 +71,21 @@ Why: the legacy `adoc2rjs.py` needed `sed` rewriting of paths after export. A fi
 **D-021 · 2026-12-19 · Never build the WSL working tree from Windows; Windows binaries come from cross-compilation in WSL or from a separate native Windows clone.**
 Why: building over `\\wsl.localhost` is slow, a shared `target/` and git tree used from two OSes cause
 conflicts, and UNC paths break some build tools. See DEVELOPER_GUIDE §G. The method is confirmed in P0.7.
+
+**D-022 · 2026-12-19 · An Edu element is an ordinary `ShapeKind::Picture` marked by shape tags; no new `ShapeKind` variant (resolves O5 and O2).**
+The picture's `PictureFill.media` is the PNG fallback; a new `PictureFill.svg` (seam S1) holds the SVG
+fallback. Shape tags (`Shape.tags`, `p:custDataLst` in PPTX) carry `EDU_KIND`, `EDU_VERSION` and
+`EDU_PAYLOAD` (compact JSON envelope, FORMATS.md §1). A shape is an Edu element iff it is a picture
+with an `EDU_KIND` tag.
+Why: Phase 0 found that tags already round-trip through `.deckcraft` and PPTX, that an unknown
+`ShapeKind` makes a `.deckcraft` file unreadable by upstream builds, and that `craft_pptx` has its
+own closed `ShapeKind`. With tags, Edu decks open in unmodified DeckCraft and PowerPoint as pictures,
+and the model/format/PPTX seams shrink to the `svg` field, which also fixes an upstream gap (SVG
+pictures and `svgBlip` are dropped today).
+Consequences: (1) Edu code must re-validate the element whenever it sees it (upstream may crop,
+recolour or replace the picture and keep the tags): if the picture media no longer matches the
+payload, regenerate the fallback. (2) Media referenced only from a tag is pruned by
+`engine/src/media_refs.rs` and not written to PPTX, so large data (doc bundles, F6) needs its own
+carrier, decided in Phase 6. (3) No chunking of `EDU_PAYLOAD` unless a real limit is hit (PPTX
+reader caps all tags of a holder at 64 MiB).
+Instead of: D-002's `ShapeKind::Extension` (breaks upstream compatibility, more seams).
