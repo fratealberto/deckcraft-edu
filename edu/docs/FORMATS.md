@@ -1,0 +1,162 @@
+# DeckCraft Edu — Data formats
+
+> Every format here is **versioned**. Changing a schema means bumping its version, adding a
+> migration in the owning crate and recording it in [DECISIONS.md](DECISIONS.md).
+
+## 1. Extension payload envelope (stored in `ShapeKind::Extension`)
+
+```jsonc
+{ "kind": "edu.code", "version": 1, "data": { /* kind-specific, see below */ } }
+```
+
+### `edu.code` v1
+```jsonc
+{
+  "language": "python",                 // syntect syntax name or file extension
+  "text": "…",                          // inline code; for file-backed code, the snapshot
+  "source": {                           // optional: present only for file-backed code
+    "path": "examples/filters.py",      // relative to the deck file, always forward slashes
+    "select": { "region": "gauss" },    // or { "symbol": "main" } or { "lines": [12, 40] } or {} for the whole file
+    "hash": "sha256:…"                  // hash of the selected text when the snapshot was taken
+  },
+  "runner": "python",                   // optional: tool name in tools.toml
+  "env": "tf215",                       // optional: environment name; default = the deck's env
+  "style": { "preset": "code-small",    // optional: named preset defined at deck level (F8)
+             "font": "…", "size_pt": 14, "theme": "…", "line_numbers": true,
+             "wrap": false, "scroll_x": true, "scroll_y": true }
+}
+```
+`style` fields are optional. Resolution order: element field → preset → deck theme. The same
+`style` shape is reused by every kind. Presets live in the deck-level Edu settings:
+`{ "presets": { "code-small": { "size_pt": 11, "line_numbers": false } }, "env": "devel" }`.
+
+`symbol` selection (Python, v1): `def`/`class` with that name at any nesting level, including
+decorators and docstring, up to the next line with smaller or equal indentation. Blank and comment
+lines inside are kept, trailing blank lines are dropped. Dotted names select methods: `Class.method`.
+
+### `edu.markdown` v1
+`{ "text": "…markdown…", "style": { … } }`
+
+### `edu.docs` v1
+```jsonc
+{ "bundle": "<media id of the bundle zip>", "entry": "cv2.GaussianBlur",
+  "sections": ["signature", "brief", "params"],   // omitted = full page
+  "max_lines": 50,                                 // optional excerpt limit (scroll for the rest)
+  "style": { … } }
+```
+
+### `edu.console` v1
+`{ "source_element": "<shape id of an edu.code>", "runner": "python", "style": { … } }`
+
+### `edu.launch` v1
+```jsonc
+{ "label": "Webcam demo", "runner": "python-win", "env": "devel",
+  "file": "demo/webcam_edges.py", "args": ["--camera", "0"],
+  "console": false,            // GUI demos open their own windows
+  "single_instance": true,     // a new launch stops the previous one
+  "style": { … } }
+```
+The working directory is the file's folder.
+
+### `edu.diagram` v1
+`{ "renderer": "kroki", "language": "plantuml", "source": "…", "svg": "<media id of the cached SVG>", "style": { … } }`
+
+## 2. Region markers (F2)
+
+A region starts and ends on comment lines. Accepted forms (the comment token depends on the language):
+
+| Style | Start | End |
+|-------|-------|-----|
+| VS Code | `#region name` · `// #region name` | `#endregion` · `// #endregion` |
+| Generic | `region: name` | `endregion` |
+| Asciidoctor | `tag::name[]` | `end::name[]` |
+
+Marker lines are never shown. Nested regions are allowed, and markers of *other* regions inside a
+selected region are hidden too. These are the same rules as Asciidoctor, so existing course
+material keeps working.
+
+## 3. `tools.toml` v1 (user level: `$XDG_CONFIG_HOME/deckcraft-edu/tools.toml`)
+
+See [../templates/tools.example.toml](../templates/tools.example.toml).
+
+- `[envs.<name>]`: `label`, `platform` (`"linux"` | `"windows"`), `python` (path to the
+  interpreter), `activate` (optional: `"conda"` adds the env's `Library/bin` etc. to `PATH`, or a
+  command prefix such as `["mamba", "run", "-n", "X"]`), `env_vars{}`.
+- `[runners.<name>]`: `label`, `platform` (`"linux"` default | `"windows"`), `cmd` (may be
+  `"{python}"` = the selected env's interpreter), `args[]`, `env_vars{}`, `cwd`, `extensions[]`,
+  `timeout_s`, `stdin` (bool), `default_env`.
+- `[docs.providers.<name>]`: `label`, `platform`, `cmd`, `args[]`, `env_vars{}`.
+- `[renderers.<name>]` (diagrams): either `urls = ["http://local-kroki:8000", "https://kroki.io"]`
+  (tried in order) or `cmd`/`args[]` for a local CLI that reads stdin and writes SVG to stdout.
+- Placeholders: `{file}` (temp or real source file), `{dir}`, `{stem}`, `{deck_dir}`,
+  `{module}`, `{outdir}`, `{python}`. `~` is expanded. Path placeholders are translated
+  automatically when `platform` differs from the host (WSL ↔ Windows).
+- Commands are always an argument list. They never go through a shell unless `cmd` is a shell explicitly.
+- The deck embeds a copy of the entries it uses (the same TOML subset, as a media part). Importing it
+  always requires confirmation.
+
+## 4. Doc bundle v1 (F6) — produced by external providers
+
+```
+bundle/
+  manifest.json
+  pages/<symbol>.md
+  assets/<sha256>.<png|svg>
+```
+
+`manifest.json`:
+```jsonc
+{ "format": "edu-doc-bundle", "version": 1,
+  "library": "opencv-python", "library_version": "4.10.0", "generated": "2026-12-19T10:00:00Z",
+  "entries": [ { "id": "cv2.GaussianBlur", "kind": "function", "parent": "cv2",
+                 "signatures": ["GaussianBlur(src, ksize, sigmaX[, dst[, sigmaY[, borderType]]]) -> dst"],
+                 "summary": "Blurs an image using a Gaussian filter.", "page": "pages/cv2.GaussianBlur.md" } ] }
+```
+
+Each page uses fixed level-2 headings, so `edu.docs` can show excerpts:
+`## Signature` · `## Brief` · `## Description` · `## Parameters` · `## Returns` · `## Notes` ·
+`## Examples` · `## See also`. Missing sections are omitted. Overloads list multiple signatures.
+
+Page rules. Providers must normalise to these:
+- CommonMark + GFM tables. Code in fenced blocks with a language.
+- **Math only as `$…$` (inline) and `$$…$$` (display), with LaTeX content.**
+  Converters needed: RST `:math:` / `.. math::` (NumPy, PyTorch, JAX), Doxygen `\f$…\f$` / `\f[…\f]`
+  (OpenCV), `\\(…\\)` / `\\[…\\]` (TensorFlow/Keras).
+- **Images local only**: download remote images, store them in `assets/` by hash, link relatively.
+  Plots that can't be generated (`.. plot::`) become a note with the source code.
+- Cross references: `[text](edu:cv2.blur)` links to another entry. Unknown targets become plain text.
+
+### OpenCV (Doxygen-derived) normalisation rules
+Lessons from the legacy `cvhelp.py`:
+- Strip the `. ` prefix that cv2 docstrings put on every line. Lines containing only `.` are paragraph breaks.
+- Text before `@brief` is the signature block (one line per overload). `@overload` starts another overload.
+- `@brief` → Brief · `@param name text` → a Parameters item · `@return` → Returns · `@note` → Notes ·
+  `@sa` → See also (as `edu:` links) · `\par Title` → bold paragraph title · `@code`…`@endcode` →
+  fenced block. Detect the language (OpenCV examples are often C++ even in Python docs).
+- Math: `\f$…\f$` → `$…$`; `\f[…\f]` (also across several lines) → `$$…$$`.
+- **Expand OpenCV's custom LaTeX macros**, because no math engine knows them: `\vecthreethree{9 args}` →
+  `\begin{bmatrix}…\end{bmatrix}`, plus the other macros from OpenCV's MathJax config
+  (`\vecthree`, `\fork`, `\forkthree`, `\cvarg`, `\matTT`, …). Keep the macro table in the provider, in one place.
+- Images `![](pics/x.png)` and `@image html x.png` refer to files that are not in the wheel: fetch
+  them from docs.opencv.org for the installed version, or drop them with a note.
+
+## 5. Lesson folder (F11)
+
+```
+my-lesson/
+  lesson.deckcraft      # or .pptx
+  src/                  # file-backed code (F2)
+  demo/                 # programs started by edu.launch (F5b)
+  imgs/                 # images used by the deck or demos
+  export/               # generated output (HTML site, PDFs); safe to delete
+```
+Every path stored in a deck is relative to the deck's folder. Export copies only the resources
+that are referenced and keeps the same relative layout, so no path rewriting is needed.
+
+## 6. Mapping to other formats (F9)
+
+| Target | Representation |
+|--------|----------------|
+| `.deckcraft` | `Extension` shape in `presentation.json`. Fallback SVG/PNG and bundles in `media/`. (Exact form decided by seam S3.) |
+| `.pptx` | `p:pic`: PNG `a:blip` plus an `asvg:svgBlip` extension (SVG). Payload in shape tags (`p:custDataLst`): `EDU_KIND`, `EDU_VERSION`, `EDU_PAYLOAD` (compact JSON, chunked if large). **Decided in the Phase 1 PoC (O2).** |
+| PDF/PNG | Fallback (vector in PDF where upstream allows). |

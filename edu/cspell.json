@@ -1,0 +1,16 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "ignorePaths": ["progress/LOG.md"],
+  "words": [
+    "deckcraft", "storytold", "egui", "eframe", "wgpu", "vello", "rustup", "rustfmt", "clippy",
+    "xtask", "xwin", "mingw", "WSLg", "Asciidoctor", "asciidoc", "revealjs", "syntect", "comrak",
+    "Typst", "mitex", "usvg", "resvg", "thiserror", "Kroki", "Graphviz", "Pyodide", "Jupyter",
+    "JupyterLite", "numpydoc", "napoleon", "docutils", "Doxygen", "Keras", "conda", "mamba",
+    "micromamba", "venv", "envs", "stdin", "stdout", "stderr", "cwd", "args", "allowlist",
+    "presets", "upstreamable", "layouter", "svgBlip", "custDataLst", "blip", "pptx", "wasm",
+    "trunk", "rustc", "taskkill", "wslpath", "cvhelp", "pyhelp", "pycode", "runcode", "pyexe",
+    "wstyle", "clsstyle", "smartdiv", "smartspan", "edu", "toml", "svg", "analyzer"
+  ],
+  "ignoreRegExpList": ["/\"[a-z ]*(riprendi|salva|spiegami|verifica|rileggi)[^\"]*\"/gi"]
+}

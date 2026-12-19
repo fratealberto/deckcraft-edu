@@ -1,0 +1,43 @@
+# DeckCraft Edu
+
+*(Internal working name. See open question O1 in [docs/VISION.md](docs/VISION.md).)*
+
+An extension of the open-source [DeckCraft](https://github.com/storytold/deckcraft) presentation
+app for **teaching programming**. You build lessons visually, as in any slide editor, and add
+elements that ordinary presentation software doesn't have:
+
+| Element / feature | What you can do | Status |
+|-------------------|-----------------|--------|
+| **Code block** | Syntax-highlighted code, typed in the slide or loaded from a file (whole file, a named region or lines X–Y) | planned |
+| **Live source link** | See when the source file changed, refresh the slide, edit the code in the slide and save it back to the file | planned |
+| **Run button + console** | Run the code with your configured interpreter or compiler (Python, Node, gcc…) and see the output | planned |
+| **Tools settings** | Configure interpreters and commands inside the app; decks carry a copy you can import on another PC | planned |
+| **Markdown box** | Rich text with tables and LaTeX formulas | planned |
+| **Library docs** | Import and browse API documentation (e.g. OpenCV, NumPy, PyTorch) right inside a lesson | planned |
+| **Lesson export** | Export slides and notes-based chapters to interactive HTML and to PDF | planned |
+| **Styling** | Fonts, colours, syntax themes, line numbers, scrolling, all from the editor | planned |
+
+## Compatibility
+
+Decks stay ordinary DeckCraft / PowerPoint files. People using standard DeckCraft, PowerPoint or
+LibreOffice see every Edu element as a sharp vector image. They can't edit or run it, but nothing
+is lost: when the deck comes back to DeckCraft Edu the elements are interactive again.
+
+## Platforms
+
+Linux (including WSL2 on Windows), Windows, macOS and the web version (in the browser, code
+runs are not available).
+
+## Installing
+
+No release yet. Build from source: see [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
+
+## Safety
+
+Opening a deck never runs anything. Commands come only from *your* tools settings. If a deck brings
+tool definitions you don't have, the app shows them and asks before importing.
+
+## Licence
+
+Same as upstream DeckCraft: MIT or Apache-2.0, at your option. The ArtCraft/DeckCraft names and logos
+are upstream trademarks and are not covered by that licence.

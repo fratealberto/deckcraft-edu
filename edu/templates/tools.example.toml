@@ -1,0 +1,69 @@
+# DeckCraft Edu — tools configuration (example), schema v1 (see edu/docs/FORMATS.md §3)
+# User copy lives at: ~/.config/deckcraft-edu/tools.toml  (Linux; other OSes: the platform config dir)
+# Editable from the app (Tools settings) or by hand; comments and order are preserved.
+#
+# Placeholders: {file} {dir} {stem} {deck_dir} {module} {outdir} {python}   ·   "~" is expanded.
+# Path placeholders are translated automatically when a tool's platform differs from the host
+# (e.g. app in WSL → Windows python.exe gets C:\... or \\wsl.localhost\... paths).
+
+version = 1
+
+# ── Environments ────────────────────────────────────────────────────────────────
+[envs.devel-win]                     # Windows env: webcam and GUI demos (OpenCV)
+label    = "devel (Windows, mamba)"
+platform = "windows"
+python   = "/mnt/c/Users/<you>/.local/share/mamba/envs/devel/python.exe"
+activate = "conda"                   # adds the env's Library/bin etc. to PATH (DLLs for cv2, TF…)
+
+[envs.tf215]                         # Linux env inside WSL
+label    = "TensorFlow 2.15 (WSL, micromamba)"
+platform = "linux"
+python   = "~/micromamba/envs/tf215/bin/python"
+
+# ── Runners ─────────────────────────────────────────────────────────────────────
+[runners.python]
+label       = "Python"
+cmd         = "{python}"             # interpreter of the selected environment
+args        = ["-u", "{file}"]       # -u: unbuffered, so output streams live
+extensions  = ["py"]
+default_env = "tf215"
+timeout_s   = 30
+stdin       = true
+
+[runners.python-win]
+label       = "Python (Windows: webcam/GUI)"
+platform    = "windows"
+cmd         = "{python}"
+args        = ["-u", "{file}"]
+extensions  = ["py"]
+default_env = "devel-win"
+
+[runners.node]
+label      = "Node.js"
+cmd        = "node"
+args       = ["{file}"]
+extensions = ["js", "mjs"]
+timeout_s  = 30
+
+[runners.cpp]
+label      = "C++ (g++ build and run)"
+cmd        = "sh"                    # explicit shell: needed to chain build && run
+args       = ["-c", "g++ -std=c++20 -O1 -o \"$1/$2\" \"$3\" && \"$1/$2\"", "sh", "{dir}", "{stem}", "{file}"]
+extensions = ["cpp", "cc"]
+timeout_s  = 60
+
+# ── Documentation providers (F6) ────────────────────────────────────────────────
+[docs.providers.pydoc]
+label = "Python library docs (doc bundle provider)"
+cmd   = "{python}"
+args  = ["~/tools/edu-docgen.py", "--module", "{module}", "--out", "{outdir}"]
+
+# ── Diagram renderers (F7b) ─────────────────────────────────────────────────────
+[renderers.kroki]
+label = "Kroki (local server first, then public)"
+urls  = ["http://<local-kroki-host>:8000", "https://kroki.io"]
+
+[renderers.graphviz]
+label = "Graphviz (local)"
+cmd   = "dot"
+args  = ["-Tsvg"]                    # reads the source on stdin, writes SVG to stdout

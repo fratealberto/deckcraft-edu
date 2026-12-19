@@ -1,0 +1,32 @@
+# DeckCraft Edu — CI (manual only; see edu/docs/DECISIONS.md D-011).
+# Start it from GitHub → Actions → edu-ci → "Run workflow".
+name: edu-ci
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check.sh mode"
+        type: choice
+        options: [--quick, --full]
+        default: --quick
+  # Enable later for nightly runs against the latest upstream:
+  # schedule:
+  #   - cron: "0 3 * * *"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libasound2-dev
+      - name: Rust toolchain
+        run: |
+          rustup component add rustfmt clippy
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Checks
+        run: bash edu/scripts/check.sh ${{ inputs.mode || '--quick' }}

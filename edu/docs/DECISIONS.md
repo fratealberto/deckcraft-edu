@@ -1,0 +1,73 @@
+# DeckCraft Edu — Decision log
+
+> Append-only. Format: `D-NNN · date · decision`, then **Why** and, if relevant, **Instead of**.
+> Superseded decisions are marked, not deleted.
+
+**D-001 · 2026-12-19 · Fork with one long-lived branch `edu/main`, merged with upstream.**
+`main` mirrors `upstream/main` (never commit there). `edu/main` = upstream + seams + `edu-*`.
+Short feature branches `edu/feat-*` are optional.
+Why: merges never rewrite history, nothing needs a force-push, and interrupted work resumes easily.
+Instead of: a separate rebased `edu/seams` branch (proposed first, rejected as too much friction).
+An upstream PR will be built later by cherry-picking seam commits onto a fresh branch.
+
+**D-002 · 2026-12-19 · One generic `ShapeKind::Extension` element, with a fallback SVG as the canonical static rendering.**
+Why: one small seam set instead of one per feature. Upstream renders, prints and exports Edu
+elements without understanding them. Gives graceful degradation (C3).
+
+**D-003 · 2026-12-19 · File-backed code always stores an embedded snapshot; resolution cascade file → relink → snapshot.**
+Why: decks survive moved or missing files and work on the web build.
+
+**D-004 · 2026-12-19 · Named region markers preferred over line ranges (VS Code and Asciidoctor syntaxes both accepted).**
+Why: regions survive edits to the file; existing Asciidoctor material is reusable.
+
+**D-005 · 2026-12-19 · Tools in user-level `tools.toml`, editable in-app with `toml_edit`; deck embeds a copy; importing from the deck requires confirmation.**
+Why: decks stay portable but cannot silently run commands (C5).
+
+**D-006 · 2026-12-19 · Docstring normalisation happens in the Python provider; Rust consumes a normalised doc bundle and renders it with the Markdown pipeline.**
+Why: introspection and docutils/napoleon exist only in Python; one rendering pipeline serves both F6 and F7.
+
+**D-007 · 2026-12-19 · Follow upstream rules: pure Rust, no webviews, WASM must build; desktop-only features gated with `cfg`.**
+
+**D-008 · 2026-12-19 · PPTX fallback = SVG (`svgBlip`) + PNG, with text converted to paths.**
+Why: resolution independence; identical look without the author's fonts.
+
+**D-009 · 2026-12-19 · English for all repository content (code, docs, notes, changelog). Conversation with the author in Italian.**
+
+**D-010 · 2026-12-19 · Build a proof of concept before proposing changes upstream.**
+
+**D-011 · 2026-12-19 · Upstream sync is manual (`edu/scripts/edu-sync.sh`) with a reminder after 14 days; the CI workflow exists but runs only on manual dispatch.**
+
+**D-012 · 2026-12-19 · Out of scope for now: debugging (DAP), Mermaid, Android native, nightly CI.**
+*(Partly superseded by D-017: Mermaid is available through external renderers; native Mermaid is still left to upstream.)*
+
+**D-013 · 2026-12-19 · Desktop runs interpreters directly, across WSL ↔ Windows through interop; no server on the desktop.**
+Why: the webcam/GUI requirement concerns where the *interpreter* runs. From WSL, Windows executables
+can be started directly (`python.exe`), with paths translated by `wslpath -w`.
+Instead of: the legacy Flask server on Windows (it was needed only because the browser was the client).
+
+**D-014 · 2026-12-19 · Browser execution (web build, exported HTML) goes through `edu-runner`, a small Rust binary reusing `edu-tools`.**
+Why: one implementation of runner logic (config, envs, placeholders, stop, streaming) instead of
+duplicating it in Python. One Linux binary in WSL serves the Windows browser and can still start
+Windows interpreters. Security: 127.0.0.1 only, Origin check, `tools.toml` runners and lesson files only,
+snippet execution only with an explicit flag. Legacy issues avoided: binding to 0.0.0.0, arbitrary code from a URL, shell-string commands.
+
+**D-015 · 2026-12-19 · Code selection by symbol (function/class name) in addition to regions and line ranges.**
+Why: the legacy `pycode` macro showed this is the most common need and it requires no markers in student-facing sources.
+
+**D-016 · 2026-12-19 · Doc bundle pages have fixed sections; `edu.docs` shows excerpts (chosen sections, max lines).**
+Why: slides need excerpts (legacy `pyhelp.py` cut at 50 lines or at "Parameters").
+
+**D-017 · 2026-12-19 · `edu.diagram`: text → SVG through external renderers (Kroki URL list with fallback, or local CLI), SVG cached in the deck.**
+Why: the legacy workflow relied on asciidoctor-kroki. This covers Mermaid and PlantUML now, without waiting for upstream.
+
+**D-018 · 2026-12-19 · Named style presets at deck level (resolution: element → preset → deck theme).**
+Why: the legacy `wstyle`/`clsstyle`/`smartdiv` macros show that reusable styles were needed, not only per-block overrides.
+
+**D-019 · 2026-12-19 · Lesson folder layout with relative paths (`src/`, `demo/`, `imgs/`, `export/`).**
+Why: the legacy `adoc2rjs.py` needed `sed` rewriting of paths after export. A fixed layout makes export a plain copy.
+
+**D-020 · 2026-12-19 · Import of legacy AsciiDoc lessons and bilingual decks are postponed; focus on DeckCraft on WSL.**
+
+**D-021 · 2026-12-19 · Never build the WSL working tree from Windows; Windows binaries come from cross-compilation in WSL or from a separate native Windows clone.**
+Why: building over `\\wsl.localhost` is slow, a shared `target/` and git tree used from two OSes cause
+conflicts, and UNC paths break some build tools. See DEVELOPER_GUIDE §G. The method is confirmed in P0.7.

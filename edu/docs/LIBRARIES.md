@@ -1,0 +1,62 @@
+# DeckCraft Edu — Libraries (crates) and Rust notes
+
+> Rule: **reuse before writing.** Before adding a crate, check (1) upstream workspace crates,
+> (2) crates already in `Cargo.lock` / `[workspace.dependencies]`, (3) craft-libs. Only then
+> look at crates.io. Every new dependency must have a licence on upstream's allowed list
+> (MIT, Apache-2.0, BSD, Zlib… see upstream `AGENTS.md`), must build for `wasm32` (or be
+> `cfg`-gated to desktop), and must get a row here with the reason.
+
+## Candidate crates (status: proposed → adopted / rejected)
+
+| Crate | Purpose | Why this one | WASM | Status |
+|-------|---------|--------------|------|--------|
+| `serde`, `serde_json` | Payload (de)serialisation | De facto standard; very likely already in the workspace | ✔ | proposed |
+| `syntect` | Syntax highlighting (F1) | Sublime grammars, many languages and themes. Use `default-fancy` (pure-Rust regex) so it builds on WASM. egui's `egui_extras::syntax_highlighting` already wraps it; reuse that for the editor overlay. | ✔ (fancy) | proposed |
+| `two-face` | Extra syntaxes/themes for syntect | Adds TOML, TypeScript, etc. Optional. | ✔ | proposed |
+| `comrak` | Markdown + GFM tables (F7) | CommonMark-compliant, has a math (`$`) extension, gives an AST | ✔ | proposed |
+| `typst` + `typst-svg` | Math (and later PDF chapters, F10) | Best pure-Rust typesetting. Heavy, so evaluate the WASM size (O3). | ✔ | evaluate |
+| `mitex` | LaTeX math → Typst math | Lets authors keep writing LaTeX | ✔ | evaluate |
+| `usvg` / `resvg` | Parse/convert SVG, text→paths, PNG fallback | Reference pure-Rust SVG stack. Check whether upstream already ships it. | ✔ | proposed |
+| `toml_edit` | Edit `tools.toml` preserving comments (F4) | Format-preserving, unlike `toml` | ✔ | proposed |
+| `directories` | User config paths per OS | Small and standard | n/a | proposed (desktop) |
+| `sha2` | Snapshot/source hashes | Check whether upstream already has a hash crate and use that | ✔ | proposed |
+| `similar` | Diffs for write-back preview (F3) | Simple API, used by `insta` | ✔ | proposed |
+| `notify` | Watch source files for changes | Standard cross-platform watcher | — | proposed (desktop) |
+| `thiserror` | Error enums | Already used upstream, so stay consistent | ✔ | proposed |
+| `tiny_http` + `tungstenite` | `edu-runner` HTTP + WebSocket (F5c) | Small, synchronous, few dependencies. The alternative `axum` + `tokio` is more capable but heavy for a localhost helper. Check whether upstream's control channel already has a reusable server. | — | evaluate |
+| `wait-timeout` / std `Child` | Process timeouts and kill | Prefer std; add a crate only if needed | — | evaluate |
+| `ureq` | Kroki HTTP calls (F7b) | Blocking, small, rustls | — | evaluate |
+
+Rejected / avoided: webview-based renderers (KaTeX, Mermaid.js), which break C2 · `tree-sitter`
+for now (C code, awkward on WASM; reconsider for smart navigation).
+
+## Rust primer for this project (read once)
+
+Learning resources: *The Rust Programming Language* (the "Book"), *Rust by Example*, `rustlings`
+exercises, and `cargo doc --open` for this workspace's own API docs.
+
+| Concept | Where you will meet it here |
+|---------|-----------------------------|
+| Ownership and borrowing (`&T`, `&mut T`) | Passing slides/payloads to renderers without copying |
+| `Result<T, E>` + `?` | All I/O (files, processes, zip). No `unwrap()` outside tests. |
+| `enum` + `match` | `ShapeKind`, payload kinds, resolution states |
+| Traits and `Box<dyn Trait>` | `ExtensionKind` registry: each Edu crate registers an implementation |
+| `serde` derives | `#[derive(Serialize, Deserialize)]` on payload structs |
+| `cfg` attributes | `#[cfg(not(target_arch = "wasm32"))]` to gate desktop-only code |
+| Threads and channels (`std::sync::mpsc`) / `Arc<Mutex<_>>` | Running processes without freezing the UI |
+| Workspaces and features | `Cargo.toml` at the root, one crate per folder, optional features |
+| Immediate-mode GUI (egui) | The UI is rebuilt every frame from state; state changes go through commands |
+
+## Module documentation template (mandatory for every `edu-*` crate and major module)
+
+```rust
+//! # <crate/module name> — <one-line purpose>
+//!
+//! ## What it does
+//! ## Libraries used and why
+//! - `syntect`: … (alternative considered: … , rejected because …)
+//! ## Rust concepts used here
+//! - e.g. "trait objects: the registry stores `Box<dyn ExtensionKind>` so crates can plug in kinds".
+//! ## Upstream touch points
+//! - Seams used (S1, S5 …) and which upstream APIs we depend on: what breaks if they change.
+```

@@ -1,0 +1,65 @@
+# DeckCraft Edu — Vision & Requirements
+
+> Source of truth for **what** we build and **why**. Architecture lives in
+> [ARCHITECTURE.md](ARCHITECTURE.md), progress in [../progress/STATUS.md](../progress/STATUS.md).
+> Every requirement has a stable ID; reference IDs in commits, ROADMAP tasks and LOG entries.
+
+## Purpose
+
+A fork of [storytold/deckcraft](https://github.com/storytold/deckcraft) (pure Rust presentation
+app, MIT/Apache-2.0) extended for **teaching programming**. It replaces a workflow built on
+Asciidoctor + Slidev with heavy custom extensions: those produce good output but are inflexible,
+and editing always goes through Markdown/AsciiDoc source. Goal: WYSIWYG editing of rich,
+interactive teaching material, while keeping full compatibility with upstream DeckCraft and PowerPoint.
+
+## Guiding constraints
+
+| ID | Constraint |
+|----|------------|
+| C1 | **Track upstream cheaply.** All new code in `crates/edu-*`; upstream files change only through small, registered *seams* ([SEAMS.md](SEAMS.md)). Upstream updates are merged regularly. |
+| C2 | **Follow upstream rules** (`AGENTS.md`): pure Rust, no handwritten JS/TS, no webviews, no `unsafe`, clippy clean, **WASM build must keep working**. This keeps a future upstream contribution possible. |
+| C3 | **Graceful degradation.** Decks open in upstream DeckCraft, PowerPoint and LibreOffice, showing a faithful static (vector) rendering of every Edu element. |
+| C4 | **Platforms:** Linux/WSL2 first, then Windows and macOS desktop, plus the **web build**. Android is out of scope (the web build covers it). |
+| C5 | **Safety.** Opening a deck never executes anything. Running external tools always needs explicit user trust. |
+| C6 | **Proof of concept first.** Build a working PoC, then propose the generic extension hook upstream. |
+
+## Functional requirements
+
+| ID | Requirement | Acceptance criteria |
+|----|-------------|---------------------|
+| F1 | **Code blocks** with syntax highlighting, inline or loaded from a file | Highlighting for at least Python, C/C++, JS/TS, Rust, Java, shell, JSON, TOML and Markdown. Theme selectable. Smart navigation (outline/go-to) is *backlog*. |
+| F2 | **File-backed code**: show a whole file, a **named region** (preferred), a **symbol** (function/class by name, no markers needed) or a line range X–Y | Region markers compatible with VS Code (`#region name` / `#endregion`) and Asciidoctor (`tag::name[]` / `end::name[]`). Symbol extraction for Python first (indentation-based, keeps decorators and docstring). An embedded snapshot is always stored. Resolution order: file → relink by name and region → snapshot, with a visible badge. File drift is detected by hash. |
+| F3 | **Editing code in place**, with write-back to the external file | Edit inside the slide. Writing back shows a diff and needs confirmation; it checks write permission and refuses silently overwriting a file that changed. |
+| F4 | **External tools** (interpreters, compilers) configured in a TOML file **editable inside the app** | User-level `tools.toml` plus a copy embedded in the deck. A missing tool is offered for import from the embedded copy, only after showing the commands and getting confirmation (C5). Comments and formatting of the TOML are preserved. |
+| F4b | **Environments and cross-OS interpreters** | Named environments (venv/conda/mamba) selectable per deck or per element. From WSL, Windows interpreters (`python.exe`) can be launched directly through WSL interop, with automatic path translation (`wslpath -w`). This is essential for webcam and GUI demos (computer vision). Environment activation is supported for conda envs on Windows (DLL paths). |
+| F5 | **Run buttons** on code blocks, with output in a console element | Streams stdout/stderr, supports stdin, timeout and stop. Works across WSL ↔ Windows in both directions. |
+| F5b | **Launch element** (`edu.launch`): a button that starts a demo program from the lesson's `demo/` folder | Arguments, working directory = the demo's folder, optional console (GUI demos open their own windows), **Stop** button, single-instance policy (a new launch stops the previous one). |
+| F5c | **Local runner service** for the web build and for exported HTML | Small Rust binary (`edu-runner`) that exposes the same runner logic as the desktop app (shared `edu-tools` crate) over HTTP + WebSocket. Binds to 127.0.0.1 only, checks Origin, runs only `tools.toml` runners and files from the lesson folder. Running edited snippets requires an explicit start-up flag. One Linux binary in WSL can still launch Windows interpreters. Replaces the legacy Flask server. |
+| F6 | **Library documentation**: import and browse docs produced by external commands | Normalized *doc bundle* format ([FORMATS.md](FORMATS.md)), produced by the author's Python extractor (OpenCV, Keras, TensorFlow, PyTorch, JAX, NumPy). Entries are split into **sections** (signature, brief, parameters, returns, notes, examples, see-also). The element shows an **excerpt** (chosen sections and/or max lines, scrollable) or the full page. Browsable tree plus search. Math and images render correctly whatever the source docstring style. |
+| F7 | **Advanced Markdown text boxes**: CommonMark + GFM tables + LaTeX math | Same rendering pipeline as F6. |
+| F7b | **Diagrams from text through external renderers** (`edu.diagram`) | Source text plus a renderer from `tools.toml` (Kroki server with a fallback list of URLs, or a local CLI such as `dot` or `plantuml`) produce an SVG, which is cached in the deck. It works offline once rendered. Covers PlantUML, Graphviz and Mermaid until upstream adds native support. |
+| F8 | **Styling of Edu elements** inside the editor | Font, size, palette/syntax theme, line numbers, wrapping, horizontal/vertical scroll. Defaults follow the deck theme (upstream theme tokens). **Named style presets** at deck level (like CSS classes), referenced by elements and overridable per element. |
+| F9 | **Invisible compatibility**: other apps show Edu elements as static images | The fallback is **SVG**, plus a PNG for old readers, with text converted to paths. The payload is stored in places other apps ignore but preserve (PPTX shape tags / custom parts). Round-trip through PowerPoint keeps the element. |
+| F10 | **Export lessons**: slides and chapters (from speaker notes) to PDF and HTML, keeping as much interactivity as possible | HTML: highlighted code, copy buttons, collapsible sections, run/launch buttons through `edu-runner` (F5c) or optional in-browser run (Pyodide; JS is acceptable in *exported output*). PDF via Typst (no headless browser): vector, bookmarks, links, source files as attachments. Chapters are generated from the notes, with **per-chapter figure numbering** and cross-references. |
+| F11 | **Lesson folder**: a deck plus its resources form a self-contained unit | Layout `lesson.deckcraft` + `demo/` + `imgs/` + `src/`. All references are relative. Export copies the needed resources and never rewrites paths afterwards. |
+
+## Explicitly out of scope (for now)
+
+| Item | Reason |
+|------|--------|
+| Debugging (DAP) | Postponed by decision. Revisit after F5. |
+| Native Mermaid rendering | Expected from upstream soon. Until then Mermaid works through `edu.diagram` (F7b). |
+| Android native app | The web build is enough. |
+| Nightly CI | The workflow is prepared but manual only. Sync is a manual command plus a reminder. |
+| Smart navigation (LSP) | Backlog after F2/F3. |
+| Import of legacy AsciiDoc/reveal.js lessons | Later. It requires reverse-engineering the custom macros (`pycode`, `cvhelp`, `pyhelp`, `pydoc`, `runcode`, `pyexe`, `wstyle`, `clsstyle`, `smartdiv`/`smartspan`, `arrow`) into Edu elements. |
+| Bilingual decks (IT/EN) | Later. The author will translate lessons after the core features exist. |
+
+## Open questions
+
+| ID | Question | Status |
+|----|----------|--------|
+| O1 | Public product name: the ArtCraft/DeckCraft names and logos are trademarks of upstream. "DeckCraft Edu" is an internal working name; pick a distinct name before any public release. | open |
+| O2 | Where exactly the payload lives in PPTX (shape tags vs custom XML part) and whether upstream already supports `svgBlip`. | to decide in the Phase 1 PoC |
+| O3 | Math renderer: Typst (+ mitex) vs a lighter crate. WASM binary size matters. | to decide in Phase 3 |
+| O4 | Windows build of the desktop app: cross-compile from WSL (`x86_64-pc-windows-gnu` or `cargo-xwin`/MSVC) vs a native Windows clone. | verify in Phase 0 (P0.7) |
