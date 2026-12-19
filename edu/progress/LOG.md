@@ -60,3 +60,4 @@ Entry format:
 - Why: author request, to clean up WSL after P0.7.
 - Next: unchanged (P0.7 in progress by the author).
 - Follow-up: the script now requires `--interactive` (confirm each step) or `--yes`; without arguments it prints its help.
+- Follow-up: added `--dry-run` (prints the commands, changes nothing).
