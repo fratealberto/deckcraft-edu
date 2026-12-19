@@ -18,18 +18,29 @@
   MCP all go through `Session::execute`.
 - Native file format `.deckcraft` = zip(`mimetype`, `presentation.json`, `media/<id>`, `chart-parts/<n>`).
 
-### Upstream map (fill in during Phase 0, the PoC depends on it)
+### Upstream map (Phase 0 study, upstream at 68caaba7, craft-libs rev c7f3ca3)
 
 | Concern | Upstream location | Notes |
 |---------|-------------------|-------|
-| `ShapeKind` definition | `crates/model/src/…` | TBD |
-| Picture rendering (raster/SVG?) | `crates/render/src/…` | TBD: does it already draw SVG? |
-| `.deckcraft` read/write | `crates/format/src/…` | TBD: how are unknown fields handled? |
-| PPTX picture + `extLst` + shape tags | `crates/pptx/src/…` | TBD: `svgBlip`, `custDataLst` support? |
-| Command registry | `crates/engine/src/cmd/` | TBD: is registration static or extensible? |
-| Properties/side panels | `crates/ui-egui/src/…` | TBD |
-| Theme tokens | `crates/ui-egui/…` / `craft` | TBD |
-| Layer rules | `xtask/src/layers.rs` | TBD: how to place `edu-*` crates |
+| `ShapeKind` definition | `crates/model/src/lib.rs:296-337` | Internally tagged serde enum (`"type"`), no `#[serde(other)]` fallback. Exhaustive matches without `_`: `model/src/lib.rs:484` (`kind_name`), `engine/src/media_refs.rs:145` (media walker), `pptx/src/convert.rs:1807` (`shape_kind_to`). Others use `matches!`/`_ =>`; check `engine/src/tools/hit.rs:283` and `render/src/renderer.rs:779`. |
+| Shape side data | `Shape.tags: Vec<(String,String)>` (`model/src/lib.rs:365`), `Shape.raw_ext` (368) | `tags` round-trip in `.deckcraft` and PPTX (`p:custDataLst` → `ppt/tags/tagN.xml`, 64 MiB cap, test `pptx/tests/it/tags.rs`). Precedent: `engine/src/icons.rs:15` marks shapes with a tag. Shape `raw_ext` is **not** written to PPTX (model-only). |
+| Media | `Presentation.media: Vec<MediaItem>`, `add_media` (`model/src/lib.rs:950-1115`) | Bytes kept out of JSON, deduplicated by content; ids share one space with shapes. A new `MediaId` field must be reported in `engine/src/media_refs.rs` or it is pruned. |
+| Picture rendering | `render/src/paint.rs:190` `paint::picture` → `render/src/images.rs:124` `decode_at` | Raster through `image` (png/jpeg/gif/webp/tiff/bmp), EMF/WMF rasterised at the target size by `render/src/metafile.rs:36`, global LRU cache. **No SVG**: SVG media draws as the "missing" box. A vector format can be added the way `metafile.rs` is (one branch in `decode_at`). |
+| SVG libraries | craft-libs `craft-svg` (features `tree`, `draw`) → usvg/resvg 0.48.1 | Already in `Cargo.lock` through the `craft` UI facade; craft-svg's manifest asks apps to use it rather than usvg directly. |
+| PDF | `crates/pdf/src/lib.rs:518` | Slides are raster images plus an invisible text layer; a PNG fallback is enough. |
+| `.deckcraft` read/write | `crates/format/src/lib.rs` → craft-libs `craft-deckcraft-format` | Serde directly on model types. Unknown **fields** are ignored; an unknown `ShapeKind` **type** makes the file fail to open (reported Damaged). `VERSION = 1` is written, not checked. |
+| PPTX picture / svgBlip / tags | `crates/pptx/src/convert.rs` (model ↔ `craft_pptx`), writer/reader in craft-libs `craft-pptx`, `craft-drawingml` | `craft-drawingml` reads and writes `asvg:svgBlip` (`PictureFill.svg`), but DeckCraft drops it (`convert.rs:184`, the model's `PictureFill` has no `svg`). `craft_pptx::ShapeKind` is a closed copy of the model enum. `Opaque` re-emits kept XML only for `graphicFrame/sp/grpSp/cxnSp` roots, and its preview `p:pic` has no tags. |
+| Command registry | `crates/engine/src/cmd.rs:44` `CommandSpec` (all fields `pub`), `cmd.rs:161` `command_specs()` | Closed: a `OnceLock` filled from 28 hard-coded `module::specs()` calls; `cmd!` and the param helpers are `pub(crate)`. Registering from outside needs a seam (e.g. `register_specs()` read in `get_or_init`, called before the first `command_specs()`; GUI apps first call it at `ui-egui/src/app.rs:132`). Engine tests run every spec with hostile params (`engine/src/tests.rs:1834`). Mutation: `Session::edit` (copy-on-write, undo when the doc `Arc` changes). |
+| Properties/side panels | `crates/ui-egui/src/panels.rs:58` `Pane::Task(String)` | `view.pane {"pane": id}` opens any id, but the title (`panels.rs:83`) and body (`panels.rs:156`) are closed matches: one line each per new pane. Dialogs: static `FORMS` table, `pub(crate)` (`dialogs.rs:145`). Ribbon: hand-written per tab (`ribbon.rs:207`); `CommandSpec.menu` feeds only the palette and keymap. |
+| Canvas overlays | `crates/ui-egui/src/canvas.rs:42-146` | Fixed sequence of `module::show(app, ui, space)` calls; template `canvas/find.rs`. One call line per overlay. |
+| Theme tokens | craft facade roles (`draw.role(\|c\| c.accent.solid)`, `TypeRole`), `crates/ui-egui/src/sizes.json` via `theme::root_env()` | The `Tokens` struct in `ui-egui/src/theme.rs` is legacy (used only in `effect_presets.rs`); new code uses the craft roles. |
+| Layer rules | `xtask/src/layers.rs:35` `TABLE` | An unregistered crate is an error. Dependencies go strictly downwards; same-layer edges only through `INTRA_LAYER_ORDER` (empty). egui only at L6+. Apps are `Exempt`. |
+| Workspace | `Cargo.toml` | `members = ["crates/*", …]` (glob: `crates/edu-*` join automatically); `[workspace.dependencies]` holds the internal path crates; lints `[lints] workspace = true`. |
+| App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | One `edu::register()` at the top of each `main`, before the first `command_specs()`. |
+
+**Finding that affects D-002**: a picture with Edu tags round-trips through `.deckcraft` and PPTX
+and opens in unmodified DeckCraft, while a new `ShapeKind` variant breaks opening in upstream
+builds and needs a mapping in `craft_pptx` anyway. See open question O5 in VISION.md.
 
 ## 2. Core idea: one generic extension element
 

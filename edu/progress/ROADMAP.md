@@ -4,11 +4,11 @@
 > Requirement IDs (F*, C*) refer to [../docs/VISION.md](../docs/VISION.md).
 
 ## Phase 0 — Setup and upstream study
-- [ ] P0.1 Fork, run `bootstrap.sh`, kit committed on `edu/main`
-- [ ] P0.2 Desktop app runs under WSLg; CLI smoke render OK; `cargo xtask wasm` OK
-- [ ] P0.3 VS Code Remote-WSL with the Claude Code and rust-analyzer extensions installed in WSL; `/edu-resume` works
-- [ ] P0.4 Read upstream `docs/architecture.md`, `AGENTS.md`, `docs/file-format-parity.md`, `docs/control-protocol.md`
-- [ ] P0.5 Fill the *Upstream map* in `ARCHITECTURE.md` (ShapeKind, render pictures/SVG, format, pptx tags/svgBlip, command registry, panels, theme tokens, layers)
+- [x] P0.1 Fork, run `bootstrap.sh`, kit committed on `edu/main`
+- [x] P0.2 Desktop app runs under WSLg; CLI smoke render OK; `cargo xtask wasm` OK
+- [x] P0.3 VS Code Remote-WSL with the Claude Code and rust-analyzer extensions installed in WSL; `/edu-resume` works
+- [x] P0.4 Read upstream `docs/architecture.md`, `AGENTS.md`, `docs/file-format-parity.md`, `docs/control-protocol.md`
+- [x] P0.5 Fill the *Upstream map* in `ARCHITECTURE.md` (ShapeKind, render pictures/SVG, format, pptx tags/svgBlip, command registry, panels, theme tokens, layers)
 - [ ] P0.6 Refine seams S1–S6 in `SEAMS.md` with exact files; decide O2
 - [ ] P0.7 Verify the Windows build from WSL (`edu/scripts/build-windows.sh`, gnu target; try `cargo xwin` if it fails); decide O4
 - [ ] P0.8 Verify WSL interop for runners: start Windows `python.exe` from WSL with a webcam demo, check stdout streaming (`-u`), Stop (process tree), cwd on the Linux file system, conda env DLL paths

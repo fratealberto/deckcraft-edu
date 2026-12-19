@@ -63,3 +63,4 @@ interactive teaching material, while keeping full compatibility with upstream De
 | O2 | Where exactly the payload lives in PPTX (shape tags vs custom XML part) and whether upstream already supports `svgBlip`. | to decide in the Phase 1 PoC |
 | O3 | Math renderer: Typst (+ mitex) vs a lighter crate. WASM binary size matters. | to decide in Phase 3 |
 | O4 | Windows build of the desktop app: cross-compile from WSL (`x86_64-pc-windows-gnu` or `cargo-xwin`/MSVC) vs a native Windows clone. | verify in Phase 0 (P0.7) |
+| O5 | Edu element carrier: (A) new `ShapeKind::Extension` variant (D-002) or (B) an ordinary `Picture` with `EDU_*` shape tags holding kind, version and payload. Phase 0 found that (B) needs no model/format seam, round-trips through PPTX tags already and opens in upstream DeckCraft; (A) makes Edu `.deckcraft` files unreadable by upstream. | author to decide before Phase 1 (proposal: B) |

@@ -30,3 +30,16 @@ Entry format:
   browser-based PDF).
 - Open: O1–O4. Legacy AsciiDoc import and bilingual decks postponed (D-020).
 - Next: unchanged. Author runs DEVELOPER_GUIDE §A, then `/edu-resume` in the WSL clone.
+
+## 2026-12-19 — Bootstrap confirmed, upstream study (P0.1–P0.5)
+- Done: confirmed the bootstrap (kit commit 8bedf934 on `edu/main`, desktop app runs under WSLg per
+  the author). Read upstream architecture, file-format and control-protocol docs. Mapped model,
+  format, render, pdf, pptx, engine registry, ui-egui panes/overlays/theme, layers and app entry
+  points into the ARCHITECTURE.md *Upstream map*. Opened O5.
+- Why: the Phase 1 seams depend on exact upstream touch points.
+- Findings: no SVG drawing upstream (craft-svg available through craft-libs); craft-drawingml
+  already reads and writes `svgBlip` but DeckCraft drops it; shape tags round-trip in `.deckcraft`
+  and PPTX; shape `raw_ext` doesn't reach PPTX; an unknown `ShapeKind` makes a `.deckcraft` file
+  unreadable by upstream builds; command registry, panes, dialogs, ribbon and overlays are closed lists.
+- Open: O5 (carrier: new variant vs Picture + tags; proposal: tags). `/edu-sync` never run.
+- Next: author decides O5; then D-022, P0.6 seams.
