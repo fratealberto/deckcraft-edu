@@ -10,7 +10,7 @@ Why: merges never rewrite history, nothing needs a force-push, and interrupted w
 Instead of: a separate rebased `edu/seams` branch (proposed first, rejected as too much friction).
 An upstream PR will be built later by cherry-picking seam commits onto a fresh branch.
 
-**D-002 · 2026-12-19 · One generic `ShapeKind::Extension` element, with a fallback SVG as the canonical static rendering.** — *Superseded by D-022 (carrier); the fallback idea stands.*
+**D-002 · 2026-12-19 · One generic `ShapeKind::Extension` element, with a fallback SVG as the canonical static rendering.** — *Amended by D-022 and D-024: deferred, to be built later as a complementary carrier.*
 Why: one small seam set instead of one per feature. Upstream renders, prints and exports Edu
 elements without understanding them. Gives graceful degradation (C3).
 
@@ -72,7 +72,7 @@ Why: the legacy `adoc2rjs.py` needed `sed` rewriting of paths after export. A fi
 Why: building over `\\wsl.localhost` is slow, a shared `target/` and git tree used from two OSes cause
 conflicts, and UNC paths break some build tools. See DEVELOPER_GUIDE §G. The method is confirmed in P0.7.
 
-**D-022 · 2026-12-19 · An Edu element is an ordinary `ShapeKind::Picture` marked by shape tags; no new `ShapeKind` variant (resolves O5 and O2).**
+**D-022 · 2026-12-19 · An Edu element is an ordinary `ShapeKind::Picture` marked by shape tags (resolves O5 and O2).** — *Amended by D-024: first carrier, not the only one.*
 The picture's `PictureFill.media` is the PNG fallback; a new `PictureFill.svg` (seam S1) holds the SVG
 fallback. Shape tags (`Shape.tags`, `p:custDataLst` in PPTX) carry `EDU_KIND`, `EDU_VERSION` and
 `EDU_PAYLOAD` (compact JSON envelope, FORMATS.md §1). A shape is an Edu element iff it is a picture
@@ -86,7 +86,7 @@ Consequences: (1) Edu code must re-validate the element whenever it sees it (ups
 recolour or replace the picture and keep the tags): if the picture media no longer matches the
 payload, regenerate the fallback. (2) Media referenced only from a tag is pruned by
 `engine/src/media_refs.rs` and not written to PPTX, so large data (doc bundles, F6) needs its own
-carrier, decided in Phase 6. (3) No chunking of `EDU_PAYLOAD` unless a real limit is hit (PPTX
+carrier (D-024). (3) No chunking of `EDU_PAYLOAD` unless a real limit is hit (PPTX
 reader caps all tags of a holder at 64 MiB).
 Instead of: D-002's `ShapeKind::Extension` (breaks upstream compatibility, more seams).
 
@@ -95,3 +95,19 @@ Why: verified in P0.7, the desktop app builds and runs on Windows with no Window
 `cargo-xwin` (MSVC) and a native Windows clone stay as fallbacks if a Windows-only problem appears.
 Not yet checked in detail: icon embedding, audio and other Windows-specific behaviour; check them
 when a Windows-specific feature is developed. `edu/scripts/remove-windows-toolchain.sh` removes the toolchain.
+
+**D-024 · 2026-12-19 · Both carriers will exist: tagged picture first (D-022), then `ShapeKind::Extension` as a complementary carrier, not an alternative.**
+The tagged picture is built in Phase 1 and stays the default for elements whose data fits in tags.
+`ShapeKind::Extension` (D-002 design) is added later (Phase 4b, before doc bundles in Phase 5) for
+large or binary content: data and media it references are kept by the media walker, and its
+payload has no tag-size limit. On PPTX export an Extension element is written as a tagged picture
+(plus kept parts for large data), so PowerPoint and upstream DeckCraft still see a picture.
+`edu-core` exposes one element API over both carriers, so element crates don't care which is used.
+Why: the author judges the tag limits (size, media pruning) relevant enough to plan the native
+carrier now, while keeping the compatible carrier as the first step.
+Trade-off to remember: a `.deckcraft` file with an Extension shape does not open in upstream builds
+(unknown `ShapeKind`), so Extension is used only when the tagged picture cannot hold the content.
+
+**D-025 · 2026-12-19 · Embedded fonts (craft-fonts) are added only after the core goals (Phases 1, 2 and 4: code elements, file-backed code, tools and execution).**
+Until then the builds use system fonts (`../craft-fonts` absent; `crates/fonts/build.rs` warns).
+Why: fonts change rendering fidelity, not Edu functionality; they can wait.

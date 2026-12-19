@@ -159,6 +159,6 @@ that are referenced and keeps the same relative layout, so no path rewriting is 
 
 | Target | Representation |
 |--------|----------------|
-| `.deckcraft` | A picture shape in `presentation.json` with the `EDU_*` entries in `tags`; PNG fallback (`fill.media`) and SVG fallback (`fill.svg`, seam S1) in `media/`. Builds without S1 ignore `svg` and show the PNG. Large blobs such as doc bundles: carrier decided in Phase 6 (D-022). |
+| `.deckcraft` | A picture shape in `presentation.json` with the `EDU_*` entries in `tags`; PNG fallback (`fill.media`) and SVG fallback (`fill.svg`, seam S1) in `media/`. Builds without S1 ignore `svg` and show the PNG. Later (D-024): elements too large for tags use a `ShapeKind::Extension` shape (`"type": "extension"`), which upstream builds cannot open. |
 | `.pptx` | `p:pic`: PNG `a:blip` plus an `asvg:svgBlip` extension (SVG). Payload in shape tags (`p:custDataLst` → `ppt/tags/tagN.xml`): `EDU_KIND`, `EDU_VERSION`, `EDU_PAYLOAD` (compact JSON; no chunking, the reader caps a holder's tags at 64 MiB). Decided in D-022. |
 | PDF/PNG | Fallback (vector in PDF where upstream allows). |

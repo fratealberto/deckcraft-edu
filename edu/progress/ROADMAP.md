@@ -48,6 +48,16 @@
 - [ ] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop)
 - [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build
 
+## Phase 4b — Native extension carrier (D-024; before doc bundles)
+- [ ] P4b.1 Seam S7: `ShapeKind::Extension` + model tests
+- [ ] P4b.2 Seam S8: media walker, hit test, render of the fallback
+- [ ] P4b.3 Seam S9: PPTX export as tagged picture (+ kept parts), import back; round-trip tests
+- [ ] P4b.4 `edu-core`: one element API over both carriers; rule for choosing the carrier (size/binary data)
+
+## Phase 4c — Embedded fonts (D-025; only after Phases 1, 2 and 4)
+- [ ] P4c.1 Clone `storytold/craft-fonts` beside the repo; build with `CRAFT_FONTS_DIR`; check licences (upstream `standards/licences.md`)
+- [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
+
 ## Phase 5 — Library documentation (F6)
 - [ ] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle
 - [ ] P5.2 Rewrite the legacy `cvhelp.py`/`pyhelp.py` as a bundle provider: normalisers RST/numpydoc, Google, Doxygen (OpenCV rules + macro table); image download

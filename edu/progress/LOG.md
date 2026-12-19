@@ -67,3 +67,9 @@ Entry format:
   it on Windows. D-023, O4 closed, DEVELOPER_GUIDE §G updated.
 - Open: Windows-specific details (icon, audio) not checked in depth.
 - Next: P0.8 WSL interop for runners.
+
+## 2026-12-19 — Both carriers planned; fonts deferred
+- Done: D-024 (tagged picture first, `ShapeKind::Extension` later as complementary carrier, Phase 4b;
+  seams S7–S9 planned), D-025 (craft-fonts only after Phases 1, 2, 4; Phase 4c). D-002/D-022 amended.
+- Why: author judges tag limits relevant for large content; fonts don't affect Edu functionality.
+- Next: P0.8 (unchanged).

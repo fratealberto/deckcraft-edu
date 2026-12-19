@@ -67,6 +67,10 @@ have cropped, recoloured or replaced the picture while keeping the tags. This ke
 and makes the whole design degrade gracefully (C3): an Edu deck opened in upstream DeckCraft or in
 PowerPoint shows the pictures, and the tags survive their saves.
 
+**Second carrier, later (D-024):** `ShapeKind::Extension { kind, version, payload, media, fallback }`
+for content too large or binary for tags (doc bundles). It is complementary: `edu-core` hides the
+carrier behind one element API, and PPTX export writes it as a tagged picture. Planned in Phase 4b.
+
 Interactivity (scrolling, editing, run buttons, docs browsing) is an **egui overlay** placed over
 the element's rectangle when the slide is shown at 1:1 in the editor or in the slideshow. The
 overlay is provided by the Edu crate through a registry (seam S5).
@@ -148,4 +152,4 @@ attachments. Slide-only PDF reuses upstream `pdf`, with vector fallbacks.
 S0 `CLAUDE.md` import line · S1 `PictureFill.svg` in `model` (+ media walker) · S2 draw SVG
 pictures in `render` (craft-svg) · S3 map `svg` ↔ `svgBlip` in `pptx/convert.rs` · S4 command
 registration hook in `engine` · S5 UI hooks for panes and canvas overlays · S6 workspace, layers
-and app registration calls.
+and app registration calls. Later (D-024): S7–S9 for the `Extension` carrier.
