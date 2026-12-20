@@ -1,7 +1,7 @@
 //! # edu-core — shared logic of DeckCraft Edu elements
 //!
 //! ## What it does
-//! Home of everything the Edu element crates share (ARCHITECTURE.md §3): the payload envelope,
+//! Home of everything the Edu element crates share (ARCHITECTURE.md §5.1): the payload envelope,
 //! the `EDU_*` shape-tag codec that marks a picture as an Edu element (D-022), the element-kind
 //! registry, and the helpers that build fallback images: [`element`] (envelope and tags),
 //! [`registry`] (element kinds) and [`fallback`] (SVG with text as paths, PNG raster).

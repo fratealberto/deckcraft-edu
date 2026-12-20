@@ -1,24 +1,185 @@
 # DeckCraft Edu — Architecture
 
-> **How** the requirements in [VISION.md](VISION.md) are realised. Keep this file in sync with the
-> code: when a design changes, update this file and add an entry to [DECISIONS.md](DECISIONS.md).
+> **Who this is for.** A programmer who knows programming well but is new to this code base, and
+> possibly to Rust. It explains the context and goals, how upstream DeckCraft works in the parts
+> that matter, how the Edu extension is designed, **every upstream piece we changed and what it
+> does inside DeckCraft**, and how to add or change features without breaking upstream
+> compatibility. *What* we build and why is in [VISION.md](VISION.md); file and payload schemas in
+> [FORMATS.md](FORMATS.md); individual choices in [DECISIONS.md](DECISIONS.md) (`D-0xx`).
+>
+> **Keep it true.** When a design changes, update this file in the same commit and add a decision.
 
-## 1. Upstream in one page (as of 2026-12)
+**Contents**
+1. [Context and goals](#1-context-and-goals)
+2. [DeckCraft in depth: the parts Edu builds on](#2-deckcraft-in-depth-the-parts-edu-builds-on)
+3. [The Edu design](#3-the-edu-design)
+4. [What we changed inside DeckCraft (seams)](#4-what-we-changed-inside-deckcraft-seams)
+5. [The Edu crates](#5-the-edu-crates)
+6. [Diagrams](#6-diagrams)
+7. [Key flows](#7-key-flows)
+8. [How to extend: a cookbook](#8-how-to-extend-a-cookbook)
+9. [Platform matrix](#9-platform-matrix)
+10. [Glossary](#10-glossary)
 
-- Cargo workspace. Crates are layered and the layering is enforced by `cargo xtask layers`:
-  L0 `geom`, `color` · L1 `model`, `fonts` · L2 `text`, `media`, `anim`, `format` ·
-  L3 `render`, `pptx`, `ppt` · L4 `pdf` · L5 `engine` · L6 `ui-egui`, `mcp`.
-  Apps: `apps/deckcraft` (desktop), `apps/deckcraft-cli`, `apps/deckcraft-web` (WASM, trunk).
-- Slides are rasterised on the CPU (`vello_cpu`) into a pixmap. egui shows that pixmap as a texture.
-- Elements are a **closed enum** `ShapeKind` (preset/custom shape, picture, table, chart, group,
-  connector, ink, media, SmartArt, `Opaque`). PPTX content that DeckCraft doesn't understand
-  round-trips through `Opaque` / `raw_ext`.
-- **Commands**: one file per command in `crates/engine/src/cmd/*` (`CommandSpec`: id, label,
-  placement, shortcut, `enabled`, `run`). The UI, CLI, JSON control channel (127.0.0.1:7990) and
-  MCP all go through `Session::execute`.
-- Native file format `.deckcraft` = zip(`mimetype`, `presentation.json`, `media/<id>`, `chart-parts/<n>`).
+---
 
-### Upstream map (Phase 0 study, upstream at 68caaba7, craft-libs rev c7f3ca3)
+## 1. Context and goals
+
+### 1.1 What DeckCraft is
+[DeckCraft](https://github.com/storytold/deckcraft) is a presentation editor written entirely in
+Rust, aiming at PowerPoint parity. It runs as a desktop app (Linux, Windows, macOS, FreeBSD), as a
+command-line tool (`deckcraft-cli`: render, convert, run commands, serve MCP) and in the browser
+(the same code compiled to WebAssembly). It reads and writes its own `.deckcraft` format and
+PowerPoint `.pptx`, imports old `.ppt`, and exports PDF, PNG and GIF. The user interface is drawn
+with egui (an immediate-mode GUI library); slides are drawn on the CPU into a bitmap.
+
+DeckCraft belongs to the **Craft** family of apps (same owner, same rules: the shared `AGENTS.md`)
+and uses the shared library repository **craft-libs** for parsers and codecs (PPTX/DrawingML
+reading and writing, SVG, PDF writing, fonts…).
+
+### 1.2 What Edu adds, and why
+The author teaches programming and used to write lessons in Asciidoctor and Slidev with custom
+extensions: good output, but text-only editing and fragile tooling. **DeckCraft Edu** is a fork
+that adds teaching features to a WYSIWYG editor while staying compatible with upstream DeckCraft
+and PowerPoint:
+
+- **code blocks** with syntax highlighting, line numbers and highlighted lines, inline or linked to
+  a source file (named regions, symbols), editable in place with write-back (F1–F3);
+- **running code** through configured interpreters, including Windows Python from WSL for webcam
+  demos, with output in the slide (F4, F4b, F5, F5b, F5c, F5d, F12);
+- **library documentation** browsable inside a slide (F6), **Markdown + math** (F7), diagrams from
+  text (F7b), styles and presets (F8);
+- **compatibility**: every Edu element is also a faithful static picture for other apps (F9);
+- **lesson export** to HTML and PDF chapters (F10) and self-contained lesson folders (F11).
+
+The requirement IDs (`F…`, `C…`, `O…`) are defined in [VISION.md](VISION.md).
+
+### 1.3 Constraints, and what they mean in practice
+
+| Constraint | In practice |
+|------------|-------------|
+| **C1 Track upstream cheaply** | New code lives only in `crates/edu-*`. An upstream file is changed only through a *seam*: a minimal, marked (`EDU-SEAM(Sn)`) and registered change ([SEAMS.md](SEAMS.md)). Upstream is merged regularly (`/edu-sync`); seams are where conflicts can happen, so they must stay few and small. |
+| **C2 Follow upstream rules** | Pure Rust, no webviews or handwritten JS, no `unsafe`, clippy with `-D warnings`, no `unwrap`/`expect` outside tests, state changes only through registered commands, user text as English i18n keys, and **the WASM build keeps working**. |
+| **C3 Graceful degradation** | A deck with Edu elements opens in upstream DeckCraft, PowerPoint and LibreOffice and shows a faithful static picture of every element; their saves keep the Edu data. |
+| **C4 Platforms** | Linux/WSL2 first, then Windows/macOS desktop and the web build. Desktop-only code (processes, file system) is `cfg`-gated. |
+| **C5 Safety** | Opening a deck never runs anything; tools come only from the user's `tools.toml`. |
+| **C6 Proof of concept first** | Build it in the fork, then propose the generic hooks upstream. |
+
+### 1.4 Where we are
+Phase 0 (setup, upstream study, Windows cross-build, runner experiments) is done. Phase 1 builds the
+first element, `edu.code`: the picture carrier and its seams (S1–S4, S6), `edu-core`, `edu-code`
+with the `edu.insertCode` and `edu.updateCode` commands. They work from the CLI and MCP; the GUI
+panel and overlays come with P1.8. The exact state is in `edu/progress/STATUS.md` and
+`ROADMAP.md`.
+
+---
+
+## 2. DeckCraft in depth: the parts Edu builds on
+
+### 2.1 Workspace, crates and layers
+A Rust **crate** is a compilation unit (a library or a program); a **workspace** builds many crates
+together with one `Cargo.lock`. DeckCraft's crates are in `crates/`, the programs in `apps/`.
+Crates are arranged in **layers**: a crate may only depend on crates in lower layers, and
+`cargo xtask layers` (table in `xtask/src/layers.rs`) fails the build otherwise. This keeps, for
+example, the document model free of any GUI code, so the CLI and the web build reuse everything.
+
+| Layer | Crate (`deckcraft-…`) | What it does | Edu relation |
+|-------|-------------------|--------------|--------------|
+| L0 | `geom` | Units (EMU, points), transforms, preset shape geometry, hit testing | used indirectly |
+| L0 | `color` | RGB/HSL, theme colour slots, colour transforms | — |
+| L1 | `model` | The document: presentation, masters, layouts, slides, shapes, text, themes, animations | **changed (S1)**: `PictureFill.svg` |
+| L1 | `fonts` | Font database (bundled craft-fonts + system fonts), Office font substitutes, metrics, outlines, shaping | used by `edu-core` to turn text into paths |
+| L2 | `text` | Text layout: shaped lines, bullets, alignment, autofit | — |
+| L2 | `media` | Audio/video probing and decoding, playback mixer | — |
+| L2 | `anim` | Slide-show timing: animation sequences, transitions | future (walkthrough steps, O7) |
+| L2 | `format` | The `.deckcraft` file (zip of JSON + media) | unchanged; tests only (S1) |
+| L3 | `render` | Draws slides into pixels with `vello_cpu`: fills, pictures, text, tables, charts | **changed (S2)**: draws SVG pictures |
+| L3 | `pptx` | PPTX import/export (model ↔ craft-libs `craft-pptx`) | **changed (S3)**: SVG ↔ `svgBlip` |
+| L3 | `ppt` | Old PowerPoint 97–2003 import | — |
+| L4 | `pdf` | PDF export (slides, notes, handouts) | — (pictures go in as raster) |
+| L4 | **`edu-core`** | Edu shared logic | **new** |
+| L5 | `engine` | Sessions, undo history, selection, the command registry, pointer tools | **changed (S1, S4)** |
+| L6 | `ui-egui` | The egui user interface (ribbon, panes, canvas) | planned (S5) |
+| L6 | `mcp` | MCP server (JSON-RPC over stdio) for AI agents | unchanged, reaches Edu commands |
+| L6 | **`edu-code`** | Code blocks | **new** |
+| apps | `deckcraft`, `deckcraft-cli`, `deckcraft-web` | Desktop, command line, browser | **changed (S6)**: register Edu |
+
+### 2.2 The document model (`crates/model`)
+A `Presentation` holds masters, layouts and **slides**; a slide holds a list of **shapes**. The
+types are plain Rust structs and enums with `serde` derives, so the same types are saved directly
+as JSON in `.deckcraft`.
+
+- `Shape` has an `id` (`ShapeId`, unique in the presentation), a `name`, an alt text `descr`, a
+  position and size `xfrm` (`Xfrm {x, y, w, h, rot, flips}` in points), a `kind`, and **`tags`**:
+  a list of `(name, value)` string pairs that DeckCraft keeps but does not interpret (PowerPoint has
+  the same concept: shape tags). Edu stores its data there.
+- `ShapeKind` says what the shape is: a preset or custom shape, a **picture**, a table, a chart, a
+  group, a connector, ink, media, SmartArt, or `Opaque` (PPTX content kept as XML). It is a
+  *closed* enum: adding a variant forces changes all over upstream, which is why Edu does not add
+  one now (D-022).
+- `ShapeKind::Picture { fill: PictureFill }`: `PictureFill.media` points at the image, plus crop,
+  recolour and artistic-effect settings. Edu added `svg` (S1, see §4).
+- **Media** (images, audio, video) are stored once in `Presentation.media`; shapes refer to them by
+  `MediaId`. `add_media(name, content_type, bytes)` adds an item (identical bytes are shared) and
+  returns its id. Media nobody refers to are dropped: `engine/src/media_refs.rs` walks every place
+  that can hold a `MediaId`, so a new such field must be reported there (S1 did that).
+
+### 2.3 The engine: sessions, commands, undo (`crates/engine`)
+`Session` is the running editor state without any GUI: the open documents (`DocState`: the
+presentation, the selection, the undo/redo history, the file path), preferences, clipboard and the
+active tool. Every frontend owns one `Session`.
+
+**Everything that changes a document is a command.** A command is a `CommandSpec`: an id such as
+`shape.insert`, a label, a menu place, an optional shortcut, a *params doc* (a short schema shown by
+`deckcraft-cli describe` and MCP `list_commands`), an `enabled` function (is it available now?) and
+a `run` function. Upstream keeps one file per command family in `crates/engine/src/cmd/`.
+`command_specs()` builds the list once (in a `OnceLock`, Rust's "initialise on first use"
+cell) and `find_command(id)` looks one up.
+
+`Session::execute(id, params)` is the single entry point, used by the GUI buttons and keys, by
+`deckcraft-cli run`, by the JSON control channel and by the MCP server. It:
+1. finds the command and checks `enabled`;
+2. remembers the current document (an `Arc<Presentation>`: a shared, reference-counted pointer);
+3. calls `run`, which changes the document through `Session::edit(|doc, selection| …)`.
+   `edit` clones the presentation, lets the closure change the clone, then swaps it in
+   (copy-on-write). Commands may call other commands; only the outermost one counts;
+4. if `run` fails, puts the old document back, so **a failed command changes nothing**;
+5. if the document changed, pushes the old one on the undo stack: **one command = one undo step**.
+
+This is why AGENTS.md rule 14 asks every feature to be a command: the GUI, the CLI and AI agents
+then all get it for free and behave the same. Upstream tests run every command with hostile
+parameters (`engine/src/tests.rs`) to make sure none panics.
+
+### 2.4 Frontends
+- **`ui-egui`** (desktop and web): ribbon, side panes, the slide canvas with selection handles and
+  overlays, the slide show. Buttons call `Session::execute`. Panes are chosen by id
+  (`Pane::Task`), overlays are a fixed sequence of calls in `canvas.rs` (S5 will add a registry).
+- **`deckcraft-cli`**: `render` (slides to PNG), `convert`, `run` (run commands on a deck, then save
+  or export: our main headless test bench), `describe`/`commands`, and `mcp`.
+- **Control channel**: `deckcraft --control 7990` accepts JSON lines on `127.0.0.1:7990` to drive the
+  running app (`docs/control-protocol.md`).
+- **MCP**: `deckcraft-cli mcp --automation-read-root DIR --automation-write-root DIR` exposes
+  generic tools (`list_commands`, `run_command`, open/save/export…) to AI agents.
+
+### 2.5 Rendering (`crates/render`)
+`render` turns a slide into pixels with `vello_cpu` (a CPU vector renderer). Shapes are painted in
+order; text goes through `text` and `fonts`. A picture is painted by `paint::picture`, which asks
+`images::decode_at` for a bitmap of the needed size (raster formats through the `image` crate,
+EMF/WMF rasterised, and since S2 **SVG** rasterised through craft-svg); decoded bitmaps are cached.
+The GUI shows the resulting bitmap as a texture. PDF export embeds pictures as raster images.
+
+### 2.6 Files
+- **`.deckcraft`** (`crates/format` → craft-libs `craft-deckcraft-format`): a zip with
+  `presentation.json` (the model, through serde) and `media/<id>`. Unknown JSON *fields* are ignored
+  when reading, which is what lets an older or upstream build open a file with Edu's extra `svg`
+  field; but an unknown `ShapeKind` *type* would make the file fail to open.
+- **PPTX** (`crates/pptx/src/convert.rs` maps the model to and from craft-libs `craft-pptx` /
+  `craft-drawingml`, which do the XML). Shape tags become PowerPoint tags (`p:custDataLst`,
+  `ppt/tags/tagN.xml`), which PowerPoint is expected to keep (checked by hand in P1.7). A picture can carry an SVG next to its PNG
+  (`asvg:svgBlip`, the way PowerPoint itself stores SVG pictures).
+
+### 2.7 Upstream map (Phase 0 study, upstream at 68caaba7, craft-libs rev c7f3ca3)
+Exact places, found while studying upstream; line numbers drift with upstream changes.
 
 | Concern | Upstream location | Notes |
 |---------|-------------------|-------|
@@ -38,76 +199,215 @@
 | Workspace | `Cargo.toml` | `members = ["crates/*", …]` (glob: `crates/edu-*` join automatically); `[workspace.dependencies]` holds the internal path crates; lints `[lints] workspace = true`. |
 | App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | `edu_code::register()` at the top of each `main` (desktop, CLI) and of `start` (web), before the first `command_specs()` (S6, applied in P1.6). |
 
+
 **Finding that led to D-022**: a picture with Edu tags round-trips through `.deckcraft` and PPTX
 and opens in unmodified DeckCraft, while a new `ShapeKind` variant breaks opening in upstream builds
 and needs a mapping in `craft_pptx` anyway.
 
-## 2. Core idea: an Edu element is a tagged picture (D-022)
+---
 
-No new element type upstream. An Edu element is an ordinary `ShapeKind::Picture` whose shape tags
-say what it is:
+## 3. The Edu design
+
+### 3.1 Core idea: an Edu element is a tagged picture (D-022)
+Upstream knows nothing about code blocks, and we do not want to teach every upstream module about
+them (C1). So an Edu element is an **ordinary picture shape** with three extra tags:
 
 ```text
 Shape {
   kind: Picture { fill: PictureFill {
-      media: <PNG fallback>,          // what any DeckCraft or PowerPoint shows
+      media: <PNG fallback>,          // what any DeckCraft, LibreOffice, old reader shows
       svg:   Some(<SVG fallback>),    // seam S1; drawn when present (S2), written as svgBlip (S3)
       .. } },
   tags: [ ("EDU_KIND", "edu.code"),   // the element kind
-          ("EDU_VERSION", "1"),       // payload schema version, migrated by the owning crate
-          ("EDU_PAYLOAD", "{…}") ],   // compact JSON envelope (FORMATS.md §1)
+          ("EDU_VERSION", "1"),       // payload schema version
+          ("EDU_PAYLOAD", "{…}") ],   // compact JSON envelope (FORMATS.md §1): the real content
   ..
 }
 ```
 
-**The fallback is the canonical static rendering.** Upstream code never needs to understand
-Edu elements: it draws, prints and exports a picture. Edu crates regenerate the fallback whenever
-the payload or style changes, and re-validate an element when they meet it, because upstream may
-have cropped, recoloured or replaced the picture while keeping the tags. This keeps the seams small
-and makes the whole design degrade gracefully (C3): an Edu deck opened in upstream DeckCraft or in
-PowerPoint shows the pictures, and the tags survive their saves.
+Everything upstream does with pictures keeps working on Edu elements for free: select, move, copy,
+group, z-order, animate, undo, save, export, print. Edu code recognises an element by its tags,
+reads the payload (e.g. the code text, language, style) and **redraws the pictures from it**
+whenever something changes.
 
-**Second carrier, later (D-024):** `ShapeKind::Extension { kind, version, payload, media, fallback }`
-for content too large or binary for tags (doc bundles). It is complementary: `edu-core` hides the
-carrier behind one element API, and PPTX export writes it as a tagged picture. Planned in Phase 4b.
+The **payload is the truth; the pictures are a cache.** Upstream or another app may crop, recolour
+or replace the picture while keeping the tags; Edu can always rebuild the pictures from the payload
+(`ExtensionKind::fallback`). If the short tags `EDU_KIND`/`EDU_VERSION` disagree with the payload
+(another app edited one), the payload wins and they are rewritten (`element::repair_tags`).
 
-Interactivity (scrolling, editing, run buttons, docs browsing) is an **egui overlay** placed over
-the element's rectangle when the slide is shown at 1:1 in the editor or in the slideshow. The
-overlay is provided by the Edu crate through a registry (seam S5).
+### 3.2 The payload envelope and versions
+`EDU_PAYLOAD` holds `{"kind": "edu.code", "version": 1, "data": {…}}`. `data` belongs to the kind's
+crate, which also owns its version: a crate that changes its schema in an incompatible way bumps
+the version and implements `ExtensionKind::migrate` from older versions. Compatible additions need
+no bump: unknown keys are **kept** when an element is rewritten (`#[serde(flatten)]`), so an older
+build never deletes fields a newer build wrote. Schemas are in [FORMATS.md](FORMATS.md).
+
+### 3.3 The fallback pictures (D-029, D-030, D-033)
+Each element carries an **SVG** (vector, sharp at any zoom, drawn by DeckCraft with S2 and by
+PowerPoint) and a **PNG** at 2 px per point (for LibreOffice, older readers and upstream builds).
+Text is written into the SVG as **outlines** (paths) taken from the same fonts DeckCraft uses, so it
+looks identical everywhere and needs no font on the viewer's machine (and the SVG renderer in use
+does not draw `<text>` anyway). `edu-core::fallback` builds both from coloured text lines.
+
+A code block is a **window** on the code (D-033): its size decides how many lines and columns show,
+at an unchanged type size; the pictures are always drawn at exactly the shape's size, so they are
+never stretched. Resizing is followed by `edu.updateCode`, which redraws.
+
+### 3.4 Interactivity (planned, P1.8)
+Scrolling, editing in place, run buttons and docs browsing will be **egui overlays** drawn over the
+element's rectangle in the editor and the slide show, provided by Edu crates through a registry
+(seam S5). The overlays only *show* and *collect input*; anything that changes the deck still goes
+through commands, so it also works headless.
 
 ```
- payload ──(edu crate: layout + highlight/markdown/math)──► SVG fallback ──► upstream render/PDF/PPTX
-    ▲                                                                         
-    └── egui overlay (edit / scroll / run) ◄── user interaction in editor or slideshow
+ payload ──(edu crate: layout + highlight/markdown/math)──► SVG + PNG ──► upstream render/PDF/PPTX
+    ▲
+    └── egui overlay (edit / scroll / run) ◄── user interaction in editor or slide show
 ```
 
-## 3. Crates (all under `crates/`, the package name equals the folder name)
+### 3.5 A second carrier, later (D-024)
+Tags suit small payloads. For large or binary content (documentation bundles) a
+`ShapeKind::Extension {kind, version, payload, media, fallback}` variant is planned (Phase 4b,
+seams S7–S9). It complements the picture: `edu-core` will hide which carrier an element uses, and
+PPTX export will still write a tagged picture.
+
+---
+
+## 4. What we changed inside DeckCraft (seams)
+
+Each seam below says what the upstream piece normally does, what changed, and why. In the code,
+search `EDU-SEAM(Sn)`; the authoritative list with exact files is [SEAMS.md](SEAMS.md).
+
+### S0 — `CLAUDE.md`: the AI guide
+Upstream's `CLAUDE.md` imports `AGENTS.md` for AI assistants. We append one line importing
+`edu/docs/AI_GUIDE.md`. Fork only.
+
+### S1 — `PictureFill.svg`: a picture can carry a vector version
+- **Upstream role.** `PictureFill` (`crates/model/src/style.rs`) describes the image of a picture
+  shape: which media item, crop, recolour, artistic effect.
+- **Change.** A new optional field `svg: Option<MediaId>` holds an SVG version of the same picture
+  (serde skips it when empty, so files without it are byte-identical).
+- **Knock-on changes, each one line.** `engine/src/media_refs.rs` reports the new reference, or the
+  SVG media would be dropped as unused. `picture.change` (replace picture) and *Remove Background*
+  clear `svg`, because the vector would show the old image; Compress Pictures keeps it (same image)
+  (D-028). A test literal in `pptx/tests` gains `svg: None`.
+- **Effect on non-Edu decks.** None: the field is absent.
+- **Tests.** Native save/load keeps the field; media walker sees it; changing the picture drops it.
+
+### S2 — SVG pictures in the renderer
+- **Upstream role.** `render` decodes picture media into bitmaps (`images::decode_at`) and paints
+  them (`paint::picture`). Upstream had no SVG support: an SVG picture showed the "missing" box.
+- **Change.** New `render/src/svg.rs` parses SVG through craft-libs `craft-svg` with strict limits
+  (size, depth, no external files, no DTD) inside `catch_unwind`, and rasterises at the size the
+  slide needs; `decode_at` gains an SVG branch; `paint::picture` prefers `PictureFill.svg` when
+  present (except while an artistic effect is shown). `rasterize_svg` is exported for `edu-core`.
+  Root `Cargo.toml` and `render/Cargo.toml` add the `craft-svg` dependency (already in the lock
+  through the UI).
+- **Effect on non-Edu decks.** SVG pictures inserted by users now draw (an upstream improvement).
+- **Tests.** SVG pictures draw; the vector is preferred unless an artistic effect is set; broken
+  SVGs draw nothing and never panic.
+
+### S3 — PPTX keeps the SVG (`svgBlip`)
+- **Upstream role.** `pptx/src/convert.rs` maps model types to and from craft-libs' PPTX types.
+  craft-drawingml already reads and writes `asvg:svgBlip`, but the mapping dropped it.
+- **Change.** Two lines map `PictureFill.svg` ↔ craft's `PictureFill.svg`.
+- **Effect.** PowerPoint should show the crisp SVG and LibreOffice the PNG, both keeping the tags
+  (expected from the formats; confirmed by hand in P1.7).
+- **Test.** `pptx/tests/it/svg_blip.rs` round-trips a picture with SVG and tags.
+
+### S4 — Commands from outside the engine
+- **Upstream role.** `command_specs()` (`engine/src/cmd.rs`) builds the fixed list of commands
+  from the engine's own modules.
+- **Change.** `register_specs(provider)` stores functions that return extra `CommandSpec`s; the
+  registry appends them when it is built. A registration after that is refused with an error (it
+  would otherwise be lost silently). Re-exported from `engine/src/lib.rs`.
+- **Effect.** Edu commands are ordinary commands: palette, CLI `run`/`describe`, control channel and
+  MCP all see them; undo and rollback work as for built-ins.
+- **Tests.** Extras follow built-ins; a late registration is refused.
+
+### S5 — UI hooks for panes and overlays (planned, P1.8)
+Registries for extra side panes and canvas/slide-show overlays in `ui-egui`, so Edu UI lives in an
+Edu crate.
+
+### S6 — Workspace, layers and start-up registration
+- **Change.** `xtask/src/layers.rs` places `edu-core` at L4 and `edu-code` at L6; root `Cargo.toml`
+  adds `edu-code` to the workspace dependencies; each app's `Cargo.toml` depends on it and its entry
+  point (`main` for desktop and CLI, `start` for web) calls `edu_code::register()` first, before
+  anything builds the command registry. A registration error is logged, never fatal.
+- **Next.** With a second kind crate, one `edu-ui`/aggregator `register()` will replace the call, so
+  the apps change once.
+
+### S7–S9 — The `Extension` carrier (planned, Phase 4b, D-024)
+
+---
+
+## 5. The Edu crates
+
+Rules: Edu crates live in `crates/edu-*` (package name = folder name); dependencies point down the
+layers; shared logic lives in `edu-core`, never duplicated. A crate that uses `edu-core` sits at L4
+or above; a crate that defines engine commands depends on `engine` (L5) and so sits at L6.
+Every crate and major module starts with a header (what, libraries and why, Rust concepts, upstream
+touch points), see [LIBRARIES.md](LIBRARIES.md).
+
+### 5.1 `edu-core` (L4, D-030): what every element kind shares
+- **`element`** — recognise and (de)serialise elements. `TAG_KIND`/`TAG_VERSION`/`TAG_PAYLOAD`,
+  `Envelope {kind, version, data}`, `is_element(shape)`, `read(shape) -> Result<Option<Envelope>>`
+  (`Ok(None)` = not an Edu element, `Err` = an element with a broken payload), `write(shape,
+  envelope)` (keeps other tags), `repair_tags(shape)` (payload wins).
+- **`registry`** — the `ExtensionKind` trait (`kind()`, `version()`, `migrate()`, `fallback()`) that
+  each kind implements, and a process-wide registry (`register`, `get`) so generic code can redraw
+  or migrate any element without knowing its kind.
+- **`fallback`** — coloured text to pictures: `Span {text, color}`, `TextStyle` (font family,
+  size, line height, padding, background), `TextBlock` (lines + window size, first line, line-number
+  colour, highlighted ranges and band colour), `text_block()`/`text_lines()` → `Fallback {svg, png,
+  width_pt, height_pt}`, and `png()` (rasterise an SVG through `deckcraft_render::rasterize_svg`).
+- **`Error`** — one `thiserror` enum for the crate (missing/bad payload, not a picture, unknown kind,
+  unsupported version, fallback failure, invalid data).
+
+### 5.2 `edu-code` (L6): code blocks (F1)
+- **`highlight`** — our own table-driven lexer (D-031; syntect's bundled grammars have a licence
+  outside the Craft allowlist). `highlight(text, language, theme) -> Highlighted {lines, background,
+  band, muted, syntax}`. Submodules: `lang` (one `Lang` table per language: comments, quotes, escape
+  rules, keywords, flags such as `dollar_vars`), `lexer` (the core and the code/CSS modes), `markup`
+  (HTML/XML/SVG by tags, Markdown and AsciiDoc by lines, embedded code coloured in its own
+  language), `tests`. Palettes `light` and `dark`, every colour at least 4.5:1 on background and band.
+- **`kind`** — the `edu.code` v1 payload: `CodeData {language, text, style: CodeStyle {font, size_pt,
+  theme, line_numbers}, view: Option<View {width_pt, height_pt, first_line}>, highlight, other}`,
+  `check()` (limits: 64 KiB text, 4–200 pt, windows 1–10 000 pt, ranges), `fallback(data)` and the
+  `Code` type implementing `ExtensionKind`.
+- **`command`** — `edu.insertCode` and `edu.updateCode` (§7 and FORMATS.md). Both build the pictures
+  first, then make one `Session::edit`: add PNG and SVG media, set the picture, write the envelope.
+- **`register()`** — puts `Code` in the kind registry and the commands in the engine registry (S4).
+
+| Command | Parameters | Result |
+|---------|------------|--------|
+| `edu.insertCode` | `text`, `language?`, `font?`, `size?`, `theme?` (`light`/`dark`), `line_numbers?`, `highlight?` (`[3, [5,7]]`), `first_line?`, `rect?` (`[x,y,w,h]`, the window; default: natural size cut to 90 % of the slide) | `{id, syntax}`; the new block is selected |
+| `edu.updateCode` | `id` plus any of the above (`highlight: []` clears); without `rect`, redraws at the shape's current size | `{id, syntax}` |
+
+### 5.3 Planned crates
 
 | Crate | Layer (target) | Responsibility | Desktop-only parts |
 |-------|----------------|----------------|--------------------|
-| `edu-core` | L4 (D-030) | Payload envelope and `EDU_*` tags (`element`), `ExtensionKind` trait + registry (`registry`), fallback helpers: coloured text lines → SVG with text as paths + PNG (`fallback`); later: source resolution cascade, region parser, snapshot/hash | file watching |
-| `edu-code` | L6 (uses `engine`) | `edu.code`: own lexer (`highlight`, D-031), payload schema + `ExtensionKind` (`kind`), command `edu.insertCode` (`command`, D-032), `register()` | — |
-| `edu-markdown` | L3 | `edu.markdown`: Markdown → layout → SVG (check craft-libs `craft-markdown`/`craft-math` first, else comrak; math O3) | — |
-| `edu-docs` | L3 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
-| `edu-tools` | L3 | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI). Owns kinds `edu.console`, `edu.launch`, `edu.diagram`. | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
-| `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML. Built for Linux; Windows build only for non-WSL users. | whole crate (desktop) |
-| `edu-export` | L4 | Lesson model → HTML site and Typst → PDF chapters; lesson-folder packaging (F11) | — |
-| `edu-ui` | L6 | egui overlays, property panels, style presets, tools editor, console, docs browser; registers commands | — |
+| `edu-markdown` | L6 (kind + commands) | `edu.markdown`: Markdown → layout → SVG (check craft-libs `craft-markdown`/`craft-math` first, else comrak; math O3) | — |
+| `edu-docs` | L6 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
+| `edu-tools` | L4 (logic) | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI); the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
+| `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |
+| `edu-export` | L6 | Lesson model → HTML site and Typst → PDF chapters; lesson-folder packaging (F11) | — |
+| `edu-ui` | L6 | egui overlays, property panels, style presets, tools editor, console, docs browser (through S5); one `register()` for all Edu crates | — |
 
-Rules: dependencies only point downwards; there are no cycles between Edu crates; shared logic
-lives in `edu-core` (no duplication). Exact layer placement is checked against `xtask/src/layers.rs`.
-A crate that defines engine commands depends on `engine` (L5), so it sits at L6 and registers its
-`CommandSpec`s through seam S4 from the apps; `edu-ui` depends on `ui-egui` through an
-`INTRA_LAYER_ORDER` entry (seam S6).
+Layers are checked against `xtask/src/layers.rs` when each crate is created; `edu-ui` will need an
+`INTRA_LAYER_ORDER` entry to use `ui-egui` (same layer).
 
-## 3b. How Edu plugs into DeckCraft (diagrams)
+---
 
-The diagrams use one colour code. **Upstream** (grey): DeckCraft code used as it is.
-**Modified** (orange): an upstream crate or type changed by a seam (`Sn`, see [SEAMS.md](SEAMS.md)).
-**New** (green): Edu code in `crates/edu-*`. **Planned** (dashed): designed, not written yet.
-Rust has no inheritance, so **derived** below means either a type that *implements* an upstream or
-Edu trait, or an upstream value *specialised by convention* (an Edu element is a `Shape` whose tags
-say what it is; `edu.insertCode` is a `CommandSpec` value registered from outside the engine).
+## 6. Diagrams
+
+Colour code: **upstream** (grey) is DeckCraft code used as it is; **modified** (orange) is an
+upstream crate or type changed by a seam; **new** (green) is Edu code; **planned** (dashed) is
+designed but not written. Rust has no inheritance, so **derived** means either a type that
+*implements* a trait (`Code` implements `ExtensionKind`) or an upstream value *specialised by
+convention* (an Edu element is a `Shape` whose tags say what it is; `edu.insertCode` is a
+`CommandSpec` value registered from outside the engine).
 
 ### Layers: new, modified and planned crates
 
@@ -244,9 +544,9 @@ classDiagram
     tags EDU_KIND, EDU_VERSION, EDU_PAYLOAD
   }
   class EduInsertCode {
-    <<derived · CommandSpec value>>
-    id = "edu.insertCode"
-    run = insert_code()
+    <<derived · CommandSpec values>>
+    edu.insertCode → insert_code()
+    edu.updateCode → update_code()
   }
 
   class Envelope {
@@ -275,6 +575,7 @@ classDiagram
     +svg: bytes
     +png: bytes
     +width_pt, height_pt
+    +text_block(TextBlock) Fallback$
     +text_lines(lines, TextStyle) Fallback$
   }
   class Code {
@@ -283,7 +584,9 @@ classDiagram
   class CodeData {
     <<new · edu-code::kind>>
     +language, text: String
-    +style: CodeStyle
+    +style: CodeStyle (font, size, theme, line_numbers)
+    +view: Option~View~ (window: size, first line)
+    +highlight: Vec~[from, to]~
     +other: Map (unknown keys kept)
   }
   class Highlighter {
@@ -371,7 +674,17 @@ flowchart LR
   pp -.-> rebuild
 ```
 
-## 4. Key flows
+---
+
+## 7. Key flows
+
+**Life of a code block (implemented).** `edu.insertCode` reads the parameters into a `CodeData`,
+colours the text (`highlight`), lays it out in a window and draws SVG + PNG (`edu-core::fallback`),
+then in one `Session::edit` adds both media, creates the picture shape with the envelope in its tags
+and selects it. Saving writes the tags and both media (`.deckcraft` as is, PPTX through S3).
+Reopening needs nothing special: it is a picture. `edu.updateCode` reads the envelope back, applies
+the changes, redraws at the shape's size and replaces the media; the old media are dropped as unused.
+The sequence diagram in §6 shows the calls.
 
 **Source resolution (F2)**: `path` (relative to the deck) → if missing, search the deck's folder
 tree for the same file name containing the same region → if not found, use the embedded `snapshot`.
@@ -419,7 +732,74 @@ registered through seam S4, so `deckcraft-cli run`, the JSON control channel and
 registration at the top of `main` (S6). Overlays and panels are UI only; their effects go through
 commands. A future AsciiDoc converter (D-020) can therefore drive `deckcraft-cli mcp`/`run`.
 
-## 5. Platform matrix
+---
+
+## 8. How to extend: a cookbook
+
+Before any task: plan the sub-steps in `edu/progress/STATUS.md`, search upstream and `edu-core` for
+something to reuse, and finish with a checkpoint (`edu/scripts/check.sh`, docs, local commit); see
+[AI_GUIDE.md](AI_GUIDE.md) and [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md).
+
+### 8.1 Add a language to the highlighter
+1. In `crates/edu-code/src/highlight/lang.rs` add keyword/type lists and one `Lang` entry to
+   `LANGS`, starting from the closest existing one (`Lang { name: "Kotlin", aliases: &["kotlin",
+   "kt"], keywords: &[KT_KW], ..C_LIKE }`). Aliases are lower case and must be unique (a test checks).
+2. If the language needs a rule no flag covers, add a flag to `Lang` (default in `BASE`) and handle
+   it in `lexer.rs` (code-like) or `markup.rs` (structure by lines or tags).
+3. Add a test in `highlight/tests.rs` asserting the classes of a few typical tokens. The sweep test
+   already checks the new language never changes or loses text on broken input.
+
+### 8.2 Add a field to `edu.code`
+1. Add it to `CodeData`/`CodeStyle`/`View` in `kind.rs` with `#[serde(default, skip_serializing_if
+   = …)]`, so old payloads still read and unset fields don't bloat new ones. No version bump for a
+   compatible addition; an incompatible change bumps `VERSION` and implements `migrate`.
+2. Validate it in `CodeData::check` (limits keep hostile input harmless) and use it in `fallback`.
+3. Accept it in `Params::apply` (`command.rs`) and describe it in both params docs.
+4. Document it in FORMATS.md; test the stored value and its visible effect (tests/it/main.rs).
+
+### 8.3 Add a new element kind (e.g. `edu.markdown`)
+1. Create `crates/edu-markdown` (it joins the workspace by the `crates/*` glob) with
+   `[lints] workspace = true`, the crate header and deny attributes (copy `edu-code/src/lib.rs`).
+2. Register its layer in `xtask/src/layers.rs` (seam S6; L6 if it defines commands).
+3. Implement `ExtensionKind` (kind id, version, `fallback` from the payload, reusing
+   `edu_core::fallback` or adding shared helpers there).
+4. Write its commands like `edu-code/src/command.rs`; expose `register()`.
+5. Call `register()` from the apps (S6) or, once it exists, from the single `edu-ui` registration.
+6. Integration tests in `tests/it/main.rs`: insert, update, undo, hostile parameters, picture size.
+7. Check headless reach: `deckcraft-cli describe <id>`, `run --cmd`, MCP `run_command`.
+
+### 8.4 Add a command
+A `CommandSpec` in the kind crate's `specs()`: id `edu.<verb><Object>`, English label (an i18n key),
+`menu: &[]` until the UI has a place for it, a params doc in the engine's syntax (`?` optional,
+unspaced `a|b` alternatives, `(…)` remarks, `→` result), `enabled` (e.g. `has_slide`) and `run`.
+In `run`: validate everything first and refuse bad input with `EngineError::BadParams`; compute
+pictures before editing; change the document in **one** `Session::edit`. Never panic (no
+`unwrap`/`expect`): the engine rolls back on error, so returning an error is always safe.
+
+### 8.5 When upstream must change: add a seam
+Only when no extension point exists. Keep it to a hook, a field or a registration call; put the
+logic in an Edu crate. Mark every touched spot `EDU-SEAM(Sn)` (`#` in TOML, `<!-- -->` in Markdown),
+add or update the row in SEAMS.md and the summary in §4, add a test that fails without the seam,
+and run `edu/scripts/check.sh --full` (all workspace tests, layers, WASM). Never reformat or fix
+upstream code beside a seam.
+
+### 8.6 Checks and tests
+- `edu/scripts/check.sh` (quick: format, clippy and tests of the changed crates) after each step;
+  `--full` (the upstream CI: every crate, doctests, assets, layers, WASM; about 2–4 minutes with
+  cargo-nextest) when seams change or a phase closes.
+- Unit tests sit next to the code (`#[cfg(test)] mod tests`); integration tests are one binary per
+  crate in `tests/it/main.rs`. Tests check behaviour and relations ("wider than", "unchanged"),
+  not exact values we chose, and never timings (AGENTS.md rules 27–31).
+- Visual check headless: `deckcraft-cli run --cmd-file cmds.txt --export out.png`.
+
+### 8.7 After an upstream sync
+`/edu-sync` merges upstream; conflicts can only be in seams. Then: re-check the line references in
+SEAMS.md and §2.7, run `check.sh --full`, and read upstream's new commits for features that overlap
+ours (upstream solutions are preferred).
+
+---
+
+## 9. Platform matrix
 
 | Feature | Linux/WSL2 | Windows | macOS | Web |
 |---------|:---:|:---:|:---:|:---:|
@@ -431,9 +811,24 @@ commands. A future AsciiDoc converter (D-020) can therefore drive `deckcraft-cli
 | Doc import (provider) | ✔ | ✔ | ✔ | import a prebuilt bundle only |
 | Export HTML/PDF | ✔ | ✔ | ✔ | ✔ (where upstream supports file saving) |
 
-## 6. Seams (the authoritative list is [SEAMS.md](SEAMS.md))
 
-S0 `CLAUDE.md` import line · S1 `PictureFill.svg` in `model` (+ media walker) · S2 draw SVG
-pictures in `render` (craft-svg) · S3 map `svg` ↔ `svgBlip` in `pptx/convert.rs` · S4 command
-registration hook in `engine` · S5 UI hooks for panes and canvas overlays · S6 workspace, layers
-and app registration calls. Later (D-024): S7–S9 for the `Extension` carrier.
+---
+
+## 10. Glossary
+
+| Term | Meaning |
+|------|---------|
+| **Seam** | A minimal, marked and registered change to an upstream file (C1, SEAMS.md). |
+| **Element kind** | A type of Edu element (`edu.code`, later `edu.markdown`…), implemented by one crate through `ExtensionKind`. |
+| **Envelope / payload** | The JSON `{kind, version, data}` in the `EDU_PAYLOAD` tag; `data` is the kind's own content. |
+| **Fallback** | The static pictures (SVG + PNG) of an element, rebuilt from the payload; what other apps show. |
+| **Window / view** | The visible part of a code block: size and first line; the type size never follows it (D-033). |
+| **Tags** | `Shape.tags`, name/value strings kept by DeckCraft and PowerPoint (`p:custDataLst`). |
+| **Media / `MediaId`** | Bytes (images, audio…) stored once per presentation and referenced by id. |
+| **`CommandSpec`, command** | A registered action with id, params doc, `enabled` and `run`; the only way to change a deck. |
+| **`Session`** | The editor state without GUI: documents, selection, undo history. |
+| **Copy-on-write** | `Session::edit` changes a clone of the presentation and swaps it in; the old one becomes the undo step. |
+| **Layer** | A crate's level (L0–L6, apps); dependencies only point downwards (`cargo xtask layers`). |
+| **Points (pt), EMU** | 1 pt = 1/72 inch, DeckCraft's unit; PPTX uses EMU (12 700 per pt). |
+| **craft-libs** | The shared Craft library repository (PPTX, SVG, PDF, fonts…), pinned at one `rev`. |
+| **`Arc`, `OnceLock`, trait** | Rust: shared reference-counted pointer; a value initialised once on first use; an interface a type implements. |

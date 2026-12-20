@@ -8,7 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 - Code blocks are a window on the code: `rect` (and resizing followed by `edu.updateCode {id}`)
   chooses how many lines and columns show, at an unchanged type size; `first_line` scrolls.
   Options `line_numbers` and `highlight` (lines drawn on a band). New command `edu.updateCode`.
-- Architecture diagrams (Mermaid) in `edu/docs/ARCHITECTURE.md` §3b: layers, types, the
+- Architecture diagrams (Mermaid) in `edu/docs/ARCHITECTURE.md` §6: layers, types, the
   `edu.insertCode` flow and where an Edu element goes.
 - Code blocks (F1, headless for now): command `edu.insertCode {text, language?, font?, size?, theme?, rect?}`
   puts syntax-coloured code on the current slide as a vector picture with a PNG fallback; the code

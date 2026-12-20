@@ -208,3 +208,13 @@ Entry format:
   P1.8 (re-render at handle drag end), P1.8b; DECISIONS D-033.
 - Refs: F1, F1b, O7, D-033.
 
+## 2026-12-20 — ARCHITECTURE.md rewritten for newcomers
+- Author's request: the document was too terse for someone new to the code base. Now: context and
+  goals; DeckCraft explained (crates and layers table, model, engine and command lifecycle,
+  frontends, rendering, files); the Edu design; every seam S0–S6 with the upstream piece's role,
+  the change, its effect and tests; the Edu crates' APIs and commands; the four diagrams; flows;
+  a cookbook (add a language, a field, an element kind, a command, a seam; checks; after a sync);
+  platform matrix; glossary. Planned crate layers corrected (crates using edu-core sit at ≥ L4,
+  crates with commands at L6). Diagrams re-validated with the mermaid 11 parser.
+- PowerPoint/LibreOffice behaviour marked as expected until the manual check of P1.7.
+
