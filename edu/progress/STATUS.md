@@ -52,7 +52,13 @@ confirm" and listed under **Deferred to the author** below.
 - [x] P4.3 embedded copy (D-056): Embed in the Tools pane, notice on open, Import… → command shown
   → Confirm. GUI-checked (embed, reopen with a config lacking the runner, import).
 - [x] P4.5c interactive console in the show (D-057): Ctrl+J, Python `-i -q -u` or runner `repl`,
-  `repl_init`, stops with the show. GUI-checked.
+  `repl_init`, stops with the show, Up/Down history. GUI-checked.
+
+Author 2026-12-20 night: "finish as much as possible without me; leave the questions for the
+morning". Small gaps, no decisions needed:
+- [x] G1 show console history (Up/Down while the field has focus).
+- [ ] G2 launch buttons pressed by keyboard in the show.
+- [ ] G3 renderers editable in the Tools pane.
 
 ## Deferred to the author
 - D-051: Windows PID by command-line marker (works, ~2 s Stop); confirm, or prefer the D-027 shim.
@@ -80,7 +86,7 @@ confirm" and listed under **Deferred to the author** below.
    change them. Try the preview binary: `~/edu-preview/deckcraft` (Edu tab: Launch Button, Tools
    Pane; in the show Ctrl+J).
 2. Phase 4 left: P4.7 `edu-runner` (needs the security model agreed first). Small gaps: launch
-   buttons can't be pressed by keyboard in the show; show console has no history and no
+   buttons can't be pressed by keyboard in the show; show console has no
    context-menu entry (needs an upstream seam); renderers not editable in the Tools pane.
 3. Phase 3 math (P3.3/P3.3b) still waits for the engine decision (D-046). The author's
    `tools.toml` has no `[renderers]`: ask before adding one.

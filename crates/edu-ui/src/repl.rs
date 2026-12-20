@@ -3,7 +3,8 @@
 //! ## What it does
 //! During the show, **Ctrl+J** (Cmd+J on macOS) opens a console over the lower part of the slide:
 //! an interactive program of the user's `tools.toml` (`edu_console::repl`), its output, and a
-//! field that types a line into it on Enter. Ctrl+J again closes it and stops the program; the
+//! field that types a line into it on Enter; Up and Down in the field recall the lines sent before
+//! (this session's history, kept while the window lives). Ctrl+J again closes it and stops the program; the
 //! show's end stops it too (`crate::launch::frame`). A failure to start (no interactive runner)
 //! shows in the panel for a few seconds.
 //!
@@ -38,6 +39,8 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     let notice_key = egui::Id::unique("edu.repl.notice");
     let input_key = egui::Id::unique("edu.repl.input");
     let focus_key = egui::Id::unique("edu.repl.focus");
+    let had_focus_key = egui::Id::unique("edu.repl.had_focus");
+    let history_key = egui::Id::unique("edu.repl.history");
     let now = ui.input(|i| i.time);
     if toggle {
         if edu_console::repl::current().is_some() {
@@ -103,18 +106,94 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
         let strip = Rect::from_min_max(pos2(rect.min.x + pad, rect.max.y - field_h - pad / 2.0), pos2(rect.max.x - pad, rect.max.y - pad / 2.0));
         let mut text = ui.data_mut(|d| d.get_temp::<String>(input_key).unwrap_or_default());
+        let mut history = ui.data_mut(|d| d.get_temp::<History>(history_key).unwrap_or_default());
+        // Up/Down are taken only while the field had the focus, so the show keeps its arrow keys otherwise.
+        if ui.data(|d| d.get_temp::<bool>(had_focus_key)).unwrap_or(false) {
+            let up = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp));
+            let down = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown));
+            if let Some(recalled) = history.step(up, down) {
+                text = recalled;
+            }
+        }
         let mut field = TextField::new(Word::plain(tl!("Interactive console input")), Bind::bound(&mut text)).mono().submits().id(input_key);
+        // Whether the field holds the focus is tracked here: the response is the outer component's,
+        // not its text part's, so `has_focus` on it stays false while the user types.
+        let mut focused = ui.data(|d| d.get_temp::<bool>(had_focus_key)).unwrap_or(false);
         if ui.data_mut(|d| d.remove_temp::<bool>(focus_key)).unwrap_or(false) {
             field = field.request_focus(FocusRequest::Take);
+            focused = true;
         }
         let out = field.show_at(ui, strip);
         if out.submitted {
             if let Err(e) = edu_console::repl::send(&text) {
                 ui.data_mut(|d| d.insert_temp(notice_key, (e, now)));
             }
+            history.push(&text);
             text.clear();
             ui.data_mut(|d| d.insert_temp(focus_key, true));
         }
-        ui.data_mut(|d| d.insert_temp(input_key, text));
+        if out.text_lost_focus || out.escaped {
+            focused = false;
+        } else if out.response.clicked() {
+            focused = true;
+        }
+        ui.data_mut(|d| {
+            d.insert_temp(input_key, text);
+            d.insert_temp(history_key, history);
+            d.insert_temp(had_focus_key, focused);
+        });
+    }
+}
+
+/// The lines sent to the console, oldest first, and the one Up/Down last recalled.
+#[derive(Clone, Default)]
+struct History {
+    lines: Vec<String>,
+    at: Option<usize>,
+}
+
+impl History {
+    /// Keeps a sent line (not a blank one, nor the same line twice in a row) and ends the recall.
+    fn push(&mut self, line: &str) {
+        if !line.trim().is_empty() && self.lines.last().map(String::as_str) != Some(line) {
+            self.lines.push(line.to_string());
+        }
+        self.at = None;
+    }
+
+    /// Up recalls an older line, Down a newer one; Down past the newest gives an empty field.
+    /// `None` when neither key was pressed or there is nothing to recall.
+    fn step(&mut self, up: bool, down: bool) -> Option<String> {
+        if self.lines.is_empty() || up == down {
+            return None;
+        }
+        self.at = match (self.at, up) {
+            (None, true) => Some(self.lines.len() - 1),
+            (Some(i), true) => Some(i.saturating_sub(1)),
+            (None, false) => return None,
+            (Some(i), false) if i + 1 < self.lines.len() => Some(i + 1),
+            (Some(_), false) => None,
+        };
+        Some(self.at.and_then(|i| self.lines.get(i).cloned()).unwrap_or_default())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::History;
+
+    #[test]
+    fn history_walks_back_and_forth() {
+        let mut h = History::default();
+        for line in ["a = 1", "a = 1", " ", "print(a)"] {
+            h.push(line);
+        }
+        assert_eq!(h.step(true, false).as_deref(), Some("print(a)"));
+        assert_eq!(h.step(true, false).as_deref(), Some("a = 1"));
+        // Older than the oldest stays on it; repeats and blank lines were not kept.
+        assert_eq!(h.step(true, false).as_deref(), Some("a = 1"));
+        assert_eq!(h.step(false, true).as_deref(), Some("print(a)"));
+        assert_eq!(h.step(false, true).as_deref(), Some(""));
+        assert_eq!(h.step(false, true), None);
     }
 }

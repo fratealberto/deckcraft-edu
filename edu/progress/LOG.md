@@ -501,3 +501,10 @@ Entry format:
   `request_focus(FocusRequest::Take)` instead); the panel covered the show's bar (now the slide's box).
 - Test: integration with `sh -i` (repl_init then a typed line, stop, send refused after).
 
+
+## 2026-12-20 — G1 show console history
+- `edu-ui/src/repl.rs`: `History` (no blanks, no repeats in a row); Up/Down taken only while the
+  field holds focus, tracked by the module (craft's response is the outer component's, so its
+  `has_focus` stayed false: first GUI try recalled nothing).
+- GUI check: `x = 6`, `print(x*7)`, Up Up Down Enter → `print(x*7)` sent again, 42.
+- Test: unit `history_walks_back_and_forth`.
