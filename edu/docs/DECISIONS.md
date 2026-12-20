@@ -433,3 +433,24 @@ may style `path` (Mermaid strokes `.node path`). Mermaid through Kroki is asked 
 `html-labels=false`, so its labels are `<text>`, not `foreignObject`. A diagram's picture scales
 with its shape; an update keeps the width and takes the new aspect.
 
+## D-049 — An Edu ribbon tab, through seam S5
+Date: 2026-12-20 · Refs: F14, P3.6, S5
+The author found no way to add an Edu element to a slide without one: the panes opened only from
+an element's context menu, and the command palette hides commands that need parameters. Chosen
+by the author: a ribbon tab **Edu** after View (not a group in Insert), so all Edu actions sit
+in one place. Upstream's tab list is fixed (`ribbon.rs` `TABS` and its dispatch), so seam S5
+adds `Extension::ribbon_tab` (id, title, body drawing groups into a `RibbonRow`); `ribbon.rs`
+appends the extensions' tabs after the standard ones and calls their body. Buttons run
+registered commands (`edu.insertCode`, `edu.insertMarkdown`, `view.pane`, `edu.check`,
+`edu.refresh`, `edu.redraw`), so the automation interface keeps parity.
+
+## D-050 — Reindent built in, no external formatter
+Date: 2026-12-20 · Refs: F1c, P3.7
+Chosen by the author: a built-in reindent only (formatters such as black or clang-format are not
+planned). It uses the code-block lexer (`highlight::classes`) to skip strings and comments, so it
+works offline and on the web. Brace languages are reindented from nesting depth (a line that
+starts with closers is dedented first); indentation-significant languages are never re-nested,
+only rescaled level by level, because their indentation is their structure. Applied by the
+command `edu.reindentCode {id, width?}` (one undo step); the pane button rewrites its draft, so
+the change shows before Apply.
+

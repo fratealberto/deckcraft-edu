@@ -47,6 +47,8 @@
 - [ ] P3.3 Math engine (pending the author, D-046): inline and display math, per-formula errors
 - [ ] P3.3b AsciiMath (F7a, D-043): translator to Typst math; markers `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|typst ````, element/preset `math` setting
 - [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
+- [ ] P3.6 Edu ribbon tab (F14, D-049): seam S5 grows `ribbon_tab`; Insert / Panes / Elements groups
+- [ ] P3.7 Reindent (F1c, D-050): `edu_code::indent`, `edu.reindentCode`, Reindent button in the Code Block pane
 - [x] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG with labels as outlines, editing overlay, Diagram pane (D-048)
 
 ## Phase 4 — Tools and execution (F4, F5, C5)

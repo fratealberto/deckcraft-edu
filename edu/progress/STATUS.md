@@ -27,6 +27,12 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
   (double-click edit → re-render, Undo, pane access tree). Known limit: a render blocks the window
   until the renderer answers (≤ its timeout per URL).
 
+Author's requests 2026-12-20 (F14, F1c):
+- [ ] P3.6 Edu ribbon tab (D-049): (a) S5 `ExtensionTab` + `ribbon.rs` seam; (b) `edu-ui/src/tab.rs`
+  with Insert / Panes / Elements; (c) GUI check with access tree; (d) checkpoint.
+- [ ] P3.7 Reindent (D-050): (a) `edu-code/src/indent.rs` + tests; (b) `edu.reindentCode`;
+  (c) pane button on the draft; (d) checkpoint.
+
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
