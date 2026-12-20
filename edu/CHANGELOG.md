@@ -18,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   Tools or Launch Button pane.
 - **Tools pane** (`edu.tools`, `edu.setTool`, `edu.removeTool`, `edu.testTool`): edit and test
   the environments and runners of your `tools.toml` inside the app; comments are kept.
+- Fixed: a launch button not yet shown by its entrance animation (or hidden by an exit) could be
+  pressed in the slide show.
 - Launch buttons in the slide show work by keyboard (Tab, then Enter) and are read as buttons
   named by their label, with "running" while their program runs.
 - **Launch buttons** (`edu.insertLaunch`, `edu.launch`, Edu tab ▸ Launch Button): a button that

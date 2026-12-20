@@ -519,6 +519,10 @@ Date: 2026-12-20 · Refs: F5b, P4.6 · **provisional, taken without the author (
 - Known gaps: no keyboard way to press a button in the show (Tab does not reach it); a button
   hidden by an animation can still be clicked.
 
+Addendum (2026-12-20, G2/G4): in the show a launch button is pressed only while the slide's
+animation timeline shows it (`ShowState::timeline` + `state_ordered`, the same the show draws
+with); it is also a keyboard stop (Tab, Enter) named by its label.
+
 ## D-055 — The Tools pane edits the file through commands; agents need a write root
 Date: 2026-12-20 · Refs: F4, P4.2, C5 · **provisional, taken without the author (to confirm)**
 - `edu.tools`, `edu.setTool`, `edu.removeTool`, `edu.testTool` work on the user's `tools.toml`

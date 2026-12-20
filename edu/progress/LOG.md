@@ -535,3 +535,10 @@ Entry format:
 - Tests: edu-console integration (renderer set/list/test ok and failing/remove, comment kept),
   edu-tools unit adapted (`docs` is the section refused now), edu-ui unit (quote round trip).
 - `check.sh --full`: all 8 steps pass.
+
+## 2026-12-20 — G4 hidden launch buttons can't be pressed
+- `edu-ui/src/launch.rs` `show_overlay`: skips buttons whose animation state at the show's step
+  is not visible (upstream `ShowState::timeline` and `Timeline::state_ordered`, with the trigger
+  plays and stamps), so they get no click, no keyboard stop and no access node.
+- GUI check: fade entrance on click → a click on the hidden button only advanced the step
+  (nothing launched); the next click started `hello.py`; show end stopped it.

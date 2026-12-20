@@ -164,8 +164,17 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     let click = ui.input(|i| if i.pointer.primary_clicked() { i.pointer.interact_pos() } else { None });
     let now = ui.input(|i| i.time);
     let notice_key = egui::Id::unique("edu.launch.notice");
-    for shape in &slide.shapes {
-        let (Some(data), Some(x)) = (data_of(shape), shape.xfrm) else { continue };
+    let buttons: Vec<(&Shape, LaunchData)> = slide.shapes.iter().filter_map(|s| data_of(s).map(|d| (s, d))).collect();
+    if buttons.is_empty() {
+        return;
+    }
+    // A button an animation has not shown yet (or has hidden) can't be pressed: the same timeline
+    // the show draws with says whether it is visible at this step.
+    let timeline = deckcraft_anim::ShowState::timeline(f.doc, f.state.slide);
+    let (plays, stamps) = (f.state.trigger_plays(), f.state.trigger_stamps());
+    for (shape, data) in buttons {
+        let a = timeline.state_ordered(shape.id, None, f.state.step, 0.0, &plays, &stamps);
+        let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0) else { continue };
         let rect = screen_rect(view, x);
         let id = shape.id.0;
         // A focusable, named stop over the picture, so Tab reaches the button and a screen
