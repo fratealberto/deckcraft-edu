@@ -57,6 +57,7 @@ struct Draft {
     look: Look,
     shown: (String, Look),
     highlight: String,
+    interactive: bool,
     first_line: f64,
     /// The source file (empty: code typed on the slide) and selection as typed in the form.
     path: String,
@@ -109,6 +110,7 @@ impl Draft {
             preset,
             look,
             highlight: ranges_text(&data.highlight),
+            interactive: data.interactive,
             first_line: data.view.map_or(1, |v| v.first_line) as f64,
             path: data.source.as_ref().map(|s| s.path.clone()).unwrap_or_default(),
             select: data.source.as_ref().map(|s| select_text(&s.select)).unwrap_or_default(),
@@ -130,6 +132,7 @@ impl Draft {
             "text": self.text,
             "language": self.language,
             "highlight": highlight,
+            "interactive": self.interactive,
             "first_line": self.first_line.max(1.0).round() as u64,
         });
         let (preset, was) = (&self.shown.0, &self.shown.1);
@@ -408,6 +411,11 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
             .sizing(Sizing::FillWidth)
             .show(ui);
     });
+    if let Some(on) =
+        Checkbox::new(Bind::given(draft.interactive)).label(Word::plain(tl!("Step through highlights in the show"))).show(ui).events.committed()
+    {
+        draft.interactive = *on;
+    }
     number(ui, tl!("First line shown"), &mut draft.first_line);
     Field::new(Word::plain(tl!("File"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("File")), Bind::bound(&mut draft.path))

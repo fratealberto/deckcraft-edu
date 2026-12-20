@@ -32,6 +32,8 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
     PPTX `p:custDataLst`); `edu_core::settings`, `ExtensionKind::fallback(envelope, &Context)`;
     `style.preset` resolution element → preset → defaults; `edu.presets`, `edu.setPreset
     {name, style|null}` (redraws users; deleting a used preset refused); pane preset picker.
+  - [x] d. Interactive highlights (author's request, D-040): `interactive` flag, S5 show hooks,
+    one range per advance in the show; pane checkbox. GUI-checked.
   - [ ] c. `theme: "deck"`: palette from the deck theme colours (lt1/dk1/accents), raised to 4.5:1.
   - scroll_x/scroll_y: deferred to the slide-show overlay work (F1b/F12), noted in FORMATS.
 
@@ -40,8 +42,7 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. P1.8b needs the author: decide O7 (walkthrough steps, options in VISION O7; recommendation (c)).
-   Skipped while working autonomously; ask when the author is back.
+1. O7 decided by the author (b) → P2.6d done. Next: P2.6c `theme: "deck"`.
 2. Phase 2: P2.6 style model (see In progress).
 3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and
    `craft-libs-issue-2.md` (Cmd+Enter in a multi-line field); `gh` is not installed, the author

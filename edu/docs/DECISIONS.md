@@ -323,3 +323,19 @@ refused if one of them can't use the new style; deleting a preset in use is refu
 Block pane sends only the fields the user changed, so fields set by the preset keep following it.
 Instead of: a hidden slide or a custom XML part (not kept by every app), copying preset values into
 each element (a preset change would not propagate).
+
+## D-040 — Interactive highlights: one region per advance, in DeckCraft's slide show only (O7 (b))
+Date: 2026-12-20 · Refs: F1b, O7, P2.6d, S5
+Decided by the author: a code block with `interactive` turns each of its `highlight` ranges into a
+step of the slide show. Two S5 hooks in `show/ui.rs`: the show's position is copied at the start of
+each canvas frame; `show_step` runs after the frame's input moved it and, while regions are left
+on the slide, puts the position back and advances (or rewinds) the region instead. A forward move
+counts only when it goes to the next slide of the show order (or the end), so jumps to another
+slide are not held; the slide's own builds play first. `show_overlay` paints the block, drawn with
+only the current region and rasterized at screen resolution (textures cached), over the slide
+picture, except while a transition plays. Pictures, exports, PowerPoint and the editor show every
+region. Limits: on the first slide of the show a step back is no visible move, so regions there
+can't be stepped back; the presenter window's own buttons and timed auto-advance bypass the
+regions; an interactive block should not carry its own entrance animation.
+Instead of: one picture per step with click animations (portable, but clutters the slide and the
+editor shows only the last step), an engine change to `ShowState`.

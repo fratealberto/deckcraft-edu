@@ -1,5 +1,6 @@
 //! Integration tests of `edu-ui`: the redraw at the end of a handle drag, driven through the
 //! engine's pointer path as the canvas drives it, one `after_gesture` call per frame.
+//! Also the slide-show steps of an interactive block (`show::decide`), one call per frame.
 
 use std::sync::Once;
 
@@ -79,4 +80,46 @@ fn a_resize_by_command_is_redrawn_too_but_a_stretched_block_left_alone_is_not() 
     for _ in 0..3 {
         assert!(edu_ui::fit::after_edit(&mut s, &mut seen).unwrap().is_empty());
     }
+}
+
+#[test]
+fn an_interactive_block_holds_the_show_on_its_slide_one_range_per_advance() {
+    use deckcraft_anim::ShowState;
+    use edu_ui::show::{At, decide};
+    session(); // registers the Edu kinds and commands before the first new session
+    let mut s = Session::with_new();
+    s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+    s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+    // On a middle slide: on the first one a step back is no move the show can see.
+    s.execute("slide.go", &json!({"index": 1})).unwrap();
+    s.execute("edu.insertCode", &json!({"text": "a\nb\nc\nd\n", "highlight": [1, [3, 4]], "interactive": true})).unwrap();
+    let doc = s.doc().unwrap().doc.clone();
+    let mut at: Option<At> = None;
+    let mut st = ShowState::start_at(&doc, 1);
+    // One frame of the show: the input moves `st`, then the hook may keep it where it was.
+    let press = |st: &mut ShowState, at: &mut Option<At>, forward: bool| {
+        let before = st.clone();
+        if forward {
+            st.next(&doc);
+        } else {
+            st.prev(&doc);
+        }
+        if decide(&doc, 7, at, &before, st) {
+            *st = before;
+        }
+    };
+    let shown = |at: &Option<At>| at.map(|a| (a.slide, a.shown));
+    press(&mut st, &mut at, true);
+    assert_eq!((st.slide, shown(&at)), (1, Some((1, 1))), "the first advance shows the first range");
+    press(&mut st, &mut at, true);
+    assert_eq!((st.slide, shown(&at)), (1, Some((1, 2))));
+    press(&mut st, &mut at, true);
+    assert_eq!(st.slide, 2, "after the last range the show moves on");
+    press(&mut st, &mut at, false);
+    assert_eq!(st.slide, 1, "back to the block's slide");
+    press(&mut st, &mut at, false);
+    assert_eq!((st.slide, shown(&at)), (1, Some((1, 1))), "going back undoes the last range first");
+    press(&mut st, &mut at, false);
+    press(&mut st, &mut at, true);
+    assert_eq!((st.slide, shown(&at)), (1, Some((1, 1))));
 }

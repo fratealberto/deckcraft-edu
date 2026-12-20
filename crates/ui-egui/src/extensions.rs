@@ -2,14 +2,19 @@
 //! UI extensions registered by crates above `ui-egui` (DeckCraft Edu's `edu-ui`).
 //!
 //! An extension adds task panes (opened with `view.pane {pane: id}`), items at the end of the
-//! canvas context menu of a selection, a layer drawn over the slide (after the selection handles)
-//! and a function called once per frame after the editor. Each
+//! canvas context menu of a selection, a layer drawn over the slide (after the selection handles),
+//! a function called once per frame after the editor, and two slide-show hooks: one that may keep
+//! a forward or backward move on the current slide (to step through an element's own states), and
+//! a layer painted over the shown slide. Each
 //! changes the presentation only through commands (`SlideApp::run`), like the built-in panes.
 //! Registration happens at start-up, before the first frame.
 
 use std::sync::RwLock;
 
+use craft::behavior::CanvasView;
 use craft::ui::canvas::CanvasSpace;
+use deckcraft_anim::{ShowAction, ShowState};
+use deckcraft_model::Presentation;
 use egui::Ui;
 
 use crate::SlideApp;
@@ -34,6 +39,31 @@ pub struct Extension {
     /// Called once per frame after the editor and its dialogs, before the commands' requests to
     /// the window (`Session::ui_requests`) are acted on.
     pub frame: Option<fn(&mut SlideApp)>,
+    /// Called in each slide-show frame after the input moved the show, before the move is played:
+    /// it may put `state` back to `before` and drop `actions` to keep the show where it was.
+    pub show_step: Option<fn(&mut ShowStep<'_>)>,
+    /// Paints over the slide in the show (`view` maps slide points to the screen).
+    pub show_overlay: Option<fn(&mut Ui, &CanvasView, &ShowFrame<'_>)>,
+}
+
+/// A slide-show frame's move, for [`Extension::show_step`].
+pub struct ShowStep<'a> {
+    pub doc: &'a Presentation,
+    pub doc_uid: u64,
+    /// The show's position when the frame started.
+    pub before: &'a ShowState,
+    /// Where the frame's input moved it.
+    pub state: &'a mut ShowState,
+    pub actions: &'a mut Vec<ShowAction>,
+}
+
+/// The slide being shown, for [`Extension::show_overlay`].
+pub struct ShowFrame<'a> {
+    pub doc: &'a Presentation,
+    pub doc_uid: u64,
+    pub state: &'a ShowState,
+    /// A slide transition is playing (the slide is not in place yet).
+    pub transition: bool,
 }
 
 static EXTENSIONS: RwLock<Vec<&'static Extension>> = RwLock::new(Vec::new());
@@ -61,6 +91,18 @@ pub(crate) fn shape_menu(app: &mut SlideApp, ui: &mut Ui) {
 pub(crate) fn canvas(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace) {
     for f in all().into_iter().filter_map(|e| e.canvas) {
         f(app, ui, space);
+    }
+}
+
+pub(crate) fn show_step(step: &mut ShowStep<'_>) {
+    for f in all().into_iter().filter_map(|e| e.show_step) {
+        f(step);
+    }
+}
+
+pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, shown: &ShowFrame<'_>) {
+    for f in all().into_iter().filter_map(|e| e.show_overlay) {
+        f(ui, view, shown);
     }
 }
 

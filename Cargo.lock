@@ -2994,7 +2994,9 @@ name = "edu-ui"
 version = "0.20.0"
 dependencies = [
  "craft",
+ "deckcraft-anim",
  "deckcraft-engine",
+ "deckcraft-render",
  "deckcraft-ui-egui",
  "edu-app",
  "edu-code",

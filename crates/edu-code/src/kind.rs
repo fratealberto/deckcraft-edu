@@ -61,6 +61,10 @@ pub struct CodeData {
     /// 1-based inclusive line ranges drawn on a band.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub highlight: Vec<[usize; 2]>,
+    /// In the slide show, each `highlight` range is a step: the block starts with none and each
+    /// advance highlights the next one alone (D-040). Pictures and exports show them all.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub interactive: bool,
     /// The file this code comes from; `text` is then its snapshot (F2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,

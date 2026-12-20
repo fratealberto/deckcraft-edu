@@ -146,6 +146,7 @@ fn canvas_pass(app: &mut SlideApp, ui: &mut Ui, bcx: &mut BodyCx<'_>, show: &mut
     // A discrete mouse-wheel notch turns one slide per line at once; point-based trackpad
     // gestures keep the canvas's own page turn.
     show.wheel_taken = false;
+    let before = show.state.clone(); // EDU-SEAM(S5): the position before this frame's input
     if !show.pen && !show.zoomed {
         wheel_lines(&ctx, show, p.doc, p.now, out);
     }
@@ -190,6 +191,13 @@ fn canvas_pass(app: &mut SlideApp, ui: &mut Ui, bcx: &mut BodyCx<'_>, show: &mut
                     pass.space = Some(space);
                     pass.view = Some(show.view);
                     run_tool(ui, show, p, out, &pass);
+                    crate::extensions::show_step(&mut crate::extensions::ShowStep {
+                        doc: p.doc,
+                        doc_uid: p.doc_uid,
+                        before: &before,
+                        state: &mut show.state,
+                        actions: &mut out.actions,
+                    }); // EDU-SEAM(S5)
                     advance(app, show, p.doc_uid, p.doc, p.now, out);
                     if !show.zoomed {
                         show.view.rect = pass.rect;
@@ -216,6 +224,11 @@ fn canvas_pass(app: &mut SlideApp, ui: &mut Ui, bcx: &mut BodyCx<'_>, show: &mut
                         )
                         .picture()
                         .show_at(ui, pass.rect);
+                        crate::extensions::show_overlay(
+                            ui,
+                            &space.view,
+                            &crate::extensions::ShowFrame { doc: p.doc, doc_uid: p.doc_uid, state: &show.state, transition: show.trans.is_some() },
+                        ); // EDU-SEAM(S5)
                     });
                     if show.zoomed {
                         space.paint_picture(&ctx, letterbox(pass.rect, fitted));

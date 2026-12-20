@@ -25,7 +25,7 @@
 - [x] P1.8a Repair on request (D-034): `edu-core::repair`, crate `edu-app` with `edu.check` / `edu.refresh {ids?}`, GUI notice with a Repair action (seam S5a); repairs decks saved by upstream DeckCraft (lost SVG) and by PowerPoint (SVG-only pictures DeckCraft can't read)
 - [ ] P1.8c Report upstream (with the author's OK): craft-drawingml `blip_fill` drops a picture whose `a:blip` has only an `asvg:svgBlip` (no raster `r:embed`), as PowerPoint saves it; fix belongs in storytold/craft-libs
 - [x] P1.8 Seam S5 (D-035): Code Block pane (code, language, theme, font, size, line numbers, highlighted lines, first line; Apply/Insert) in crate `edu-ui`; context-menu item; redraw after any resize in the same undo step; slide-show overlay hook located (`show/ui.rs:208-223`). Scrollable overlay deferred to the overlay hooks (F1b/O7, F12)
-- [ ] P1.8b Decide O7 and plan code walkthrough steps (F1b)
+- [x] P1.8b Decide O7 and plan code walkthrough steps (F1b): decided (b), implemented as P2.6d (D-040)
 - [x] P1.9 Demo deck in `edu/examples/` (`code-blocks.cmds`, `build-demo.sh` builds .deckcraft/.pptx/PNGs); draft upstream proposal for S1–S5 in `edu/docs/UPSTREAM_PROPOSAL.md` (not sent)
 
 ## Phase 2 — File-backed code and editing (F2, F3, F8)
@@ -35,6 +35,10 @@
 - [x] P2.4 In-place editor overlay (craft `TextField` + own lexer colours; S5 `canvas` hook; D-037)
 - [x] P2.5 Write-back with diff preview (own line diff), permission and staleness checks (D-038)
 - [ ] P2.6 Full style model (wrap, scroll x/y, theme from deck tokens) + deck-level style presets
+  - [x] P2.6a `style.wrap`
+  - [x] P2.6b deck style presets (`EDU_SETTINGS`, D-039)
+  - [ ] P2.6c `theme: "deck"` from the deck theme colours
+  - [x] P2.6d interactive highlights: one range per advance in the slide show (F1b, D-040)
 
 ## Phase 3 — Markdown and math (F7, F8)
 - [ ] P3.1 Decide O3 (Typst+mitex vs alternative), measure WASM size

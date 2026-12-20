@@ -7,6 +7,7 @@
 //!   (`view.pane {pane: "edu.code"}`), to edit a block's code and style or insert a new one;
 //! - the code field over a code block ([`overlay`]), opened by a double-click or "Edit Code on
 //!   Slide", to change the code where it is shown;
+//! - in the slide show, the highlighted ranges of an `interactive` block one at a time ([`show`]);
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
 //!
@@ -32,6 +33,7 @@
 pub mod fit;
 mod overlay;
 mod pane;
+pub mod show;
 
 use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, register_extension};
 
@@ -40,6 +42,8 @@ static EXTENSION: Extension = Extension {
     shape_menu: Some(shape_menu),
     canvas: Some(overlay::canvas),
     frame: Some(frame),
+    show_step: Some(show::step),
+    show_overlay: Some(show::overlay),
 };
 
 fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {

@@ -345,7 +345,9 @@ Upstream's `CLAUDE.md` imports `AGENTS.md` for AI assistants. We append one line
   `handles::show` (drawn over the slide, with the `CanvasSpace` that maps slide points to the screen); `panels.rs` asks it for the title and body of a
   `Pane::Task` id upstream doesn't know; `canvas/context_menu.rs` calls `shape_menu` at the end of
   the selection's items; `app.rs` calls `frame` once per frame next to the repair offer, before the
-  commands' requests to the window (`Session::ui_requests`) are acted on.
+  commands' requests to the window (`Session::ui_requests`) are acted on; `show/ui.rs` calls
+  `show_step` (after the frame's input, before the move is played) and `show_overlay` (after the
+  slide picture) in the slide show (P2.6d).
 - **Effect.** All Edu window code lives in `edu-ui`; `ui-egui` knows nothing of Edu. An extension
   changes the deck only through commands, like upstream's panes.
 - **Next (F1b, F12).** Slide-show overlays: the slide is drawn in `show/ui.rs:208-223`
@@ -452,6 +454,9 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
   its context menu opens a monospace, multi-line field over the block, coloured by
   `highlight::classes` with theme inks. Esc or a click elsewhere applies it with `edu.updateCode`
   (one undo step); Undo restores the old code. The pane's draft reloads when the block changes.
+- **`show`** — interactive highlights in the slide show (D-040): `show_step` holds the show on the
+  slide while regions are left (restores the position copied at frame start), `show_overlay`
+  paints the block with the current region only, rasterized at screen size.
 - **`fit`** — after each new undo step (not Undo/Redo), selected code blocks whose size no longer
   matches their window are redrawn (`edu.updateCode`) and that step is folded into the edit's step:
   one Undo restores size and picture together (D-035).

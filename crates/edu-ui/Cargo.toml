@@ -10,7 +10,9 @@ workspace = true
 
 [dependencies]
 craft = { workspace = true, features = ["ui"] }
+deckcraft-anim = { workspace = true }
 deckcraft-engine = { workspace = true }
+deckcraft-render = { workspace = true }
 deckcraft-ui-egui = { workspace = true }
 edu-app = { path = "../edu-app" }
 edu-code = { path = "../edu-code" }

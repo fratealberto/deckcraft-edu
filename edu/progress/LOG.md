@@ -346,3 +346,11 @@ Entry format:
 - PPTX round trip of the tag checked with the CLI (`edu.presets` after save/load as .pptx).
 - New requirement from the author (mid-step): interactive highlights, one region at a time during
   the show; planned as P2.6d (see STATUS).
+
+## 2026-12-20 — P2.6d interactive highlights in the slide show (F1b, O7, D-040)
+- Author's request: highlight ranges as steps, only in the show. O7 decided (b).
+- S5 gains `show_step` / `show_overlay` (show/ui.rs canvas_pass, 3 lines); `edu-ui/src/show.rs`:
+  `decide` (pure, tested on a middle slide), overlay rasterized at screen size, texture cache.
+- `CodeData.interactive`, `interactive` param, pane checkbox.
+- GUI-checked: no band → range 1 → range 2 → next slide → back shows all → back shows range 1;
+  editor keeps all bands. Limits recorded in D-040 (first slide back, presenter buttons, timings).

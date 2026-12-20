@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Highlights step by step in the slide show**: tick "Step through highlights in the show" (or
+  `interactive: true`) and each advance highlights the next range (`3-4, 6`) alone; the editor and
+  exports keep showing them all.
 - **Style presets** for the whole deck: `edu.setPreset {name, style}` defines one, a block uses it
   with `preset` (Code Block pane: Style preset); changing a preset redraws its blocks in one undo step.
 - **Wrap long lines** (Code Block pane checkbox, `wrap: true`): long lines continue on the next rows
