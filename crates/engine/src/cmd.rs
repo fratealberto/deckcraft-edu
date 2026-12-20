@@ -158,6 +158,34 @@ macro_rules! cmd {
 }
 pub(crate) use cmd;
 
+// EDU-SEAM(S4): commands from crates outside the engine (edu/docs/SEAMS.md).
+/// A function returning commands defined outside the engine, see [`register_specs`].
+pub type SpecProvider = fn() -> Vec<CommandSpec>;
+
+/// Providers registered before the registry was built, and whether it has been built.
+static EXTRA: std::sync::Mutex<(Vec<SpecProvider>, bool)> = std::sync::Mutex::new((Vec::new(), false));
+
+/// Add the commands of `provider` (from a crate outside the engine) after the built-in ones. It
+/// must run before the first [`command_specs`] call (at the top of `main`); afterwards the
+/// registry is fixed and this returns an error instead of losing the commands silently. Ids must
+/// not repeat a built-in id: [`find_command`] finds the built-in one first.
+pub fn register_specs(provider: SpecProvider) -> std::result::Result<(), &'static str> {
+    let mut extra = EXTRA.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if extra.1 {
+        return Err("the command registry is already built; register commands at the top of main");
+    }
+    extra.0.push(provider);
+    Ok(())
+}
+
+/// The built-in commands followed by those of `extra`.
+fn with_extra(mut v: Vec<CommandSpec>, extra: &[SpecProvider]) -> Vec<CommandSpec> {
+    for provider in extra {
+        v.extend(provider());
+    }
+    v
+}
+
 pub fn command_specs() -> &'static [CommandSpec] {
     static SPECS: std::sync::OnceLock<Vec<CommandSpec>> = std::sync::OnceLock::new();
     SPECS.get_or_init(|| {
@@ -190,7 +218,10 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(artistic::specs());
         v.extend(zoom::specs());
         v.extend(compress::specs());
-        v
+        // EDU-SEAM(S4): the registry is built once; later registrations are refused.
+        let mut extra = EXTRA.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        extra.1 = true;
+        with_extra(v, &extra.0)
     })
 }
 
@@ -901,5 +932,24 @@ mod tests {
         let at_cap = color_value(&json!({"preset": "red", "mods": vec![json!({"op": "inv"}); MAX_COLOR_MODS]}));
         assert_eq!(at_cap.map(|c| c.mods), Some(vec![ColorTransform::Inv; MAX_COLOR_MODS]));
         assert_eq!(color_value(&json!({"preset": "red", "mods": vec![json!({"op": "inv"}); MAX_COLOR_MODS + 1]})), None);
+    }
+
+    // EDU-SEAM(S4): commands registered from outside the engine.
+    fn extra_specs() -> Vec<CommandSpec> {
+        vec![cmd!(query "test.extra", "Extra", [], None, "", always, |_, _| Ok(Value::Null))]
+    }
+
+    #[test]
+    fn extra_commands_follow_the_built_in_ones() {
+        let built_in = vec![cmd!(query "test.builtIn", "Built in", [], None, "", always, |_, _| Ok(Value::Null))];
+        let ids: Vec<&str> = with_extra(built_in, &[extra_specs as SpecProvider]).iter().map(|c| c.id).collect();
+        assert_eq!(ids, ["test.builtIn", "test.extra"]);
+    }
+
+    #[test]
+    fn a_registration_after_the_registry_is_built_is_refused() {
+        let _ = command_specs();
+        assert!(register_specs(extra_specs).is_err());
+        assert!(find_command("test.extra").is_none());
     }
 }

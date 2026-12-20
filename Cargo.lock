@@ -2432,6 +2432,7 @@ dependencies = [
  "deckcraft-engine",
  "deckcraft-media",
  "deckcraft-ui-egui",
+ "edu-code",
  "eframe",
  "egui",
  "image",
@@ -2460,6 +2461,7 @@ dependencies = [
  "craft",
  "deckcraft-engine",
  "deckcraft-mcp",
+ "edu-code",
  "serde_json",
  "zip 3.0.0",
 ]
@@ -2701,6 +2703,7 @@ dependencies = [
  "craft",
  "deckcraft-engine",
  "deckcraft-ui-egui",
+ "edu-code",
  "eframe",
  "egui",
  "js-sys",
@@ -2949,6 +2952,16 @@ dependencies = [
  "sha2",
  "subtle",
  "zeroize",
+]
+
+[[package]]
+name = "edu-code"
+version = "0.20.0"
+dependencies = [
+ "deckcraft-engine",
+ "edu-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

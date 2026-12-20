@@ -52,6 +52,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("mcp", Class::Layer(6)),
     // EDU-SEAM(S6): DeckCraft Edu crates (edu/docs/SEAMS.md).
     ("edu-core", Class::Layer(4)),
+    ("edu-code", Class::Layer(6)),
     ("testkit", Class::Testkit),
     // L7 apps and tooling
     ("deckcraft", Class::Exempt),

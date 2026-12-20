@@ -160,3 +160,21 @@ Entry format:
   conversion). The MCP server already exposes `list_commands`/`run_command` over the live registry,
   so S4-registered commands need no MCP-specific work. Added an MCP acceptance check to P1.6 and a
   "Headless reach" note to ARCHITECTURE §4.
+
+## 2026-12-20 — P1.6: edu.insertCode (seams S4, S6; own highlighter)
+- Seam S4 (`crates/engine/src/cmd.rs`, `lib.rs`): `register_specs(fn() -> Vec<CommandSpec>)`; the
+  providers are appended when the `OnceLock` registry is built; later calls return `Err` (tested).
+- New crate `edu-code` (L6): `highlight` (own lexer, 11 languages, `light`/`dark` palettes with
+  ≥ 4.5:1 contrast), `kind` (`CodeData` v1 with unknown keys preserved, `ExtensionKind` impl),
+  `command` (`edu.insertCode`, headless, no menu place yet). 10 unit + 4 integration tests.
+- syntect dropped: its bundled grammars (sublimehq/Packages) carry a licence outside the Craft
+  allowlist; the author chose our own lexer (D-031). `edu-core::Error::Invalid` added.
+- Seam S6: `edu-code` workspace dependency; `edu_code::register()` at the top of the desktop and CLI
+  `main` and the web `start`.
+- Checked by hand: `deckcraft-cli run --cmd edu.insertCode=…` exports the slide with coloured
+  vector code; MCP `list_commands` lists it, `run_command` inserts it, `save_presentation` writes a
+  deck that reopens with the three EDU_* tags.
+- Found in craft-libs: `craft-markdown`, `craft-math`, `craft-latex` (candidates for F7/F10).
+- `check.sh --full`: all 8 steps pass (2528 tests, wasm included), 4m14s.
+- Refs: F1, C2, D-031, D-032. Next: P1.7 round trips.
+

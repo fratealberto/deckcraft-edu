@@ -86,8 +86,8 @@ overlay is provided by the Edu crate through a registry (seam S5).
 | Crate | Layer (target) | Responsibility | Desktop-only parts |
 |-------|----------------|----------------|--------------------|
 | `edu-core` | L4 (D-030) | Payload envelope and `EDU_*` tags (`element`), `ExtensionKind` trait + registry (`registry`), fallback helpers: coloured text lines → SVG with text as paths + PNG (`fallback`); later: source resolution cascade, region parser, snapshot/hash | file watching |
-| `edu-code` | L3 | `edu.code`: syntect highlighting → SVG; style model | — |
-| `edu-markdown` | L3 | `edu.markdown`: comrak → layout → SVG; math via Typst/mitex (O3) | — |
+| `edu-code` | L6 (uses `engine`) | `edu.code`: own lexer (`highlight`, D-031), payload schema + `ExtensionKind` (`kind`), command `edu.insertCode` (`command`, D-032), `register()` | — |
+| `edu-markdown` | L3 | `edu.markdown`: Markdown → layout → SVG (check craft-libs `craft-markdown`/`craft-math` first, else comrak; math O3) | — |
 | `edu-docs` | L3 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
 | `edu-tools` | L3 | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI). Owns kinds `edu.console`, `edu.launch`, `edu.diagram`. | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML. Built for Linux; Windows build only for non-WSL users. | whole crate (desktop) |

@@ -175,3 +175,29 @@ Building a fallback needs glyph outlines (`fonts`, `text`) for text-as-paths SVG
 Why: one shared crate; nothing below L4 needs Edu code (commands live at L5+, UI at L6).
 Instead of: a separate `edu-fallback` crate at L4 with `edu-core` kept at L2 (two crates for one
 concern).
+
+**D-031 · 2026-12-20 · Code is coloured by our own small lexer, not syntect.**
+`edu-code/src/highlight.rs` tokenises with per-language tables (line/block comments, quotes,
+`'` rules for char literals, Rust lifetimes and MATLAB transpose, triple quotes, string prefixes,
+decorators, preprocessor lines, keyword and builtin lists) for Python, C, C++, Rust, JavaScript,
+TypeScript, Java, Go, Shell, MATLAB and JSON; anything else is plain text, and the command answers
+with the language actually used (`syntax`). Two palettes of our own, `light` (default) and `dark`,
+every colour at least 4.5:1 on its background (tested). Unknown themes are an error.
+Why: syntect's code is MIT but its bundled grammars (sublimehq/Packages) carry a custom licence
+outside the Craft allowlist (AGENTS.md rule 26 is a MUST); the author chose this over waiting for an
+RFC. Slides need readable colouring, not an editor's precision; no dependency, tiny, wasm-trivial.
+Instead of: syntect + RFC in craft-contrib; syntect with user-supplied grammars only;
+tree-sitter (C grammars). A language is added by one `Lang` table entry.
+
+**D-032 · 2026-12-20 · `edu.insertCode` builds the element itself, in one command.**
+The command (headless; no menu place until the Edu panel, P1.8) renders the fallback, adds the PNG
+(`media`) and SVG (`svg`) media, and pushes a picture carrying the envelope through the public
+`Session::edit` and `deckcraft_engine::shapes_mut`; `Session::execute` makes it one undo step and
+rolls everything back on error. Default size is the natural size of the code (14 pt Courier New
+or its metric twin), shrunk to 90 % of the slide and centred; `rect` overrides it. Name `Code <id>`,
+alt text `Code (<language>): <first 200 characters>`. Text over 64 KiB and sizes outside 4–200 pt
+are refused. Commands from outside the engine join the registry through seam S4
+(`register_specs`, refused once the registry is built) and the apps call `edu_code::register()`
+first thing in `main`/`start` (seam S6).
+Why: `insert.picture`'s helpers are crate-private, and going through it would base64 the PNG and
+still need a second edit for the SVG and tags.

@@ -14,7 +14,7 @@ can be recognised without parsing the payload. On mismatch the payload wins and 
 ### `edu.code` v1
 ```jsonc
 {
-  "language": "python",                 // syntect syntax name or file extension
+  "language": "python",                 // language name or file extension, any case (D-031); other = plain text
   "text": "…",                          // inline code; for file-backed code, the snapshot
   "source": {                           // optional: present only for file-backed code
     "path": "examples/filters.py",      // relative to the deck file, always forward slashes
@@ -28,6 +28,10 @@ can be recognised without parsing the payload. On mismatch the payload wins and 
              "wrap": false, "scroll_x": true, "scroll_y": true }
 }
 ```
+Implemented in v1 (P1.6): `language`, `text`, `style.font` (default Courier New), `style.size_pt`
+(default 14, 4–200), `style.theme` (`light` default, `dark`). Every other key is kept unchanged on
+rewrite (`#[serde(flatten)]`), so later fields never get lost by an older build.
+
 `style` fields are optional. Resolution order: element field → preset → deck theme. The same
 `style` shape is reused by every kind. Presets live in the deck-level Edu settings:
 `{ "presets": { "code-small": { "size_pt": 11, "line_numbers": false } }, "env": "devel" }`.

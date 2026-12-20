@@ -11,8 +11,10 @@
 | Crate | Purpose | Why this one | WASM | Status |
 |-------|---------|--------------|------|--------|
 | `serde`, `serde_json` | Payload (de)serialisation | De facto standard; workspace dependencies upstream already uses | ✔ | adopted (edu-core) |
-| `syntect` | Syntax highlighting (F1) | Sublime grammars, many languages and themes. Use `default-fancy` (pure-Rust regex) so it builds on WASM. egui's `egui_extras::syntax_highlighting` already wraps it; reuse that for the editor overlay. | ✔ (fancy) | proposed |
-| `two-face` | Extra syntaxes/themes for syntect | Adds TOML, TypeScript, etc. Optional. | ✔ | proposed |
+| own lexer (`edu-code/src/highlight.rs`) | Syntax highlighting (F1) | No crate: ~12 languages through keyword/comment/string tables, our own palettes (D-031). | ✔ | adopted (P1.6) |
+| `syntect` | Syntax highlighting (F1) | The crate is MIT, but its bundled grammars (sublimehq/Packages) use a custom permissive licence that is not on the Craft allowlist (AGENTS.md rule 26). | ✔ (fancy) | rejected (D-031) |
+| `two-face` | Extra syntaxes/themes for syntect | Grammars collected from many sources and licences; depends on syntect. | ✔ | rejected (D-031) |
+| `craft-markdown`, `craft-math`, `craft-latex` (craft-libs) | Markdown, equations (OMML/MathML/LaTeX math/UnicodeMath), LaTeX documents | Found in craft-libs during P1.6: **check these first** for F7/F10 (rule "reuse before writing", AGENTS.md rule 9) before `comrak`/`typst`. | ? | evaluate (Phase 2–3) |
 | `comrak` | Markdown + GFM tables (F7) | CommonMark-compliant, has a math (`$`) extension, gives an AST | ✔ | proposed |
 | `typst` + `typst-svg` | Math (and later PDF chapters, F10) | Best pure-Rust typesetting. Heavy, so evaluate the WASM size (O3). | ✔ | evaluate |
 | `mitex` | LaTeX math → Typst math | Lets authors keep writing LaTeX | ✔ | evaluate |

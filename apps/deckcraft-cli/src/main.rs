@@ -51,6 +51,10 @@ fn stdout_line(args: std::fmt::Arguments<'_>) -> std::io::Result<()> {
 }
 
 fn main() -> ExitCode {
+    // EDU-SEAM(S6): Edu commands join the registry before anything builds it (edu/docs/SEAMS.md).
+    if let Err(e) = edu_code::register() {
+        eprintln!("DeckCraft Edu: {e}");
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     // nightly-v1 is a desktop-only launcher protocol. Never let GUI profile arguments fall through
     // to stable CLI/MCP directory discovery.

@@ -22,6 +22,10 @@ const LOADING_ID: &str = "deckcraft_loading";
 /// Start the browser shell: install logging, locate the canvas, launch the eframe runner,
 /// build the sample or blank deck, and replace the loading element when launch finishes.
 pub fn start() {
+    // EDU-SEAM(S6): Edu commands join the registry before anything builds it (edu/docs/SEAMS.md).
+    if let Err(e) = edu_code::register() {
+        log::error!("DeckCraft Edu: {e}");
+    }
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
     craft::font_catalog::app::start(craft::font_catalog::app::AppFonts { store_poll: None, ..Default::default() });
     wasm_bindgen_futures::spawn_local(async {

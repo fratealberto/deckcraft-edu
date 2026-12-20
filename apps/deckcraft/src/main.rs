@@ -308,6 +308,10 @@ fn report_launch_profile_error(error: &str) {
 pub(crate) const LOG_DIR: &str = "logs";
 
 fn main() -> eframe::Result {
+    // EDU-SEAM(S6): Edu commands join the registry before anything builds it (edu/docs/SEAMS.md).
+    if let Err(e) = edu_code::register() {
+        eprintln!("DeckCraft Edu: {e}");
+    }
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     let nightly = launch_profile::current().is_nightly();
     // Nightly session health: the record names this window's owner and survives an abnormal end.

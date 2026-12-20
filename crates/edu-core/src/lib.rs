@@ -43,4 +43,6 @@ pub enum Error {
     UnsupportedVersion { kind: String, found: u32, current: u32 },
     #[error("the fallback picture could not be built: {0}")]
     Fallback(String),
+    #[error("the element's data is invalid: {0}")]
+    Invalid(String),
 }

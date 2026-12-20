@@ -1,0 +1,16 @@
+[package]
+name = "edu-code"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu code blocks: the edu.code element kind, syntax highlighting and the edu.insertCode command"
+
+[lints]
+workspace = true
+
+[dependencies]
+deckcraft-engine = { workspace = true }
+edu-core = { path = "../edu-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
