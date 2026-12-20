@@ -85,7 +85,7 @@ overlay is provided by the Edu crate through a registry (seam S5).
 
 | Crate | Layer (target) | Responsibility | Desktop-only parts |
 |-------|----------------|----------------|--------------------|
-| `edu-core` | L2 | Payload envelope, `ExtensionKind` trait + registry, fallback generation helpers (SVG building, text→paths, PNG), source resolution cascade, region parser, snapshot/hash | file watching |
+| `edu-core` | L4 (D-030) | Payload envelope and `EDU_*` tags (`element`), `ExtensionKind` trait + registry (`registry`), fallback helpers: coloured text lines → SVG with text as paths + PNG (`fallback`); later: source resolution cascade, region parser, snapshot/hash | file watching |
 | `edu-code` | L3 | `edu.code`: syntect highlighting → SVG; style model | — |
 | `edu-markdown` | L3 | `edu.markdown`: comrak → layout → SVG; math via Typst/mitex (O3) | — |
 | `edu-docs` | L3 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |

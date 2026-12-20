@@ -9,7 +9,6 @@
 //!
 //! ## Libraries used and why
 //! - `serde` / `serde_json`: the envelope is JSON, as everywhere in the `.deckcraft` format.
-//! - `thiserror`: error enum in upstream's style.
 //!
 //! ## Rust concepts used here
 //! - `Option<Result<..>>` vs `Result<Option<..>>`: [`read`] returns `Ok(None)` for "not an Edu
@@ -22,6 +21,8 @@
 
 use deckcraft_model::{Shape, ShapeKind};
 use serde::{Deserialize, Serialize};
+
+use crate::Error;
 
 /// Tag holding the element kind, e.g. `edu.code`.
 pub const TAG_KIND: &str = "EDU_KIND";
@@ -37,17 +38,6 @@ pub struct Envelope {
     pub kind: String,
     pub version: u32,
     pub data: serde_json::Value,
-}
-
-/// Why an Edu element's payload can't be read.
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("the Edu element has no {TAG_PAYLOAD} tag")]
-    MissingPayload,
-    #[error("the Edu element's payload is not a valid envelope: {0}")]
-    BadPayload(#[from] serde_json::Error),
-    #[error("only a picture can be an Edu element")]
-    NotAPicture,
 }
 
 /// The value of tag `name`, if the shape has it.

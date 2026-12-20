@@ -146,3 +146,11 @@ Entry format:
   `repair_tags` (payload wins). Deps: deckcraft-model, serde, serde_json, thiserror. 4 tests;
   `check.sh` ok incl. wasm.
 - Next: P1.5b `ExtensionKind` registry; P1.5c needs the fallback-helper placement decision (D-030).
+
+## 2026-12-20 — P1.5: edu-core registry and fallback; cargo-nextest
+- Done: `edu-core` moved to L4 (D-030). Crate-wide `Error`. `registry`: `ExtensionKind` trait
+  (kind, version, default migrate = current only, fallback) and a global registry. `fallback`:
+  coloured text lines → SVG with text as paths (fonts: document_face, shape, outline) + PNG at
+  2 px/pt through `deckcraft_render::rasterize_svg` (new pub re-export, seam S2). 10 tests.
+  Installed `cargo-nextest`: the full gate now takes ~2 min (was ~5–6) and passes (2,512 tests).
+- Next: P1.6 command registration hook (S4) and `edu-code`.

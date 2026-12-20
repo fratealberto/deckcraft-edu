@@ -168,3 +168,10 @@ draws with `draw::render` inside a 512 MiB budget, under `catch_unwind` as craft
 cached like any picture; PDF export stays raster.
 Why: reuse the craft-libs SVG stack the UI already ships (no new crate in the lock), safe on hostile
 files, small seam. Text in third-party SVGs (`tree-text` + a font database) can come later if needed.
+
+**D-030 · 2026-12-20 · `edu-core` sits at layer L4 and holds the fallback helpers.**
+Building a fallback needs glyph outlines (`fonts`, `text`) for text-as-paths SVG and `render`
+(L3) to rasterise that SVG into the PNG raster, so `edu-core` moves from L2 to L4.
+Why: one shared crate; nothing below L4 needs Edu code (commands live at L5+, UI at L6).
+Instead of: a separate `edu-fallback` crate at L4 with `edu-core` kept at L2 (two crates for one
+concern).

@@ -10,7 +10,7 @@
 
 | Crate | Purpose | Why this one | WASM | Status |
 |-------|---------|--------------|------|--------|
-| `serde`, `serde_json` | Payload (de)serialisation | De facto standard; very likely already in the workspace | ✔ | proposed |
+| `serde`, `serde_json` | Payload (de)serialisation | De facto standard; workspace dependencies upstream already uses | ✔ | adopted (edu-core) |
 | `syntect` | Syntax highlighting (F1) | Sublime grammars, many languages and themes. Use `default-fancy` (pure-Rust regex) so it builds on WASM. egui's `egui_extras::syntax_highlighting` already wraps it; reuse that for the editor overlay. | ✔ (fancy) | proposed |
 | `two-face` | Extra syntaxes/themes for syntect | Adds TOML, TypeScript, etc. Optional. | ✔ | proposed |
 | `comrak` | Markdown + GFM tables (F7) | CommonMark-compliant, has a math (`$`) extension, gives an AST | ✔ | proposed |
@@ -23,10 +23,12 @@
 | `sha2` | Snapshot/source hashes | Check whether upstream already has a hash crate and use that | ✔ | proposed |
 | `similar` | Diffs for write-back preview (F3) | Simple API, used by `insta` | ✔ | proposed |
 | `notify` | Watch source files for changes | Standard cross-platform watcher | — | proposed (desktop) |
-| `thiserror` | Error enums | Already used upstream, so stay consistent | ✔ | proposed |
+| `thiserror` | Error enums | Already used upstream, so stay consistent | ✔ | adopted (edu-core) |
 | `tiny_http` + `tungstenite` | `edu-runner` HTTP + WebSocket (F5c) | Small, synchronous, few dependencies. The alternative `axum` + `tokio` is more capable but heavy for a localhost helper. Check whether upstream's control channel already has a reusable server. | — | evaluate |
 | `wait-timeout` / std `Child` | Process timeouts and kill | Prefer std; add a crate only if needed | — | evaluate |
 | `ureq` | Kroki HTTP calls (F7b) | Blocking, small, rustls | — | evaluate |
+
+Also used by `edu-core` from the workspace: `deckcraft-model`, `deckcraft-fonts` (shaping, glyph outlines), `deckcraft-render` (`rasterize_svg`), `image` (PNG), `kurbo` (paths). Tools: `cargo-nextest` (installed 2026-12-20; `cargo xtask ci` uses it to run tests in parallel).
 
 Rejected / avoided: webview-based renderers (KaTeX, Mermaid.js), which break C2 · `tree-sitter`
 for now (C code, awkward on WASM; reconsider for smart navigation).

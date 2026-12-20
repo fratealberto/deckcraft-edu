@@ -2955,7 +2955,11 @@ dependencies = [
 name = "edu-core"
 version = "0.20.0"
 dependencies = [
+ "deckcraft-fonts",
  "deckcraft-model",
+ "deckcraft-render",
+ "image",
+ "kurbo",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

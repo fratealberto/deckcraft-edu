@@ -9,7 +9,11 @@ description = "DeckCraft Edu core: element envelope, EDU_* tag codec, element-ki
 workspace = true
 
 [dependencies]
+deckcraft-fonts = { workspace = true }
 deckcraft-model = { workspace = true }
+deckcraft-render = { workspace = true }
+image = { workspace = true }
+kurbo = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

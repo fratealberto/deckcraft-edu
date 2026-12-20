@@ -18,7 +18,7 @@
 - [x] P1.2 Seam S1: `PictureFill.svg` + media walker; model/format round-trip test (old files still load)
 - [x] P1.3 Seam S2: draw SVG pictures through craft-svg; render test (SVG picture is drawn, not the missing box); check WASM
 - [x] P1.4 Seam S3: PPTX round-trip of `svgBlip`; test
-- [ ] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
+- [x] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
 - [ ] P1.6 Seam S4: command registration hook; `edu-code`: inline code → syntect → SVG/PNG fallback; command `edu.insertCode` (passes engine hostile-params tests)
 - [ ] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint and LibreOffice; open an Edu deck in unmodified upstream DeckCraft
 - [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers); locate the slideshow overlay hook (needed by F12)
