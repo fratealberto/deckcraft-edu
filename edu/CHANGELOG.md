@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Write code back to its file**: after editing a file-backed block on the slide, **Write to File…**
+  in the Code Block pane shows the changes and writes them on **Write**. Refused when the file
+  changed meanwhile, moved or is read-only. Headless: `edu.writeSource {id, confirm?}`.
 - **Edit code on the slide**: double-click a code block (or right-click ▸ Edit Code on Slide) to
   type in a coloured code field over it; Esc or a click elsewhere applies, Undo restores the old code.
 - **Code from files**: a code block can show a whole file, a named region (`#region`, `region:`,

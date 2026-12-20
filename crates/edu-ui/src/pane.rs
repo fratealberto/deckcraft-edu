@@ -26,6 +26,7 @@ use craft::ui::form::Field;
 use craft::ui::layout_components::Row;
 use craft::ui::menu::MenuItem;
 use craft::ui::pickers::Select;
+use craft::ui::primitives::{ColorRange, RangeInk};
 use craft::ui::runtime::commands::CommandRef;
 use craft::ui::text::{NumberField, TextField};
 use deckcraft_engine::model::Shape;
@@ -58,8 +59,12 @@ struct Draft {
     select: String,
     /// The same as stored in the block, to send them only when they change.
     stored: (String, String),
-    /// The file's state, read when the draft was loaded.
+    /// The file's state, read when the draft was loaded, and whether the code was edited on the
+    /// slide (it can then be written back).
     status: String,
+    edited: bool,
+    /// The changes a write-back would make, shown for confirmation.
+    diff: Option<String>,
     /// The block as it was when the draft was read: a change made elsewhere (on the slide, Undo,
     /// a command) reloads the draft.
     seen: Option<CodeData>,
@@ -81,6 +86,8 @@ impl Draft {
             select: data.source.as_ref().map(|s| select_text(&s.select)).unwrap_or_default(),
             stored: data.source.as_ref().map(|s| (s.path.clone(), select_text(&s.select))).unwrap_or_default(),
             status: String::new(),
+            edited: false,
+            diff: None,
             seen: Some(data.clone()),
         }
     }
@@ -161,9 +168,9 @@ fn parse_select(text: &str) -> Option<Value> {
 }
 
 /// The file state of block `id` in words (empty for code typed on the slide).
-fn source_status(app: &mut SlideApp, id: u32) -> String {
-    let Ok(r) = app.session.execute("edu.sourceStatus", &json!({})) else { return String::new() };
-    let Some(b) = r["blocks"].as_array().and_then(|list| list.iter().find(|b| b["id"] == id)) else { return String::new() };
+fn source_status(app: &mut SlideApp, id: u32) -> (String, bool) {
+    let Ok(r) = app.session.execute("edu.sourceStatus", &json!({})) else { return Default::default() };
+    let Some(b) = r["blocks"].as_array().and_then(|list| list.iter().find(|b| b["id"] == id)) else { return Default::default() };
     let detail = b["detail"].as_str().unwrap_or_default();
     let mut text = match b["file"].as_str().unwrap_or_default() {
         "ok" => tl!("The file has not changed.").to_string(),
@@ -172,11 +179,12 @@ fn source_status(app: &mut SlideApp, id: u32) -> String {
         "missing" => format!("{} ({detail})", tl!("The file is missing: the block shows its saved copy.")),
         _ => format!("{} {detail}", tl!("The selection is not in the file:")),
     };
-    if b["edited"].as_bool().unwrap_or(false) {
+    let edited = b["edited"].as_bool().unwrap_or(false);
+    if edited {
         text.push(' ');
         text.push_str(tl!("The code was edited on the slide."));
     }
-    text
+    (text, edited)
 }
 
 /// `[[3, 3], [5, 7]]` → `3, 5-7`.
@@ -213,7 +221,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             None => Draft::from_block(None, &CodeData::default()),
         };
         if let Some(block) = target.filter(|_| !draft.stored.0.is_empty()) {
-            draft.status = source_status(app, block);
+            (draft.status, draft.edited) = source_status(app, block);
         }
     }
     if target.is_none() {
@@ -242,6 +250,16 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
                 Err(e) => app.set_status(e),
             }
         }
+        if draft.edited && draft.diff.is_none() && Button::new(tl!("Write to File…")).show(ui).clicked() {
+            // A preview first: nothing is written until the user has seen the changes.
+            match app.session.execute("edu.writeSource", &json!({"id": block})) {
+                Ok(r) => draft.diff = r["diff"].as_str().map(str::to_string),
+                Err(e) => app.set_status(e.to_string()),
+            }
+        }
+        if let Some(diff) = draft.diff.clone() {
+            write_back(app, ui, &mut draft, block, diff);
+        }
     }
     if submit {
         match draft.params() {
@@ -263,6 +281,51 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         }
     }
     ui.data_mut(|d| d.insert_temp(id, draft));
+}
+
+/// The changes a write-back makes, with **Write** and **Cancel**.
+fn write_back(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft, block: u32, mut diff: String) {
+    Text::new(Word::plain(tl!("Changes to the file"))).show(ui);
+    let lines = diff.lines().count().clamp(3, 16);
+    TextField::new(Word::plain(tl!("Changes to the file")), Bind::bound(&mut diff))
+        .mono()
+        .lines(lines)
+        .read_only(true)
+        .color_ranges(diff_inks)
+        .sizing(Sizing::FillWidth)
+        .show(ui);
+    Row::new().show(ui, |ui, _| {
+        if Button::new(tl!("Write")).show(ui).clicked() {
+            match app.run("edu.writeSource", json!({"id": block, "confirm": true})) {
+                Ok(_) => draft.loaded = None,
+                Err(e) => app.set_status(e),
+            }
+            draft.diff = None;
+        }
+        if Button::new(tl!("Cancel")).show(ui).clicked() {
+            draft.diff = None;
+        }
+    });
+}
+
+/// Removed lines in the "bad" ink, added ones in the "good" ink, hunk headers muted; the `-`
+/// and `+` signs say the same without colour.
+fn diff_inks(text: &str) -> Vec<ColorRange> {
+    let mut at = 0;
+    let mut out = Vec::new();
+    for line in text.split_inclusive('\n') {
+        let ink = match line.as_bytes().first() {
+            Some(b'-') => Some(RangeInk::Bad),
+            Some(b'+') => Some(RangeInk::Good),
+            Some(b'@') => Some(RangeInk::Muted),
+            _ => None,
+        };
+        if let Some(ink) = ink {
+            out.push(ColorRange::new(at..at + line.trim_end().len(), ink));
+        }
+        at += line.len();
+    }
+    out
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft) {

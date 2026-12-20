@@ -33,7 +33,7 @@
 - [x] P2.2 Resolution cascade (path → relink by name → snapshot), status in the Code Block pane and `edu.sourceStatus`, File / Part fields (D-036)
 - [x] P2.3 Drift detection (sha256) + `edu.refreshSource {ids?, force?}`; slide edits protected
 - [x] P2.4 In-place editor overlay (craft `TextField` + own lexer colours; S5 `canvas` hook; D-037)
-- [ ] P2.5 Write-back with diff preview (`similar`), permission and staleness checks
+- [x] P2.5 Write-back with diff preview (own line diff), permission and staleness checks (D-038)
 - [ ] P2.6 Full style model (wrap, scroll x/y, theme from deck tokens) + deck-level style presets
 
 ## Phase 3 — Markdown and math (F7, F8)

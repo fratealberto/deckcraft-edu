@@ -420,6 +420,7 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.updateCode` | `id` plus any of the above (`highlight: []` clears); without `rect`, redraws at the shape's current size | `{id, syntax}` |
 | `edu.sourceStatus` | — | `{blocks: [{slide, id, path, select, file: ok/changed/relinked/missing/broken, detail, edited}]}` |
 | `edu.refreshSource` | `ids?`, `force?` | `{refreshed, unchanged, skipped: [{id, reason}]}`, one undo step |
+| `edu.writeSource` | `id`, `confirm?` | `{path, changed, diff, written}`; writes only with `confirm` (D-038) |
 
 File-backed code (P2.1–P2.3, D-036): `source` (pure text: regions, Python symbols, line ranges,
 common indentation removed) and `file` (resolve the path from the deck's folder, relink by name,
@@ -765,9 +766,14 @@ tree for the same file name containing the same region → if not found, use the
 The UI shows a badge: `linked` / `modified on disk` / `relinked?` / `snapshot only`. On the web
 build it is always the snapshot.
 
-**Write-back (F3)**: edit in overlay → diff (`similar`) of the region against the current file →
-confirmation → check permissions and that the file is unchanged since read (hash) → write the
-region only → refresh snapshot and fallback.
+**Write-back (F3, implemented P2.5, D-038)**: edit on the slide or in the pane → `edu.writeSource
+{id}` returns the unified diff (own line diff, `edu_code::diff`) of the file before and after →
+the pane shows it with **Write** / **Cancel** → `edu.writeSource {id, confirm: true}` checks that
+the file is where the block read it, unchanged since (hash) and not read-only, puts the block's
+code in place of its part only (`source::replace`: indentation and line endings kept; refused for
+a repeated region or one with other markers inside) and writes atomically through
+`deckcraft_engine::io::write_file` (automation write root) → new hash and snapshot in the block.
+Undo restores the block, not the file.
 
 **Tools (F4/F5)**: lookup by runner *name* in the user `tools.toml` → if missing, offer the deck's
 embedded copy (show commands, require confirmation) → spawn the process with placeholders

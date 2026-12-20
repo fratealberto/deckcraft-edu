@@ -322,3 +322,13 @@ Entry format:
   menu, focus lands on "Code on Slide". No automated UI test: ui-egui's kittest harness is crate-private.
 - Ctrl+Enter dropped (also starts the show); craft-libs issue text in `/tmp/educheck/craft-libs-issue-2.md`.
 - Paused at the author's request; `check.sh --full` was still running at commit time (quick passed).
+
+## 2026-12-20 — P2.5 write-back (F3, D-038)
+- `check.sh --full` passed for P2.4 at resume (8/8).
+- `source::replace` (inverse of `extract`: indentation and line endings kept; repeated regions and
+  parts with inner markers refused), `edu_code::diff::unified` (own LCS line diff; `similar` not
+  added: licence not verifiable offline), `edu.writeSource {id, confirm?}`.
+- Pane: "Write to File…" → read-only coloured diff → Write / Cancel. GUI-checked on a temp lesson:
+  the region was rewritten, markers kept, status back to ok/not edited.
+- Tests: round-trip replace(extract) = file (incl. CRLF), reindent, refusals; integration test for
+  preview / confirm / read-only / drift / plain block.

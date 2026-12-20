@@ -295,3 +295,19 @@ The field uses the window's theme inks, not the block's palette, so it follows t
 Instead of: drawing the code with the block's own font and palette (a custom editor, D-031
 lexer in a layouter: more code, worse accessibility); an engine `text.edit` on pictures (seam in
 the engine's tools).
+
+## D-038 — Write-back: preview first, refuse anything unsafe, own line diff
+Date: 2026-12-20 · Refs: F3, P2.5
+`edu.writeSource {id}` only returns the unified diff; `{confirm: true}` writes. It refuses when the
+file moved (relink first), changed since the block read it (hash), is missing or read-only, or
+when the part can't be put back as one piece (a region repeated in the file, or a part with other
+region markers inside, whose markers would be lost). The block's code replaces exactly its part;
+the part's shared indentation and the file's line endings are restored, so writing back unchanged
+code gives the file back byte for byte (tested). Writes go through upstream's `io::write_file`
+(automation write root, atomic rename). Undo restores the block (hash and code), not the file:
+the file is outside the deck's history, which the command description states.
+The diff is a small LCS over the lines between the common head and tail (bounded at 4 M cells,
+then shown as one replacement): `similar` was planned but its licence could not be checked
+against the Craft allowlist here (AGENTS.md rule 26).
+Instead of: writing without preview (unsafe), a `force` flag for drift (a teacher would lose the
+other edit; refresh or edit the file instead), the `similar` crate.

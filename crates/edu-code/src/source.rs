@@ -5,8 +5,10 @@
 //! (marker comments, as in VS Code, a generic form and Asciidoctor), a **Python symbol** (a `def` or
 //! `class` by name, `Class.method` for a method) or a range of lines. [`extract`] returns that text
 //! as the slide shows it: marker lines removed, and for a region, symbol or line range the
-//! indentation the lines share removed too. It works on text only; reading the file is the
-//! command's job, so this module also runs in the web build.
+//! indentation the lines share removed too. [`replace`] is the way back (write-back, P2.5): it puts
+//! a block's code in place of that part, indented and with line endings as the file has them. It
+//! works on text only; reading and writing the file is the command's job, so this module also runs
+//! in the web build.
 //!
 //! ## Libraries used and why
 //! `serde`, for [`Select`] as it is stored in the payload.
@@ -70,6 +72,77 @@ pub fn extract(file: &str, select: &Select) -> Result<String, Error> {
         Select::Symbol { symbol } => symbol_lines(&lines, symbol)?,
     };
     Ok(dedent(&picked))
+}
+
+/// `file` with the part `select` picks replaced by `code` (as [`extract`] returns it): the shared
+/// indentation of that part is put back on every non-blank line, and the file's line endings
+/// (`\r\n` or `\n`) are used. Refused when the part can't be written back as one piece: a region
+/// that appears more than once, or a part with region markers inside (they would be lost).
+pub fn replace(file: &str, select: &Select, code: &str) -> Result<String, Error> {
+    let lines: Vec<&str> = file.split_inclusive('\n').collect();
+    let (a, b) = span(&lines, select)?;
+    let indent = if matches!(select, Select::Whole {}) { "" } else { common_indent(&lines[a..b]) };
+    let eol = if file.contains("\r\n") { "\r\n" } else { "\n" };
+    // A last line without an ending stays without one.
+    let open_end = b == lines.len() && b > a && !file.ends_with('\n');
+    let body: Vec<&str> = code.lines().collect();
+    let mut out: String = lines[..a].concat();
+    for (i, line) in body.iter().enumerate() {
+        if !blank(line) {
+            out.push_str(indent);
+            out.push_str(line);
+        }
+        if i + 1 < body.len() || !open_end {
+            out.push_str(eol);
+        }
+    }
+    out.push_str(&lines[b..].concat());
+    Ok(out)
+}
+
+/// The lines `[start, end)` that `select` stands for in a write-back.
+fn span(lines: &[&str], select: &Select) -> Result<(usize, usize), Error> {
+    let (a, b) = match select {
+        Select::Whole {} => (0, lines.len()),
+        Select::Lines { lines: [a, b] } => {
+            if *a == 0 || a > b || *a > lines.len() {
+                return Err(Error::Invalid(format!("lines {a}–{b} are not in the file ({} lines)", lines.len())));
+            }
+            (a - 1, (*b).min(lines.len()))
+        }
+        Select::Region { region } => region_span(lines, region)?,
+        Select::Symbol { symbol } => symbol_span(lines, symbol)?,
+    };
+    if lines[a..b].iter().any(|l| marker(l).is_some()) {
+        return Err(Error::Invalid(format!("{} has region markers inside, which writing it back would remove", select.describe())));
+    }
+    Ok((a, b))
+}
+
+/// The lines between the start and end markers of the one region `name`.
+fn region_span(lines: &[&str], name: &str) -> Result<(usize, usize), Error> {
+    let mut open: Vec<(String, usize)> = Vec::new();
+    let mut found = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let closed = match marker(line) {
+            Some(Marker::Start(n)) => {
+                open.push((n, i));
+                None
+            }
+            Some(Marker::End(None)) => open.pop(),
+            Some(Marker::End(Some(n))) => open.iter().rposition(|(o, _)| *o == n).map(|at| open.remove(at)),
+            None => None,
+        };
+        if let Some((_, start)) = closed.filter(|(n, _)| n == name) {
+            found.push((start + 1, i));
+        }
+    }
+    match found[..] {
+        [one] => Ok(one),
+        // Not there, or never closed: `region_lines` says which.
+        [] => Err(region_lines(lines, name).err().unwrap_or_else(|| Error::Invalid(format!("region `{name}` has no end marker")))),
+        _ => Err(Error::Invalid(format!("region `{name}` appears {} times; only a single region can be written back", found.len()))),
+    }
 }
 
 /// Every region name in `file`, in order of first appearance.
@@ -280,6 +353,11 @@ fn block_end(lines: &[&str], cx: &[Context], start: usize) -> usize {
 
 /// The lines of Python symbol `path` (`name` or `Class.method`), with its decorators.
 fn symbol_lines<'a>(lines: &[&'a str], path: &str) -> Result<Vec<&'a str>, Error> {
+    symbol_span(lines, path).map(|(a, b)| lines[a..b].to_vec())
+}
+
+/// Where symbol `path` is: lines `[first, end)`, decorators included.
+fn symbol_span(lines: &[&str], path: &str) -> Result<(usize, usize), Error> {
     let cx = contexts(lines);
     let missing = || Error::Invalid(format!("no `def` or `class` named `{path}`"));
     let (mut from, mut to) = (0, lines.len());
@@ -296,18 +374,23 @@ fn symbol_lines<'a>(lines: &[&'a str], path: &str) -> Result<Vec<&'a str>, Error
     while first > 0 && cx[first - 1].string.is_none() && lines[first - 1].trim_start().starts_with('@') && indent(lines[first - 1]) == own {
         first -= 1;
     }
-    Ok(lines[first..to].to_vec())
+    Ok((first, to))
 }
 
 // ---- Indentation -----------------------------------------------------------------------------
 
-/// The lines joined, with the leading whitespace every non-blank line shares removed.
-fn dedent(lines: &[&str]) -> String {
+/// The leading whitespace every non-blank line shares.
+fn common_indent<'a>(lines: &[&'a str]) -> &'a str {
     let common = lines.iter().filter(|l| !blank(l)).map(|l| &l[..l.len() - l.trim_start().len()]).reduce(|a, b| {
         let n = a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count();
         &a[..a.char_indices().nth(n).map_or(a.len(), |(i, _)| i)]
     });
-    let cut = common.map_or(0, str::len);
+    common.unwrap_or("")
+}
+
+/// The lines joined, with the leading whitespace every non-blank line shares removed.
+fn dedent(lines: &[&str]) -> String {
+    let cut = common_indent(lines).len();
     lines.iter().map(|l| if blank(l) { l.trim_start_matches([' ', '\t']) } else { &l[cut..] }).collect()
 }
 
@@ -469,5 +552,40 @@ def after():
                 let _ = extract(text, &select);
             }
         }
+    }
+
+    #[test]
+    fn writing_back_the_extracted_code_gives_the_file_back() {
+        let cases = [
+            (MIXED, region("blur")),
+            (MIXED, region("inner")),
+            (PY, symbol("fib")),
+            (PY, symbol("Shape.area")),
+            (PY, Select::Lines { lines: [17, 21] }),
+            ("a\r\n    b\r\nc", Select::Lines { lines: [2, 3] }),
+        ];
+        for (file, select) in cases {
+            let code = extract(file, &select).unwrap();
+            assert_eq!(replace(file, &select, &code).unwrap(), file, "{select:?}");
+        }
+    }
+
+    #[test]
+    fn written_back_code_is_reindented_with_the_files_line_endings() {
+        let new = replace(PY, &symbol("Shape.area"), "def area(self):\n\n    return 1\n").unwrap();
+        assert!(new.contains("    def area(self):\n\n        return 1\n\n    async def draw"), "{new}");
+        assert!(new.starts_with("import functools") && new.ends_with("def after():\n    pass\n"));
+        let crlf = replace("x\r\n  a\r\n  b\r\ny\r\n", &Select::Lines { lines: [2, 3] }, "c\nd\ne\n").unwrap();
+        assert_eq!(crlf, "x\r\n  c\r\n  d\r\n  e\r\ny\r\n");
+    }
+
+    #[test]
+    fn parts_that_cannot_be_written_back_whole_are_refused() {
+        assert!(replace(MIXED, &region("load"), "x\n").is_err(), "a nested region's markers would be lost");
+        assert!(replace(MIXED, &Select::Whole {}, "x\n").is_err());
+        let twice = "// tag::t[]\na\n// end::t[]\n// tag::t[]\nb\n// end::t[]\n";
+        assert!(replace(twice, &region("t"), "x\n").is_err());
+        assert!(replace(MIXED, &region("nope"), "x\n").is_err());
+        assert!(replace("#region a\nx\n", &region("a"), "x\n").is_err());
     }
 }

@@ -317,3 +317,48 @@ fn bad_sources_are_refused_with_the_reason() {
         assert!(e.contains(want), "{p}: {e}");
     }
 }
+
+#[test]
+fn code_edited_on_the_slide_goes_back_to_its_file_only_when_confirmed_and_safe() {
+    let lesson = Lesson::new("write");
+    let file = lesson.0.join("src/demo.py");
+    let mut s = session();
+    s.active_mut().unwrap().path = Some(lesson.deck());
+    let id = s.execute("edu.insertCode", &json!({"path": "src/demo.py", "select": {"region": "core"}})).unwrap()["id"].clone();
+    s.execute("edu.updateCode", &json!({"id": id, "text": "def area(r):\n    return 3 * r * r\n"})).unwrap();
+    let before = std::fs::read_to_string(&file).unwrap();
+
+    // A preview shows the change and writes nothing.
+    let preview = s.execute("edu.writeSource", &json!({"id": id})).unwrap();
+    let diff = preview["diff"].as_str().unwrap();
+    assert!(diff.contains("-    return math.pi * r * r") && diff.contains("+    return 3 * r * r"), "{diff}");
+    assert_eq!((preview["changed"].as_bool(), preview["written"].as_bool()), (Some(true), Some(false)));
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
+
+    // Confirmed: the region's lines change, markers and the rest stay; the block is in step again.
+    assert_eq!(s.execute("edu.writeSource", &json!({"id": id, "confirm": true})).unwrap()["written"], json!(true));
+    let after = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(after, before.replace("math.pi * r * r", "3 * r * r"));
+    assert_eq!(file_state(&mut s), ("ok".into(), false));
+    assert_eq!(s.execute("edu.writeSource", &json!({"id": id})).unwrap()["changed"], json!(false));
+
+    // A read-only file is refused.
+    s.execute("edu.updateCode", &json!({"id": id, "text": "def area(r):\n    return 0\n"})).unwrap();
+    let writable = std::fs::metadata(&file).unwrap().permissions();
+    let mut locked = writable.clone();
+    locked.set_readonly(true);
+    std::fs::set_permissions(&file, locked).unwrap();
+    let e = s.execute("edu.writeSource", &json!({"id": id, "confirm": true})).unwrap_err().to_string();
+    assert!(e.contains("read-only"), "{e}");
+    std::fs::set_permissions(&file, writable).unwrap();
+
+    // Changed by someone else since the block read it: refused, file untouched.
+    std::fs::write(&file, after.replace("3 * r", "4 * r")).unwrap();
+    let e = s.execute("edu.writeSource", &json!({"id": id, "confirm": true})).unwrap_err().to_string();
+    assert!(e.contains("changed"), "{e}");
+    assert!(std::fs::read_to_string(&file).unwrap().contains("4 * r"));
+
+    // A plain code block has no file to write to.
+    let plain = s.execute("edu.insertCode", &json!({"text": "x = 1\n"})).unwrap()["id"].clone();
+    assert!(s.execute("edu.writeSource", &json!({"id": plain})).is_err());
+}

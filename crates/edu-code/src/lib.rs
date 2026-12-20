@@ -24,6 +24,7 @@
 #![forbid(unsafe_code)]
 
 mod command;
+pub mod diff;
 pub mod file;
 pub mod highlight;
 pub mod kind;

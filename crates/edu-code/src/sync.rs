@@ -1,4 +1,4 @@
-//! # sync — `edu.sourceStatus` and `edu.refreshSource` (F2: drift, relink, snapshot)
+//! # sync — `edu.sourceStatus`, `edu.refreshSource` and `edu.writeSource` (F2, F3)
 //!
 //! ## What it does
 //! For every file-backed code block of the deck, `edu.sourceStatus` says where its code stands:
@@ -7,7 +7,14 @@
 //! selection (`broken`); and whether the block's code was edited on the slide (`edited`).
 //! `edu.refreshSource` reads the files again and redraws the blocks whose code changed, in one undo
 //! step. A block edited on the slide is skipped unless `force` is set, so local edits are never
-//! lost silently (write-back is `edu.writeSource`, P2.5).
+//! lost silently.
+//!
+//! `edu.writeSource` is the way back (F3): it puts a block's code in place of its part of the file
+//! (`source::replace`). Without `confirm` it only returns the diff; with it, it writes the file
+//! (through `deckcraft_engine::io::write_file`: automation write root, atomic rename) and stores the
+//! new hash in the block. It refuses when the file changed since the block read it, moved, is
+//! missing, is read-only, or the part can't be written back whole. Undo restores the block, not
+//! the file.
 //!
 //! ## Libraries used and why
 //! `deckcraft-engine` (commands, `Session::edit`), `edu-core` (`element`, `repair::redraw`).
@@ -28,9 +35,11 @@ use serde_json::{Value, json};
 
 use crate::file::{self, Unresolved};
 use crate::kind::{self, CodeData};
+use crate::{diff, source};
 
 pub(crate) const STATUS: &str = "edu.sourceStatus";
 pub(crate) const REFRESH: &str = "edu.refreshSource";
+pub(crate) const WRITE: &str = "edu.writeSource";
 
 fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {
     EngineError::BadParams { cmd: cmd.into(), msg: msg.to_string() }
@@ -144,6 +153,54 @@ pub(crate) fn refresh(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Va
         })?;
     }
     Ok(json!({"refreshed": refreshed, "unchanged": unchanged, "skipped": skipped}))
+}
+
+pub(crate) fn write(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let id = p.get("id").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).ok_or_else(|| bad(WRITE, "`id` must be a shape id"))?;
+    let confirm = p.get("confirm").and_then(Value::as_bool).unwrap_or(false);
+    let d = s.doc()?;
+    let deck = d.path.clone();
+    let mut b =
+        blocks(&d.doc).into_iter().find(|b| b.id.0 == id).ok_or_else(|| bad(WRITE, format!("shape {id} is not a code block shown from a file")))?;
+    let Some(src) = b.data.source.clone() else { return Err(bad(WRITE, "the block has no file")) };
+    let found = file::resolve(deck.as_deref(), &src).map_err(|e| bad(WRITE, e))?;
+    if found.relinked {
+        return Err(bad(WRITE, format!("the file moved to {}; refresh the block first", found.path)));
+    }
+    if src.hash.as_deref() != Some(found.hash.as_str()) {
+        return Err(bad(WRITE, "the file changed since the block read it; refresh the block (force drops the slide's edits) or edit the file"));
+    }
+    let path = file::full(file::deck_dir(deck.as_deref()).as_deref(), &src.path).display().to_string();
+    let bytes = deckcraft_engine::io::read_file(&path).map_err(|e| bad(WRITE, e))?;
+    let old = String::from_utf8(bytes).map_err(|_| bad(WRITE, format!("{path} is not a UTF-8 text file")))?;
+    let new = source::replace(&old, &src.select, &b.data.text).map_err(|e| bad(WRITE, e))?;
+    let changes = diff::unified(&old, &new, 3);
+    let written = confirm && new != old;
+    if written {
+        read_only(&path)?;
+        deckcraft_engine::io::write_file(&path, new.as_bytes()).map_err(|e| bad(WRITE, e))?;
+        // The block now shows what the file holds, so it is no longer "edited".
+        let shown = source::extract(&new, &src.select).map_err(|e| bad(WRITE, e))?;
+        if let Some(source) = b.data.source.as_mut() {
+            source.hash = Some(file::hash(&shown));
+        }
+        b.data.text = shown;
+        s.edit(|doc, _| redraw(doc, &b).map_err(|e| bad(WRITE, e)))?;
+    }
+    Ok(json!({"path": src.path, "changed": new != old, "diff": changes, "written": written}))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_only(path: &str) -> deckcraft_engine::Result<()> {
+    match std::fs::metadata(path) {
+        Ok(m) if m.permissions().readonly() => Err(bad(WRITE, format!("{path} is read-only"))),
+        _ => Ok(()),
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn read_only(_: &str) -> deckcraft_engine::Result<()> {
+    Ok(())
 }
 
 /// Store `b.data` on its shape and redraw it at the shape's size.

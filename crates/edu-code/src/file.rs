@@ -74,7 +74,7 @@ pub fn deck_dir(deck: Option<&str>) -> Option<PathBuf> {
 }
 
 /// `path` as the file system reads it: relative paths are taken from the deck's folder.
-fn full(dir: Option<&Path>, path: &str) -> PathBuf {
+pub fn full(dir: Option<&Path>, path: &str) -> PathBuf {
     let p = Path::new(path);
     match dir {
         Some(dir) if p.is_relative() => dir.join(p),

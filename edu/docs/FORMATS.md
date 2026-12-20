@@ -36,6 +36,7 @@ File-backed code (P2.2–P2.3): `source.path` is stored relative to the deck's f
 (absolute only while the deck has never been saved); `source.hash` is `sha256:<hex>` of the
 selected text when `text` was last read from the file. `hash ≠ sha256(text)` means the code was
 edited on the slide; the file's selected text hashing differently means the file changed (drift).
+Write-back (`edu.writeSource`) is refused on drift, and afterwards stores the new hash.
 Resolution: the stored path, then a file with the same name under the deck's folder (four levels,
 hidden and build folders skipped) that still has the selection (relink), else the snapshot.
 

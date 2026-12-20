@@ -87,6 +87,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             journal: true,
             undoable: true,
         },
+        CommandSpec {
+            id: crate::sync::WRITE,
+            label: "Write Code to File",
+            menu: &[],
+            shortcut: None,
+            params: "{id: shape id, confirm?: bool (default false: only show the diff)} → {path, changed: bool, diff: unified text, written: bool} (refused when the file changed, moved, is missing or read-only; Undo restores the block, not the file)",
+            enabled: deckcraft_engine::cmd::has_doc,
+            run: crate::sync::write,
+            journal: true,
+            undoable: true,
+        },
     ]
 }
 
