@@ -405,3 +405,17 @@ behind a feature. Rule 26 (MUST): leave the dependency out until an RFC allows t
 also measured the cost: 33.6 MB of WASM, 9.0 MB gzipped. The `edu-typst` crate was not added;
 O3 is reopened and the author chooses between our own engine, an RFC, or a trimmed Typst fork.
 
+## D-047 — Markdown first, with our own layout; math engine later
+Date: 2026-12-20 · Refs: F7, P3.2, D-046
+Decided by the author after D-046: build the Markdown element now and choose the math engine
+later. With Typst out, Markdown needs no typesetter: `pulldown-cmark` events become a small block
+tree (`edu_markdown::parse`), laid out in the element's width by our own column layout (greedy
+line breaking, hanging list markers, quote bars, code fences with the code-block highlighter,
+tables sharing the width by their natural and narrowest column widths) and drawn as glyph
+outlines with the same font choice as slide text (`edu_core::fallback::glyphs`). The element is a
+window like code blocks (text reflows at its width, is cut at its height); a height that matched
+the text follows it when the text changes. Formulas stay in the text and are drawn as their
+source, marked, and the commands report them (`formulas`, `warning`, rule 15). Drawing stops at
+the window's bottom so a long text stays a small picture. The editing overlay (P3.4) reuses the
+code-block overlay.
+

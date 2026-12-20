@@ -1,0 +1,361 @@
+//! # parse — Markdown text to a small tree of blocks and styled runs
+//!
+//! ## What it does
+//! [`parse`] reads CommonMark with GitHub tables, strikethrough and task lists into [`Block`]s,
+//! the only shapes [`crate::layout`] draws. Formulas (`$…$`, `$$…$$`) are kept as runs marked
+//! [`Inline::math`] and counted: the math engine is not chosen yet (D-046, D-047), so they are
+//! shown as their source and reported, never passed off as typeset.
+//!
+//! ## Libraries used and why
+//! `pulldown-cmark` (MIT): a CommonMark parser that yields a flat stream of start/end events.
+//!
+//! ## Rust concepts used here
+//! - `Peekable` lets a loop look at the next event without taking it, so each function consumes
+//!   exactly the events of its own construct and leaves the rest to its caller.
+//! - Nesting deeper than [`MAX_DEPTH`] is flattened to text instead of recursing further, so a
+//!   hostile file of ten thousand `>` cannot exhaust the stack.
+
+use std::iter::Peekable;
+
+use pulldown_cmark::{Alignment, CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
+
+/// Deepest nesting of quotes and lists laid out as such.
+pub const MAX_DEPTH: usize = 16;
+
+/// How a run of text is set.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Inline {
+    pub bold: bool,
+    pub italic: bool,
+    pub strike: bool,
+    pub code: bool,
+    pub link: bool,
+    /// A formula shown as its source (no math engine yet).
+    pub math: bool,
+}
+
+/// Text in one style. A run whose text is `"\n"` is a hard line break.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Run {
+    pub text: String,
+    pub style: Inline,
+}
+
+/// Column alignment in a table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Align {
+    #[default]
+    Left,
+    Center,
+    Right,
+}
+
+/// A list item; `task` is its check box (`- [x]`), if it has one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    pub task: Option<bool>,
+    pub blocks: Vec<Block>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Block {
+    Para(Vec<Run>),
+    Heading(u8, Vec<Run>),
+    Code {
+        language: String,
+        text: String,
+    },
+    Quote(Vec<Block>),
+    /// `start` is the first number of an ordered list.
+    List {
+        start: Option<u64>,
+        items: Vec<Item>,
+    },
+    Rule,
+    /// The first row is the header.
+    Table {
+        align: Vec<Align>,
+        rows: Vec<Vec<Vec<Run>>>,
+    },
+}
+
+/// The blocks of a Markdown text and how many formulas it shows as source.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Doc {
+    pub blocks: Vec<Block>,
+    pub formulas: usize,
+}
+
+/// Parse `text`.
+pub fn parse(text: &str) -> Doc {
+    let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_MATH;
+    let mut p = Reader { events: Parser::new_ext(text, options).peekable(), formulas: 0 };
+    let blocks = p.blocks(0);
+    Doc { blocks, formulas: p.formulas }
+}
+
+struct Reader<'a, I: Iterator<Item = Event<'a>>> {
+    events: Peekable<I>,
+    formulas: usize,
+}
+
+/// Whether `e` belongs inside a paragraph.
+fn is_inline(e: &Event) -> bool {
+    match e {
+        Event::Start(t) => {
+            matches!(t, Tag::Emphasis | Tag::Strong | Tag::Strikethrough | Tag::Link { .. } | Tag::Image { .. } | Tag::Superscript | Tag::Subscript)
+        }
+        Event::End(t) => matches!(
+            t,
+            TagEnd::Emphasis | TagEnd::Strong | TagEnd::Strikethrough | TagEnd::Link | TagEnd::Image | TagEnd::Superscript | TagEnd::Subscript
+        ),
+        Event::Text(_)
+        | Event::Code(_)
+        | Event::InlineMath(_)
+        | Event::DisplayMath(_)
+        | Event::InlineHtml(_)
+        | Event::FootnoteReference(_)
+        | Event::SoftBreak
+        | Event::HardBreak
+        | Event::TaskListMarker(_) => true,
+        _ => false,
+    }
+}
+
+impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
+    /// Blocks until the end of the enclosing container (its end event is left for the caller).
+    fn blocks(&mut self, depth: usize) -> Vec<Block> {
+        let mut out = Vec::new();
+        while let Some(e) = self.events.peek() {
+            if matches!(e, Event::End(_)) {
+                break;
+            }
+            if is_inline(e) {
+                // A tight list item holds its text without a paragraph.
+                let runs = self.inlines();
+                if !runs.is_empty() {
+                    out.push(Block::Para(runs));
+                }
+                continue;
+            }
+            let Some(e) = self.events.next() else { break };
+            match e {
+                Event::Rule => out.push(Block::Rule),
+                Event::Html(h) => {
+                    out.push(Block::Para(vec![Run { text: h.trim_end().to_string(), style: Inline { code: true, ..Default::default() } }]))
+                }
+                Event::Start(tag) => {
+                    if let Some(b) = self.block(tag, depth) {
+                        out.push(b);
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// Take the end event of the construct just read.
+    fn end(&mut self) {
+        if matches!(self.events.peek(), Some(Event::End(_))) {
+            self.events.next();
+        }
+    }
+
+    /// The block that `tag` starts (its start already taken), through its end event.
+    fn block(&mut self, tag: Tag<'a>, depth: usize) -> Option<Block> {
+        let nested = matches!(tag, Tag::BlockQuote(_) | Tag::List(_) | Tag::Item | Tag::FootnoteDefinition(_));
+        if nested && depth >= MAX_DEPTH {
+            return Some(Block::Para(vec![Run { text: self.flatten(), style: Inline::default() }]));
+        }
+        let block = match tag {
+            Tag::Paragraph => Some(Block::Para(self.inlines())),
+            Tag::Heading { level, .. } => Some(Block::Heading(level as u8, self.inlines())),
+            Tag::CodeBlock(kind) => {
+                let language = match kind {
+                    CodeBlockKind::Fenced(info) => info.split_whitespace().next().unwrap_or("").to_string(),
+                    CodeBlockKind::Indented => String::new(),
+                };
+                let mut text = String::new();
+                while let Some(Event::Text(t)) = self.events.peek() {
+                    text.push_str(t);
+                    self.events.next();
+                }
+                Some(Block::Code { language, text })
+            }
+            Tag::BlockQuote(_) => Some(Block::Quote(self.blocks(depth + 1))),
+            Tag::List(start) => {
+                let mut items = Vec::new();
+                while let Some(Event::Start(Tag::Item)) = self.events.peek() {
+                    self.events.next();
+                    let task = match self.events.peek() {
+                        Some(Event::TaskListMarker(done)) => {
+                            let done = *done;
+                            self.events.next();
+                            Some(done)
+                        }
+                        _ => None,
+                    };
+                    items.push(Item { task, blocks: self.blocks(depth + 1) });
+                    self.end(); // End(Item)
+                }
+                Some(Block::List { start, items })
+            }
+            Tag::Table(align) => {
+                let align = align
+                    .iter()
+                    .map(|a| match a {
+                        Alignment::Center => Align::Center,
+                        Alignment::Right => Align::Right,
+                        Alignment::Left | Alignment::None => Align::Left,
+                    })
+                    .collect();
+                let mut rows = Vec::new();
+                while let Some(Event::Start(Tag::TableHead | Tag::TableRow)) = self.events.peek() {
+                    self.events.next();
+                    let mut cells = Vec::new();
+                    while let Some(Event::Start(Tag::TableCell)) = self.events.peek() {
+                        self.events.next();
+                        cells.push(self.inlines());
+                        self.end(); // End(TableCell)
+                    }
+                    rows.push(cells);
+                    self.end(); // End(TableHead | TableRow)
+                }
+                Some(Block::Table { align, rows })
+            }
+            Tag::HtmlBlock => {
+                let mut text = String::new();
+                while let Some(Event::Html(h) | Event::Text(h)) = self.events.peek() {
+                    text.push_str(h);
+                    self.events.next();
+                }
+                Some(Block::Para(vec![Run { text: text.trim_end().to_string(), style: Inline { code: true, ..Default::default() } }]))
+            }
+            // Footnote bodies, metadata and definition lists: their text as paragraphs.
+            _ => self.blocks(depth + 1).into_iter().next(),
+        };
+        self.end();
+        block
+    }
+
+    /// Inline events up to the next block event, as runs.
+    fn inlines(&mut self) -> Vec<Run> {
+        let mut runs: Vec<Run> = Vec::new();
+        let mut style = Inline::default();
+        let push = |runs: &mut Vec<Run>, text: &str, style: Inline| match runs.last_mut() {
+            Some(last) if last.style == style && last.text != "\n" && text != "\n" => last.text.push_str(text),
+            _ => runs.push(Run { text: text.to_string(), style }),
+        };
+        while let Some(e) = self.events.peek() {
+            if !is_inline(e) {
+                break;
+            }
+            let Some(e) = self.events.next() else { break };
+            match e {
+                Event::Text(t) => push(&mut runs, &t, style),
+                Event::Code(t) => push(&mut runs, &t, Inline { code: true, ..style }),
+                Event::InlineHtml(t) => push(&mut runs, &t, Inline { code: true, ..style }),
+                Event::InlineMath(t) => {
+                    self.formulas += 1;
+                    push(&mut runs, &format!("${t}$"), Inline { math: true, ..style });
+                }
+                Event::DisplayMath(t) => {
+                    self.formulas += 1;
+                    push(&mut runs, &format!("$${t}$$"), Inline { math: true, ..style });
+                }
+                Event::FootnoteReference(t) => push(&mut runs, &format!("[{t}]"), style),
+                Event::SoftBreak => push(&mut runs, " ", style),
+                Event::HardBreak => push(&mut runs, "\n", style),
+                Event::TaskListMarker(done) => push(&mut runs, if done { "[x] " } else { "[ ] " }, style),
+                Event::Start(Tag::Emphasis) => style.italic = true,
+                Event::End(TagEnd::Emphasis) => style.italic = false,
+                Event::Start(Tag::Strong) => style.bold = true,
+                Event::End(TagEnd::Strong) => style.bold = false,
+                Event::Start(Tag::Strikethrough) => style.strike = true,
+                Event::End(TagEnd::Strikethrough) => style.strike = false,
+                Event::Start(Tag::Link { .. }) => style.link = true,
+                Event::End(TagEnd::Link) => style.link = false,
+                // An image shows its alt text in italics: pictures go on the slide, not in the text.
+                Event::Start(Tag::Image { .. }) => style.italic = true,
+                Event::End(TagEnd::Image) => style.italic = false,
+                _ => {}
+            }
+        }
+        runs
+    }
+
+    /// The text of the rest of the current container, through its end event, as one string.
+    fn flatten(&mut self) -> String {
+        let mut open = 1usize;
+        let mut text = String::new();
+        for e in self.events.by_ref() {
+            match e {
+                Event::Start(_) => open += 1,
+                Event::End(_) => {
+                    open -= 1;
+                    if open == 0 {
+                        break;
+                    }
+                    text.push(' ');
+                }
+                Event::Text(t) | Event::Code(t) | Event::InlineMath(t) | Event::DisplayMath(t) | Event::Html(t) | Event::InlineHtml(t) => {
+                    text.push_str(&t)
+                }
+                _ => {}
+            }
+        }
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(runs: &[Run]) -> String {
+        runs.iter().map(|r| r.text.as_str()).collect()
+    }
+
+    #[test]
+    fn blocks_and_inline_styles_are_read() {
+        let doc = parse("# Title\n\nSome *em* and **strong** `code`.\n\n- one\n- [x] two\n\n> quoted\n\n---\n\n```py\nx = 1\n```\n");
+        let b = &doc.blocks;
+        assert!(matches!(&b[0], Block::Heading(1, r) if text(r) == "Title"));
+        let Block::Para(runs) = &b[1] else { panic!("{:?}", b[1]) };
+        assert!(runs.iter().any(|r| r.text == "em" && r.style.italic));
+        assert!(runs.iter().any(|r| r.text == "strong" && r.style.bold));
+        assert!(runs.iter().any(|r| r.text == "code" && r.style.code));
+        let Block::List { start: None, items } = &b[2] else { panic!("{:?}", b[2]) };
+        assert_eq!((items[0].task, items[1].task), (None, Some(true)));
+        assert!(matches!(&b[3], Block::Quote(inner) if matches!(&inner[0], Block::Para(r) if text(r) == "quoted")));
+        assert_eq!(b[4], Block::Rule);
+        assert_eq!(b[5], Block::Code { language: "py".into(), text: "x = 1\n".into() });
+        assert_eq!(doc.formulas, 0);
+    }
+
+    #[test]
+    fn tables_keep_their_header_cells_and_alignment() {
+        let doc = parse("| a | b |\n|:-|-:|\n| 1 | 2 |\n| 3 | 4 |\n");
+        let Block::Table { align, rows } = &doc.blocks[0] else { panic!("{:?}", doc.blocks) };
+        assert_eq!(align, &[Align::Left, Align::Right]);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(text(&rows[2][1]), "4");
+    }
+
+    #[test]
+    fn formulas_are_kept_as_source_and_counted() {
+        let doc = parse("Area $\\pi r^2$ and\n\n$$x^2$$\n");
+        assert_eq!(doc.formulas, 2);
+        let Block::Para(runs) = &doc.blocks[0] else { panic!() };
+        assert!(runs.iter().any(|r| r.style.math && r.text == "$\\pi r^2$"));
+    }
+
+    #[test]
+    fn hostile_nesting_is_flattened_not_recursed() {
+        for src in [">".repeat(10_000) + " deep", "- ".repeat(5_000) + "x", "[".repeat(20_000), "*".repeat(20_000) + "a"] {
+            let doc = parse(&src);
+            assert!(!doc.blocks.is_empty(), "{}", &src[..10]);
+        }
+    }
+}

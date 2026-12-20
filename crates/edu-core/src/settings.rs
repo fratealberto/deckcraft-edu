@@ -77,13 +77,16 @@ pub struct Context {
     /// The twelve colours of the deck's theme in DrawingML order (dark 1, light 1, dark 2, light 2,
     /// accents 1–6, hyperlink, followed hyperlink); `None` without a master.
     pub colors: Option<[Rgb; 12]>,
+    /// The theme's Latin heading and body typefaces (major, minor); `None` without a master.
+    pub fonts: Option<[String; 2]>,
 }
 
 impl Context {
     /// The context of `doc`: its settings and the theme of its first master.
     pub fn of(doc: &Presentation) -> Result<Self, Error> {
         let colors = doc.masters.first().map(|m| m.theme.colors.colors.map(|c| [c.r, c.g, c.b]));
-        Ok(Context { settings: Settings::read(doc)?, colors })
+        let fonts = doc.masters.first().map(|m| [m.theme.fonts.major.latin.clone(), m.theme.fonts.minor.latin.clone()]);
+        Ok(Context { settings: Settings::read(doc)?, colors, fonts })
     }
 }
 

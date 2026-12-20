@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Markdown text** (`edu.insertMarkdown`, `edu.updateMarkdown`): headings, emphasis, links, lists
+  with task boxes, quotes, highlighted code fences and tables, reflowing at the element's width.
+  Formulas are shown as their source for now.
 - **Showcase deck**: `edu/examples/build-demo.sh --open` builds a deck with one slide per Edu
   feature and opens it in the app.
 - **Deck theme for code**: theme `deck` colours a block with the presentation's theme colours, kept

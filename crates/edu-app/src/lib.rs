@@ -42,6 +42,7 @@ const SET_PRESET: &str = "edu.setPreset";
 /// Make every Edu kind and command known. Call it once, before the first command runs.
 pub fn register() -> Result<(), &'static str> {
     edu_code::register()?;
+    edu_markdown::register()?;
     deckcraft_engine::register_specs(specs)
 }
 

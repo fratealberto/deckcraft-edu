@@ -12,16 +12,12 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
 Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 - [x] P3.0 Showcase deck `edu/examples/showcase.cmds` (+ `src/lesson.py`); `edu/examples/build-demo.sh --open`
   builds `target/edu-demo/` and opens it. Grow it at every step (replace the placeholder slide).
-- [ ] P3.1 **blocked (D-046)**: Typst embeds data under licences off the allowlist; waiting for the
-  author's choice (own engine / RFC / trimmed fork). Was: `crates/edu-typst`: Typst `World` (fonts: deck font db + first installed face with a MATH
-  table; no `typst-assets`, GUST licence), `compile(markup) -> Result<Svg, Vec<Diag>>`, page fill none,
-  WASM size measured (probe in `/tmp/educheck/typstprobe`; native compile of a formula ~3 ms).
-- [ ] P3.2 `crates/edu-markdown`: `edu.markdown` kind, pulldown-cmark → Typst markup (escape all text),
-  code fences coloured by `edu_code::highlight`, tables, lists, quotes; `edu.insertMarkdown` /
-  `edu.updateMarkdown`; fallback SVG from Typst, PNG via `edu_core::fallback::png`.
-- [ ] P3.3 Math in Typst notation: `$…$` inline, `$$…$$` / ```` ```typst ```` display; a formula that
+- [x] P3.1 Typst blocked by the licence allowlist (D-046); author: Markdown first, math engine later (D-047).
+- [x] P3.2 `crates/edu-markdown` (parse → layout → kind → commands), registered by `edu-app`;
+  showcase slide 6. Formulas drawn as source and reported.
+- [ ] P3.3 (pending the math engine) Math in Typst notation: `$…$` inline, `$$…$$` / ```` ```typst ```` display; a formula that
   fails is replaced by a marked error and reported (`errors` in the command result).
-- [ ] P3.3b AsciiMath translator (own, from the public grammar), `asciimath:[…]`, `typstmath:[…]`,
+- [ ] P3.3b (pending the math engine) AsciiMath translator (own, from the public grammar), `asciimath:[…]`, `typstmath:[…]`,
   `stem:[…]`, `math` setting in element and presets.
 - [ ] P3.4 Editing: double-click overlay (reuse `edu-ui/overlay.rs`), Markdown pane (font, size, math), presets.
 - [ ] P3.5 `edu.diagram` with external renderers (tools.toml only, C5).
@@ -31,7 +27,7 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. Waiting for the author: choose the math/Markdown engine (D-046). Probe in `/tmp/educheck/typstprobe`.
+1. P3.4: Markdown editing on the slide (generalise `edu-ui/src/overlay.rs` to `edu.markdown`) and a Markdown pane (font, size, code theme, preset).
 2. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`); presenter-window
    buttons and the first slide bypass interactive highlights (D-040).
 3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and

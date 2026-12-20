@@ -382,3 +382,9 @@ Entry format:
 - WASM probe: 33.6 MB (9.0 MB gzipped). `typst-library` always embeds hypher patterns (LPPL/MPL),
   syntect/two-face grammars and hayagriva CSL styles (CC-BY-SA-3.0): not allowlisted (rule 26).
   Crate not added; asked the author to choose the engine.
+
+## 2026-12-20 — P3.2 Markdown element (D-047)
+- Author chose "Markdown only for now". New crate `edu-markdown`: pulldown-cmark (no default
+  features) → blocks → own layout → SVG outlines; commands insert/update; registered in edu-app.
+  `edu_core`: `Context.fonts` (theme major/minor), `fallback::glyphs` and `hex` made public.
+- Tests: 9 unit (parse, reflow, every construct, hostile inputs) + 4 integration. Showcase slide 6.

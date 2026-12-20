@@ -99,6 +99,12 @@ pub fn text_block(block: &TextBlock) -> Result<Fallback, Error> {
     Ok(Fallback { svg: svg.into_bytes(), png, width_pt, height_pt })
 }
 
+/// Glyph outlines of `text` set in `face` at `size_pt`, with its pen starting at `x` on `baseline`,
+/// and where the pen ends.
+pub fn glyphs(face: &deckcraft_fonts::FontFace, size_pt: f64, text: &str, x: f64, baseline: f64) -> (BezPath, f64) {
+    run(face, size_pt / face.units_per_em(), text, x, baseline)
+}
+
 /// Glyph outlines of `text` with its pen starting at `x` on `baseline`, and where the pen ends.
 fn run(face: &deckcraft_fonts::FontFace, k: f64, text: &str, mut x: f64, baseline: f64) -> (BezPath, f64) {
     let db = FontDb::global();
@@ -244,7 +250,8 @@ fn expand_tabs(text: &str, column: &mut usize) -> String {
     out
 }
 
-fn hex([r, g, b]: Rgb) -> String {
+/// `#rrggbb`.
+pub fn hex([r, g, b]: Rgb) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 

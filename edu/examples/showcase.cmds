@@ -14,6 +14,7 @@ slide.new={"layout": "titleOnly", "title": "Preset, deck colours, wrapping"}
 edu.setPreset={"name": "small", "style": {"size_pt": 12, "wrap": true}}
 edu.insertCode={"text": "result = compute_the_answer(first_argument_with_a_long_name, second_argument_with_a_long_name, flag=True)\nprint(result)\n", "language": "python", "preset": "small", "theme": "deck", "rect": [60, 150, 400, 200]}
 edu.insertCode={"text": "fn main() {\n    let v: Vec<u32> = (1..=5).collect();\n    println!(\"{:?}\", v);\n}\n", "language": "rust", "preset": "small", "rect": [500, 150, 400, 200]}
-# Phase 3 (in progress): the slides below are replaced by real elements as each step lands.
-slide.new={"layout": "titleOnly", "title": "Markdown and math (P3.2–P3.4)"}
-insert.textBox={"rect": [60, 150, 840, 300], "text": "Not implemented yet. This slide will show a Markdown element with headings, lists, a table, code and formulas in Typst notation ($ sum_(k=1)^n k $) and AsciiMath (asciimath:[sum_(k=1)^n k])."}
+# Phase 3: Markdown (P3.2). Math is shown as source until its engine is chosen (D-046, D-047).
+slide.new={"layout": "titleOnly", "title": "Markdown text (P3.2)"}
+edu.insertMarkdown={"text": "## Markdown on a slide\n\nText with **bold**, *italic*, `inline code`, ~~struck~~ and [a link](https://example.org).\n\n1. Ordered lists\n2. with *nested* items:\n   - bullets\n   - [x] and task boxes\n   - [ ] still to do\n\n> A quotation, set apart with a bar.\n", "size": 18, "rect": [40, 130, 430, 380]}
+edu.insertMarkdown={"text": "```python\ndef mean(values):\n    return sum(values) / len(values)\n```\n\n| Model | Params | Top-1 |\n|:--|--:|:-:|\n| ResNet-50 | 25.6 M | 76.1 % |\n| ViT-B/16 | 86.6 M | 81.8 % |\n\n---\n\nFormulas such as $sum_(k=1)^n k$ are shown as source until a math engine is chosen.\n", "size": 16, "rect": [490, 130, 440, 380]}

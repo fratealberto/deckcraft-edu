@@ -1,0 +1,21 @@
+[package]
+name = "edu-markdown"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu Markdown text: the edu.markdown element kind, its layout and the edu.insertMarkdown command"
+
+[lints]
+workspace = true
+
+[dependencies]
+deckcraft-engine = { workspace = true }
+deckcraft-fonts = { workspace = true }
+edu-code = { path = "../edu-code" }
+edu-core = { path = "../edu-core" }
+kurbo = { workspace = true }
+# CommonMark + GFM tables, strikethrough, task lists, `$` math (MIT; deps MIT/Apache/Unlicense).
+# No default features: they add an HTML writer and a command-line parser we don't use.
+pulldown-cmark = { version = "0.13", default-features = false }
+serde = { workspace = true }
+serde_json = { workspace = true }

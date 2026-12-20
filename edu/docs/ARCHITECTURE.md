@@ -426,6 +426,8 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.presets` | — | `{presets, used: {name: [id]}}` (edu-app) |
 | `edu.setPreset` | `name`, `style` (null deletes) | `{name, redrawn}`, one undo step (edu-app, D-039) |
 | `edu.writeSource` | `id`, `confirm?` | `{path, changed, diff, written}`; writes only with `confirm` (D-038) |
+| `edu.insertMarkdown` | `text`, `font?`, `size?`, `theme?`, `preset?`, `rect?` | `{id, formulas, warning?}`; default size: the text's width (≤ 80 % of the slide) and height (D-047) |
+| `edu.updateMarkdown` | `id`, same fields | `{id, formulas, warning?}`; the height follows the text when it did |
 
 File-backed code (P2.1–P2.3, D-036): `source` (pure text: regions, Python symbols, line ranges,
 common indentation removed) and `file` (resolve the path from the deck's folder, relink by name,
@@ -466,7 +468,7 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
 
 | Crate | Layer (target) | Responsibility | Desktop-only parts |
 |-------|----------------|----------------|--------------------|
-| `edu-markdown` | L6 (kind + commands) | `edu.markdown`: Markdown → layout → SVG (check craft-libs `craft-markdown`/`craft-math` first, else comrak; math O3) | — |
+| `edu-markdown` | L6 (kind + commands) | `edu.markdown`: pulldown-cmark → blocks → own column layout → SVG glyph outlines (D-047); fenced code via `edu-code`'s highlighter; math engine pending (D-046) | — |
 | `edu-docs` | L6 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
 | `edu-tools` | L4 (logic) | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI); the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |

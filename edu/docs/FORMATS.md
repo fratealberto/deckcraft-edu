@@ -63,7 +63,21 @@ decorators and docstring, up to the next line with smaller or equal indentation.
 lines inside are kept, trailing blank lines are dropped. Dotted names select methods: `Class.method`.
 
 ### `edu.markdown` v1
-`{ "text": "…markdown…", "style": { … } }`
+```jsonc
+{
+  "text": "# Title\n\nCommonMark with GitHub tables, ~~strike~~ and - [x] task lists",
+  "style": {                 // every field optional (F8): element → preset → deck theme
+    "preset": "notes",       // deck-level preset (shared with code blocks' presets map)
+    "font": "Inter",         // text and headings; default: the theme's body/heading fonts
+    "size_pt": 20,           // body size; headings 1.8× … 1.0×, code 0.85×
+    "theme": "deck"          // highlighter theme of fenced code
+  },
+  "view": { "width_pt": 430, "height_pt": 380 }   // the window: text column width, picture height
+}
+```
+Text reflows at the window's width and is cut at its height (never stretched). Formulas
+(`$…$`, `$$…$$`) are kept in `text` and drawn as their source, marked, until the math engine is
+chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
 
 ### `edu.docs` v1
 ```jsonc
