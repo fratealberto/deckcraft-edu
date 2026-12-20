@@ -154,3 +154,9 @@ Entry format:
   2 px/pt through `deckcraft_render::rasterize_svg` (new pub re-export, seam S2). 10 tests.
   Installed `cargo-nextest`: the full gate now takes ~2 min (was ~5–6) and passes (2,512 tests).
 - Next: P1.6 command registration hook (S4) and `edu-code`.
+
+## 2026-12-20 — Headless reach of Edu commands
+- Done: confirmed with the author that Edu actions must be usable from CLI and MCP (future AsciiDoc
+  conversion). The MCP server already exposes `list_commands`/`run_command` over the live registry,
+  so S4-registered commands need no MCP-specific work. Added an MCP acceptance check to P1.6 and a
+  "Headless reach" note to ARCHITECTURE §4.

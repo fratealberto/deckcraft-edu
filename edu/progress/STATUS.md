@@ -31,6 +31,8 @@ P1.6, in sub-steps (write them under "In progress" first):
   media, inserts a picture with the envelope, selects it, one undo step.
 - d. Registration call at the top of each app `main` (seam S6: apps/deckcraft, deckcraft-cli,
   deckcraft-web) and a CLI check: `deckcraft-cli run --sample --cmd edu.insertCode ... --export out.png`.
+- e. MCP check: through `deckcraft-cli mcp`, `list_commands` lists `edu.insertCode` and `run_command`
+  inserts a valid Edu element (the path a future AsciiDoc converter would use, D-020).
 `check.sh --full` (seams).
 
 ## Pending decisions / blockers

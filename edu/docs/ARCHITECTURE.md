@@ -142,6 +142,12 @@ napoleon are available. The Rust side only consumes the normalised format.
 JS for interactivity in the output, (b) Typst document → PDF with chapters from notes, bookmarks and
 attachments. Slide-only PDF reuses upstream `pdf`, with vector fallbacks.
 
+**Headless reach (AGENTS rule 14)**: every Edu action that changes a deck is an engine command
+registered through seam S4, so `deckcraft-cli run`, the JSON control channel and the MCP server
+(`list_commands`, `run_command`) reach it with no Edu-specific tool. Each binary calls the Edu
+registration at the top of `main` (S6). Overlays and panels are UI only; their effects go through
+commands. A future AsciiDoc converter (D-020) can therefore drive `deckcraft-cli mcp`/`run`.
+
 ## 5. Platform matrix
 
 | Feature | Linux/WSL2 | Windows | macOS | Web |
