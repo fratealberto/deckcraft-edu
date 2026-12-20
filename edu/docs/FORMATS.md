@@ -82,8 +82,9 @@ material keeps working.
 See [../templates/tools.example.toml](../templates/tools.example.toml).
 
 - `[envs.<name>]`: `label`, `platform` (`"linux"` | `"windows"`), `python` (path to the
-  interpreter), `activate` (optional: `"conda"` adds the env's `Library/bin` etc. to `PATH`, or a
-  command prefix such as `["mamba", "run", "-n", "X"]`), `env_vars{}`.
+  interpreter), `activate` (optional, off by default: `"conda"` adds the env's `Library/bin` etc. to
+  `PATH`, or a command prefix such as `["mamba", "run", "-n", "X"]`), `env_vars{}`. For a Windows
+  tool started from WSL the runner passes `env_vars` through `WSLENV` (D-026).
 - `[runners.<name>]`: `label`, `platform` (`"linux"` default | `"windows"`), `cmd` (may be
   `"{python}"` = the selected env's interpreter), `args[]`, `env_vars{}`, `cwd`, `extensions[]`,
   `timeout_s`, `stdin` (bool), `default_env`.

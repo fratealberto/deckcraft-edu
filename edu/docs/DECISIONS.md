@@ -111,3 +111,24 @@ Trade-off to remember: a `.deckcraft` file with an Extension shape does not open
 **D-025 · 2026-12-19 · Embedded fonts (craft-fonts) are added only after the core goals (Phases 1, 2 and 4: code elements, file-backed code, tools and execution).**
 Until then the builds use system fonts (`../craft-fonts` absent; `crates/fonts/build.rs` warns).
 Why: fonts change rendering fidelity, not Edu functionality; they can wait.
+
+**D-026 · 2026-12-20 · WSL → Windows runner rules, from the P0.8 interop tests.**
+Tested from WSL with the author's Windows mamba env (Python 3.12), two Windows system Pythons and
+three WSL micromamba envs. Rules for `edu-tools` (P4.4):
+1. Windows interpreters start directly through interop with `-u`; output then streams line by line.
+   Lines end with CRLF: strip `\r`.
+2. Windows Python writes cp1252 by default. The runner sets `PYTHONUTF8=1` for Windows Python and,
+   since a variable reaches a Windows process only when listed in `WSLENV`, appends every
+   `env_vars` key of a Windows tool to `WSLENV`.
+3. Stop: killing the WSL-side process ends only the direct Windows process; its children survive.
+   The runner must run `taskkill.exe /T /F /PID <windows pid>` **before** the parent dies, so it
+   needs the Windows PID, which interop does not expose. How to get it (small launcher that reports
+   it, or a lookup by a unique marker) is decided in P4.4.
+4. cwd on the Linux file system works: Windows sees it as `\\wsl.localhost\<distro>\…` (as
+   `wslpath -w` gives) and relative paths resolve.
+5. Conda/mamba env DLLs (cv2, numpy, matplotlib) load without activation in the tested env, so
+   `activate` is optional and off by default; keep it for envs that need it.
+6. Webcam demo: OpenCV (`CAP_DSHOW`) opens the camera in ~1 s, 640×480 at ~18 fps, and its window
+   shows on the Windows desktop (author confirmed). `taskkill /T /F` on the Windows PID stops a
+   running demo, closes the window and releases the camera, which reopens at once.
+   `taskkill` prints its messages in the OEM code page: use its exit code, never parse its text.

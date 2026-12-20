@@ -73,3 +73,22 @@ Entry format:
   seams S7–S9 planned), D-025 (craft-fonts only after Phases 1, 2, 4; Phase 4c). D-002/D-022 amended.
 - Why: author judges tag limits relevant for large content; fonts don't affect Edu functionality.
 - Next: P0.8 (unchanged).
+
+## 2026-12-20 — WSL interop verified (P0.8); user tools.toml
+- Done: tested from WSL the 6 Python envs of the author's legacy `getPythonPath()` (3 Windows,
+  3 WSL micromamba): all start. Streaming with `-u` works (CRLF lines); Windows stdout is cp1252
+  unless `PYTHONUTF8=1` is passed through `WSLENV`; killing the WSL side leaves Windows children
+  alive (cleaned up with `taskkill /T /F`); cwd on the Linux file system works as `\\wsl.localhost\…`;
+  env DLLs load without activation. Wrote the user's `~/.config/deckcraft-edu/tools.toml` (outside
+  the repo). D-026; ARCHITECTURE §4, FORMATS §3 and the tools template updated.
+- Why: runner design (P4.4) depends on these facts.
+- Open: Windows PID discovery for Stop (P4.4).
+- Note: the repo is reached through `/home/carlo/devel` → `/mnt/wsl/homes/carlo/devel` (symlink).
+- Next: close Phase 0 with `check.sh --full`, then P1.1.
+- Follow-up: webcam demo verified through Windows Python (window visible, author confirmed); Stop via
+  `taskkill /T /F` releases the camera, which reopens at once. D-026 point 6.
+
+## 2026-12-20 — Phase 0 closed; full gate
+- Done: `check.sh --full`: fmt, clippy, layers, assets, wasm ok; 2 `ui-egui` tests fail only
+  because `../craft-fonts` is absent (Hangul, U+2713). Recorded in STATUS as the known baseline.
+- Next: P1.1 `edu-core` crate (seam S6).

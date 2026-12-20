@@ -1,28 +1,29 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-19 (3rd session) · **Phase:** 0 — Setup · **Branch:** `edu/main`
+**Updated:** 2026-12-20 (3rd session) · **Phase:** 0 — Setup · **Branch:** `edu/main`
 
 ## State
-Phase 0: P0.1–P0.7 done (Windows build verified, D-023). Upstream synced (68caaba7, no new commits). O5 decided as **D-022**: an Edu
-element is a `Picture` with `EDU_KIND`/`EDU_VERSION`/`EDU_PAYLOAD` shape tags; D-024 adds
-`ShapeKind::Extension` later (Phase 4b) as a complementary carrier. Fonts deferred (D-025, Phase 4c).
-SEAMS.md S1–S6 rewritten with exact files/lines; Phase 1 tasks in ROADMAP.md adjusted.
+Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
+`ShapeKind::Extension` later as a complement (D-024, Phase 4b). Fonts deferred (D-025, Phase 4c).
+Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-026). The author's
+user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-_Nothing._
+_Nothing._ Phase 0 closed (2026-12-20).
+
+## Full gate result (2026-12-20, upstream 68caaba7 + kit, no Edu code)
+`cargo xtask ci`: fmt, pdf-deps, clippy ok; tests 2 failures, both in `deckcraft-ui-egui` and both
+from the missing `../craft-fonts` (system fonts only): `tests::interface_text_in_every_shipped_script_has_ink`
+("lacks Hangul at Body") and `ui_soak_tests::ui_soak_random_input_keeps_the_app_sound` (no glyph for
+U+2713). Run separately: layers, assets, wasm ok. Environmental, not an upstream bug: the full gate
+needs craft-fonts (see D-025 / Phase 4c). Until then, judge `--full` by "only these 2 tests fail".
 
 ## Next action
-P0.8: verify WSL interop for runners (F4b, D-013). Needs the author's Windows Python/conda install:
-ask for the path of `python.exe` (and the conda env name), and whether a webcam is attached.
-1. From WSL, start the Windows `python.exe -u` on a small script that prints a line per second:
-   check stdout streams line by line.
-2. Stop: kill the started process; check the Windows process tree is gone (`tasklist.exe`), else
-   `taskkill.exe /T /F /PID`.
-3. cwd on the Linux file system (`\\wsl.localhost\…` via `wslpath -w`): check relative paths work.
-4. conda env: check DLL loading (e.g. `import cv2, numpy`) when started directly vs through `conda run`.
-5. Webcam demo (OpenCV window) if available.
-Record results in DECISIONS (D-026) and ARCHITECTURE §4 "Cross-OS execution". Then `check.sh --full`,
-close Phase 0, start P1.1.
+Phase 1, P1.1 (seam S6, part): create `crates/edu-core` (package `edu-core`, crate header from the
+LIBRARIES.md template, `[lints] workspace = true`), add it to `[workspace.dependencies]` in
+`Cargo.toml` and a row in `xtask/src/layers.rs` TABLE (L2, depends on `model` only), both marked
+`EDU-SEAM(S6)`; register S6 as applied in SEAMS.md. Check: `cargo xtask layers`, `check.sh`,
+`cargo check -p edu-core --target wasm32-unknown-unknown`.
 
 ## Pending decisions / blockers
 - O1 product name (not blocking). O3 in Phase 3. O2, O5 closed by D-022; O4 by D-023.

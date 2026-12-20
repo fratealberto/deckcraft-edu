@@ -5,6 +5,7 @@
 # Placeholders: {file} {dir} {stem} {deck_dir} {module} {outdir} {python}   ·   "~" is expanded.
 # Path placeholders are translated automatically when a tool's platform differs from the host
 # (e.g. app in WSL → Windows python.exe gets C:\... or \\wsl.localhost\... paths).
+# Windows tools started from WSL get their env_vars through WSLENV (added by the runner).
 
 version = 1
 
@@ -13,7 +14,8 @@ version = 1
 label    = "devel (Windows, mamba)"
 platform = "windows"
 python   = "/mnt/c/Users/<you>/.local/share/mamba/envs/devel/python.exe"
-activate = "conda"                   # adds the env's Library/bin etc. to PATH (DLLs for cv2, TF…)
+env_vars = { PYTHONUTF8 = "1" }      # Windows Python writes cp1252 otherwise
+# activate = "conda"                 # only if DLLs (cv2, TF…) fail to load without it
 
 [envs.tf215]                         # Linux env inside WSL
 label    = "TensorFlow 2.15 (WSL, micromamba)"

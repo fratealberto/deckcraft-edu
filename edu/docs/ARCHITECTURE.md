@@ -118,7 +118,9 @@ expanded → stream output to `edu.console`. The deck stores tool names, never t
 **Cross-OS execution (F4b, decision D-013)**: what matters is *where the interpreter process runs*,
 not where the app runs. From WSL a runner with `platform = "windows"` starts the Windows executable
 directly through WSL interop: arguments that are paths are translated with `wslpath -w`, and Stop
-kills the Windows process tree (`taskkill.exe /T /F` if a plain kill is not enough). From Windows,
+kills the Windows process tree with `taskkill.exe /T /F /PID <windows pid>` before the WSL-side
+process: a plain kill leaves the children running (P0.8, D-026). Windows tools get their `env_vars`
+through `WSLENV`, Windows Python gets `PYTHONUTF8=1`, and CRLF line ends are stripped. From Windows,
 `platform = "linux"` goes through `wsl.exe -e`. No server is involved on the desktop.
 
 **Runner service (F5c, D-014)**: a browser can't spawn processes, so the web build and exported

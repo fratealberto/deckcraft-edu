@@ -11,7 +11,7 @@
 - [x] P0.5 Fill the *Upstream map* in `ARCHITECTURE.md` (ShapeKind, render pictures/SVG, format, pptx tags/svgBlip, command registry, panels, theme tokens, layers)
 - [x] P0.6 Refine seams S1–S6 in `SEAMS.md` with exact files; decide O2
 - [x] P0.7 Verify the Windows build from WSL (`edu/scripts/build-windows.sh`, gnu target; try `cargo xwin` if it fails); decide O4
-- [ ] P0.8 Verify WSL interop for runners: start Windows `python.exe` from WSL with a webcam demo, check stdout streaming (`-u`), Stop (process tree), cwd on the Linux file system, conda env DLL paths
+- [x] P0.8 Verify WSL interop for runners (D-026): start Windows `python.exe` from WSL with a webcam demo, check stdout streaming (`-u`), Stop (process tree), cwd on the Linux file system, conda env DLL paths
 
 ## Phase 1 — Proof of concept: tagged-picture element (C1, C3, F1, F9; D-022)
 - [ ] P1.1 Seam S6 (part): `edu-core` crate in workspace and layers (empty crate with docs header)
@@ -43,7 +43,7 @@
 - [ ] P4.1 `edu-tools`: `tools.toml` model with `toml_edit`, user config path, placeholders, environments
 - [ ] P4.2 In-app tools editor panel (add/edit/test runners and environments)
 - [ ] P4.3 Embedded copy in deck + trust/import dialog
-- [ ] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop)
+- [ ] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026)
 - [ ] P4.5 `edu.console` element + Run button on `edu.code`
 - [ ] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop)
 - [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build
