@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Run code** (`edu.run`, Edu tab ▸ Run Code, right-click ▸ Run Code): runs a code block with a
+  runner of your `tools.toml` and shows its output live in a console under it; input, Stop
+  (the whole process tree, Windows programs from WSL too), timeout; the console keeps the last
+  output with the exit code and the line of the error.
 - **Edu ribbon tab**: insert a code block, Markdown text or diagram on any slide, open the Edu
   panes, check, repair and redraw the deck's Edu elements.
 - **Reindent** button in the Code Block pane and `edu.reindentCode`: indentation by nesting for

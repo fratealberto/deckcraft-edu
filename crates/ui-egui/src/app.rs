@@ -259,6 +259,8 @@ impl SlideApp {
         if let Some(at_exit) = self.at_exit.take() {
             at_exit();
         }
+        // EDU-SEAM(S5): extensions end what they started (edu/docs/SEAMS.md).
+        crate::extensions::leave();
         self.sync_settings();
         if let Err(error) = self.store.flush() {
             log::error!("Could not save settings: {error}");

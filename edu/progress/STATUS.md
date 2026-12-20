@@ -41,9 +41,9 @@ confirm" and listed under **Deferred to the author** below.
 - [x] P4.4 runner (desktop): spawn with expanded args, env (WSLENV for Windows tools, PYTHONUTF8),
   stdout/stderr streamed by line (CRLF stripped), stdin, timeout, Stop (Windows: taskkill /T /F on
   the Windows PID found by a marker in the command line), registry of runs.
-- [ ] P4.5 `edu.console` element + `edu.run` (code block → runner by language/extension → console);
+- [x] P4.5 `edu.console` element + `edu.run` (code block → runner by language/extension → console);
   live output drawn by `edu-ui`, final output stored in the console element; Run in Edu tab/pane.
-- [ ] P4.5b diagnostics in the console (exit code/signal, stderr tail, traceback lines → block lines,
+- [x] P4.5b diagnostics in the console (first part, D-053) (exit code/signal, stderr tail, traceback lines → block lines,
   command used, Retry).
 - [ ] P4.6 `edu.launch` element (file, args, cwd, single instance, Stop).
 - [ ] P4.2 Tools pane (envs/runners list, edit fields, Test = run `--version`), writes via toml_edit.
@@ -53,6 +53,8 @@ confirm" and listed under **Deferred to the author** below.
 ## Deferred to the author
 - D-051: Windows PID by command-line marker (works, ~2 s Stop); confirm, or prefer the D-027 shim.
 - D-052: `activate = "conda"` refused; confirm a prefix is enough for your envs.
+- D-053: runs outside the document, output stored without an undo step, temp copy + deck folder
+  as cwd; confirm. Your `tools.toml` runners already work with it (python, python-win).
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

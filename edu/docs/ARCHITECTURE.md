@@ -429,6 +429,10 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.insertMarkdown` | `text`, `font?`, `size?`, `theme?`, `preset?`, `rect?` | `{id, formulas, warning?}`; default size: the text's width (≤ 80 % of the slide) and height (D-047) |
 | `edu.updateMarkdown` | `id`, same fields | `{id, formulas, warning?}`; the height follows the text when it did |
 | `edu.reindentCode` | `id`, `width?` (1–16, default 4) | `{id, syntax?, changed}`; one undo step (F1c, D-050) |
+| `edu.run` | `id` (code block or console), `runner?`, `env?`, `wait?` (s, ≤ 600) | `{console, run, runner, command, state?, status?, lines?}`; creates the console (one undo step) and starts the run (D-053) |
+| `edu.runOutput` | `id` (console), `store?` | `{run?, state, status, lines, dropped, stdin}`; `store` puts a finished run's output in the console (not an undo step) |
+| `edu.stopRun` / `edu.sendInput` | `id`, (`text`) | runtime only, no document change |
+| `edu.updateConsole` | `id`, `runner?`, `env?`, `size?`, `font?`, `rect?` | `{id}`; redraws the window at the shape's size |
 | `edu.renderers` | — | `{path, renderers: [{name, label, kind}]}` from the user's `tools.toml` (edu-diagram) |
 | `edu.insertDiagram` | `language`, `source`, `renderer?`, `rect?` | `{id, by}`; renders now (desktop); default: the diagram's aspect in 60 % of the slide (D-048) |
 | `edu.updateDiagram` | `id`, `source?`, `language?`, `renderer?`, `render?`, `rect?` | `{id, by?}`; renders again on change; keeps place and width, takes the new aspect |
@@ -455,7 +459,11 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
   Text…" in the context menu): Markdown source (coloured), style preset, font, size, code theme;
   **Apply** runs `edu.updateMarkdown`, or `edu.insertMarkdown` with nothing selected. The on-slide
   overlay and the resize redraw (`fit`) serve both element kinds (D-047).
-- **`tab`** — the **Edu** ribbon tab (seam S5 `ExtensionTab`, D-049): Insert (Code Block and
+- **`console`** — runs in the window (D-053): the live output of a running console painted over it
+  (egui text, the console's colours), an input field while the program reads stdin, storing the
+  output when the run ends (`frame`), Run/Stop for the selection (Edu tab, context menu), and
+  `leave` (seam S5 `Extension::leave`) stops every run when the app closes.
+- **`tab`** — the **Edu** ribbon tab (seam S5 `ExtensionTab`, D-049): Run (Run Code, Stop), Insert (Code Block and
   Markdown Text: an empty element in the middle of the slide, then the on-slide editor and the
   pane; Diagram: `edit.deselect` + the Diagram pane), Panes (`view.pane`), Elements (`edu.check`,
   `edu.refresh`, `edu.redraw`, results in the status line).
@@ -486,6 +494,7 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
 |-------|----------------|----------------|--------------------|
 | `edu-markdown` | L6 (kind + commands) | `edu.markdown`: pulldown-cmark → blocks → own column layout → SVG glyph outlines (D-047); fenced code via `edu-code`'s highlighter; math engine pending (D-046) | — |
 | `edu-docs` | L6 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
+| `edu-console` | L6 (kind + commands) | **exists** (P4.5): `edu.console` (last output as a terminal-like window), `edu.run`, `edu.runOutput`, `edu.stopRun`, `edu.sendInput`, `edu.updateConsole`; consoles map to runs in a process-wide table, outside the document (D-053) | runs through `edu-tools` |
 | `edu-diagram` | L6 (kind + commands) | **exists** (P3.5): `edu.diagram`, `edu.renderers`/`insertDiagram`/`updateDiagram`; `outline` turns SVG `<text>` into glyph paths (D-048) | rendering through `edu-tools` |
 | `edu-tools` | L4 (logic) | **exists** (P3.5, P4.1, P4.4): `config` (envs, runners, providers, renderers; `runner_for` by extension), `edit` (`toml_edit`: set/remove one entry keeping comments; atomic save), `platform` (host incl. WSL, path translation both ways), `plan` (placeholders, WSLENV, PYTHONUTF8, activation prefix, `wsl.exe -e`), `run` (start/stream/stdin/timeout/Stop of whole process trees, run registry; D-051), `render` (Kroki/CLI). Still planned: embedded copy, trust/import flow; the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |

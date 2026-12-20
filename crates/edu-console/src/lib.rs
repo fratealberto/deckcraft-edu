@@ -1,0 +1,32 @@
+//! # edu-console — run code on the slide (F5, F5e, D-053)
+//!
+//! ## What it does
+//! The `edu.console` element shows what a code block printed when it ran, and the commands that
+//! run it (`edu.run`), read and store its output, stop it and type into it. Programs come only
+//! from the user's `tools.toml` and start only on a command (C5). While a run lasts, the window
+//! (`edu-ui`) draws its output live; the deck keeps the last output, so it shows without running.
+//!
+//! ## Libraries used and why
+//! `edu-tools` (runners and runs), `edu-code` (the block), `edu-core` (envelope and pictures).
+//!
+//! ## Rust concepts used here
+//! See `kind` and `command`.
+//!
+//! ## Upstream touch points
+//! Commands registered through `deckcraft_engine::register_specs` (seam S4).
+
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+#![forbid(unsafe_code)]
+
+mod command;
+pub mod kind;
+
+pub use command::{finished, run_of};
+
+static CONSOLE: kind::ConsoleKind = kind::ConsoleKind;
+
+/// Make the `edu.console` kind and its commands known. Call it once, before the first command runs.
+pub fn register() -> Result<(), &'static str> {
+    edu_core::registry::register(&CONSOLE);
+    deckcraft_engine::register_specs(command::specs)
+}

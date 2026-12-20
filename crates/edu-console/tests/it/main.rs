@@ -1,0 +1,94 @@
+//! Integration tests of `edu-console`: runs driven through the engine, with `sh` as the runner
+//! (Unix only), as `deckcraft-cli run` and MCP `run_command` drive them.
+#![cfg(unix)]
+
+use std::sync::Once;
+
+use deckcraft_engine::{Session, sample};
+use edu_console::kind::{self, ConsoleData};
+use edu_core::element;
+use serde_json::{Value, json};
+
+fn session() -> Session {
+    static REGISTER: Once = Once::new();
+    REGISTER.call_once(|| {
+        edu_code::register().expect("code");
+        edu_console::register().expect("console");
+        let tools =
+            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\n")
+                .unwrap();
+        edu_tools::config::set_override(Some(tools));
+    });
+    let mut s = Session::new();
+    sample::open_sample(&mut s).expect("sample");
+    s
+}
+
+fn console(s: &Session, id: &Value) -> ConsoleData {
+    let id = id.as_u64().unwrap() as u32;
+    let shape = s.doc().unwrap().current_slide().unwrap().shapes.iter().find(|x| x.id.0 == id).cloned().expect("console on the slide");
+    let e = element::read(&shape).unwrap().expect("an Edu element");
+    assert_eq!(e.kind, kind::KIND);
+    serde_json::from_value(e.data).unwrap()
+}
+
+fn block(s: &mut Session, text: &str) -> Value {
+    s.execute("edu.insertCode", &json!({"text": text, "language": "sh", "rect": [40, 40, 400, 120]})).unwrap()["id"].clone()
+}
+
+#[test]
+fn a_waited_run_creates_the_console_with_the_output_in_one_undo_step() {
+    let mut s = session();
+    let id = block(&mut s, "echo hello\necho oops >&2\nexit 2\n");
+    let shapes = s.doc().unwrap().current_slide().unwrap().shapes.len();
+    let r = s.execute("edu.run", &json!({"id": id, "wait": 10})).unwrap();
+    assert_eq!(r["state"], "exited");
+    let data = console(&s, &r["console"]);
+    assert_eq!(data.source as u64, id.as_u64().unwrap());
+    assert!(data.output.iter().any(|l| l.stream == "out" && l.text == "hello"), "{:?}", data.output);
+    assert!(data.output.iter().any(|l| l.stream == "err" && l.text == "oops"));
+    assert!(data.status.contains("exit 2"), "{}", data.status);
+    // Below the block, on the slide.
+    let c = s.doc().unwrap().current_slide().unwrap().shapes.iter().find(|x| x.id.0 as u64 == r["console"].as_u64().unwrap()).unwrap().xfrm.unwrap();
+    assert!(c.y >= 160.0 && c.y + c.h <= s.doc().unwrap().doc.slide_size.height);
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.doc().unwrap().current_slide().unwrap().shapes.len(), shapes);
+}
+
+#[test]
+fn a_second_run_reuses_the_console_and_a_live_run_can_be_fed_and_stopped() {
+    let mut s = session();
+    let id = block(&mut s, "read name\necho hi $name\nsleep 30\n");
+    let first = s.execute("edu.run", &json!({"id": id})).unwrap();
+    let console_id = first["console"].clone();
+    assert!(s.execute("edu.run", &json!({"id": id})).is_err(), "already running");
+    s.execute("edu.sendInput", &json!({"id": console_id, "text": "Ada"})).unwrap();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let out = s.execute("edu.runOutput", &json!({"id": console_id})).unwrap();
+        if out["lines"].as_array().unwrap().iter().any(|l| l["t"] == "hi Ada") {
+            break;
+        }
+        assert!(std::time::Instant::now() < until, "{out}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(s.execute("edu.stopRun", &json!({"id": console_id})).unwrap()["stopped"], true);
+    let run = first["run"].as_u64().unwrap();
+    edu_tools::run::wait(run, std::time::Duration::from_secs(10));
+    let stored = s.execute("edu.runOutput", &json!({"id": console_id, "store": true})).unwrap();
+    assert_eq!(stored["state"], "stopped");
+    assert!(console(&s, &console_id).status.contains("stopped"));
+    // Running the console runs its block again, in the same console.
+    let again = s.execute("edu.run", &json!({"id": console_id, "wait": 0.01})).unwrap();
+    assert_eq!(again["console"], console_id);
+    s.execute("edu.stopRun", &json!({"id": console_id})).unwrap();
+}
+
+#[test]
+fn code_without_a_runner_is_refused_with_a_hint() {
+    let mut s = session();
+    let id = s.execute("edu.insertCode", &json!({"text": "print(1)", "language": "python"})).unwrap()["id"].clone();
+    let e = s.execute("edu.run", &json!({"id": id})).unwrap_err().to_string();
+    assert!(e.contains("no runner") && e.contains("py"), "{e}");
+    assert!(s.execute("edu.run", &json!({"id": 999_999})).is_err());
+}

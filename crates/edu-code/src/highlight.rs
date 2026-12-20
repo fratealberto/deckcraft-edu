@@ -165,6 +165,11 @@ pub fn language_name(language: &str) -> Option<&'static str> {
     lang::find(language).map(|l| l.name)
 }
 
+/// The names and file extensions `language` is known by (empty when it is unknown).
+pub fn aliases(language: &str) -> &'static [&'static str] {
+    lang::find(language).map_or(&[], |l| l.aliases)
+}
+
 /// Code split into coloured lines, with the palette's background and the language actually used.
 pub struct Highlighted {
     pub lines: Vec<Vec<Span>>,

@@ -473,3 +473,26 @@ env started from WSL means passing a translated `PATH` through `WSLENV`; D-026 f
 needed for the author's envs. `edu-tools` accepts a command prefix (`activate = ["mamba", "run",
 "-n", "x"]`) and refuses the name `"conda"` with a hint, instead of ignoring it (rule 15).
 
+## D-053 — Runs live outside the document; the console keeps the last output
+Date: 2026-12-20 · Refs: F5, F5e, P4.5 · **provisional, taken without the author (to confirm)**
+- A run is process state, not document state: `edu-console` maps (document, console) → run in a
+  process-wide table, so undo, save and reopen never see a running program. The window paints
+  the live output over the console; when the run ends the output is stored in the console with a
+  command that changes the deck **without** an undo step (`edu.runOutput {store}`), so Undo
+  after a run undoes the user's last edit, not the program's output.
+- `edu.run` creates the console (under the block, else beside it, else at the slide's bottom) in
+  an undoable step. Headless callers pass `wait` to get and store the output in the same call.
+- What runs: a block that shows a whole file unchanged runs that file in its folder (imports of
+  sibling modules work); anything else runs from a temporary copy named like the file (or
+  `snippet`), in a folder unique to the run (its name is the Windows marker, D-051), with the
+  deck's folder as working directory, so relative data paths of the lesson work.
+- The runner: the one given, else the console's, else the first whose `extensions` match the
+  block's file extension or language aliases; none is an error with a hint (rule 15).
+- Diagnostics (F5e, first part): the console's first line is the command used; the status line
+  gives the exit code or signal, stop or timeout, the time, and "error at line N of the code" from
+  the last Python-style (`File "…", line N`) or compiler-style (`file:N:`) message. Run Code again
+  is the Retry. Still missing: linking the line to the block (highlight) and the run's stderr
+  tail summary when the console is too small.
+- Prompts without a line break (`input("name? ")`) show at once: the reader keeps the text after
+  the last break as a partial line.
+

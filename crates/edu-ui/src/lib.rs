@@ -10,6 +10,7 @@
 //! - the **Markdown Text** and **Diagram** task panes (`md_pane`, `diag_pane`), alike, and the same
 //!   on-slide field for their text and source;
 //! - the **Edu** ribbon tab ([`tab`]): insert any Edu element, open the panes, check and repair;
+//! - running code ([`console`]): live output over the console, program input, Run and Stop;
 //! - in the slide show, the highlighted ranges of an `interactive` block one at a time ([`show`]);
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
@@ -33,6 +34,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+mod console;
 mod diag_pane;
 pub mod fit;
 mod md_pane;
@@ -51,10 +53,11 @@ static EXTENSION: Extension = Extension {
     ],
     ribbon_tab: Some(ExtensionTab { id: tab::ID, title: "Edu", body: tab::body }),
     shape_menu: Some(shape_menu),
-    canvas: Some(overlay::canvas),
+    canvas: Some(canvas),
     frame: Some(frame),
     show_step: Some(show::step),
     show_overlay: Some(show::overlay),
+    leave: Some(console::leave),
 };
 
 fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
@@ -62,10 +65,17 @@ fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     pane::menu(app, ui);
     md_pane::menu(app, ui);
     diag_pane::menu(app, ui);
+    console::menu(app, ui);
+}
+
+fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace) {
+    console::canvas(app, ui, space);
+    overlay::canvas(app, ui, space);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     overlay::frame(app);
+    console::frame(app);
     fit::frame(app);
 }
 

@@ -94,6 +94,8 @@ struct Record {
     started: Option<std::time::Instant>,
     ended: Option<Duration>,
     stop: bool,
+    /// Text after the last line break of stdout and stderr (a prompt waiting for input).
+    partial: [String; 2],
     #[cfg(not(target_arch = "wasm32"))]
     stdin: Option<std::process::ChildStdin>,
 }
@@ -138,15 +140,13 @@ pub fn snapshot(id: u64) -> Option<Snapshot> {
     let stdin = r.stdin.is_some();
     #[cfg(target_arch = "wasm32")]
     let stdin = false;
-    Some(Snapshot {
-        id,
-        command: r.command.clone(),
-        lines: r.lines.iter().cloned().collect(),
-        dropped: r.dropped,
-        state: r.state.clone().unwrap_or(State::Running),
-        elapsed,
-        stdin,
-    })
+    let mut lines: Vec<(Stream, String)> = r.lines.iter().cloned().collect();
+    for (stream, text) in [(Stream::Out, &r.partial[0]), (Stream::Err, &r.partial[1])] {
+        if !text.is_empty() {
+            lines.push((stream, text.clone()));
+        }
+    }
+    Some(Snapshot { id, command: r.command.clone(), lines, dropped: r.dropped, state: r.state.clone().unwrap_or(State::Running), elapsed, stdin })
 }
 
 /// Ask run `id` to end; `false` when there is no such run or it already ended.
@@ -210,11 +210,11 @@ pub use desktop::{send, start};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop {
-    use std::io::{BufRead as _, BufReader, Read, Write as _};
+    use std::io::{Read, Write as _};
     use std::process::{Child, Command, Stdio};
     use std::time::{Duration, Instant};
 
-    use super::{Error, Plan, Shared, State, Stream, get, lock, register};
+    use super::{Error, MAX_LINE, Plan, Shared, State, Stream, get, lock, register};
 
     /// How often the watcher looks at the child.
     const TICK: Duration = Duration::from_millis(25);
@@ -274,20 +274,35 @@ mod desktop {
         Ok(())
     }
 
-    fn read(pipe: Box<dyn Read + Send>, stream: Stream, run: &Shared) {
-        let mut reader = BufReader::new(pipe);
-        let mut buf = Vec::new();
+    /// Read `pipe` into the record: whole lines, and the text after the last break as `partial`
+    /// (so a prompt shows before its input is typed).
+    fn read(mut pipe: Box<dyn Read + Send>, stream: Stream, run: &Shared) {
+        let slot = usize::from(stream == Stream::Err);
+        let mut pending: Vec<u8> = Vec::new();
+        let mut chunk = [0u8; 8192];
         loop {
-            buf.clear();
-            match reader.read_until(b'\n', &mut buf) {
-                Ok(0) | Err(_) => return,
-                Ok(_) => {
-                    while buf.last().is_some_and(|b| *b == b'\n' || *b == b'\r') {
-                        buf.pop();
-                    }
-                    lock(run).push(stream, String::from_utf8_lossy(&buf).into_owned());
+            let n = pipe.read(&mut chunk).unwrap_or(0);
+            if n == 0 {
+                let mut r = lock(run);
+                if !pending.is_empty() {
+                    r.push(stream, String::from_utf8_lossy(&pending).trim_end_matches('\r').to_string());
                 }
+                r.partial[slot].clear();
+                return;
             }
+            pending.extend_from_slice(chunk.get(..n).unwrap_or_default());
+            let mut r = lock(run);
+            while let Some(at) = pending.iter().position(|b| *b == b'\n') {
+                let line: Vec<u8> = pending.drain(..=at).collect();
+                r.push(stream, String::from_utf8_lossy(&line).trim_end_matches(['\n', '\r']).to_string());
+            }
+            // A partial line too long to wait for becomes a line of its own.
+            if pending.len() > MAX_LINE {
+                let text = String::from_utf8_lossy(&pending).into_owned();
+                pending.clear();
+                r.push(stream, text);
+            }
+            r.partial[slot] = String::from_utf8_lossy(&pending).trim_end_matches('\r').to_string();
         }
     }
 
@@ -408,6 +423,17 @@ mod desktop {
             let s = wait(id, Duration::from_secs(5)).unwrap();
             assert!(s.lines.contains(&(Stream::Out, "got hello".into())), "{:?}", s.lines);
             assert!(s.lines.contains(&(Stream::In, "hello".into())));
+            // A prompt without a line break shows while the program waits.
+            let mut p = plan("sh", &["-c", "printf 'name? '; read a; echo ok"]);
+            p.stdin = true;
+            let id = start(&p, None).unwrap();
+            let until = std::time::Instant::now() + Duration::from_secs(5);
+            while !snapshot(id).unwrap().lines.contains(&(Stream::Out, "name? ".into())) {
+                assert!(std::time::Instant::now() < until, "{:?}", snapshot(id).unwrap().lines);
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            send(id, "x").unwrap();
+            assert!(wait(id, Duration::from_secs(5)).unwrap().state.ok());
             assert!(start(&plan("/no/such/program", &[]), None).is_err());
         }
     }

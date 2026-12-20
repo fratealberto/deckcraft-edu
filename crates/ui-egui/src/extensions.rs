@@ -6,7 +6,7 @@
 //! canvas context menu of a selection, a layer drawn over the slide (after the selection handles),
 //! a function called once per frame after the editor, and two slide-show hooks: one that may keep
 //! a forward or backward move on the current slide (to step through an element's own states), and
-//! a layer painted over the shown slide. Each
+//! a layer painted over the shown slide, and a function called when the app closes. Each
 //! changes the presentation only through commands (`SlideApp::run`), like the built-in panes.
 //! Registration happens at start-up, before the first frame.
 
@@ -57,6 +57,8 @@ pub struct Extension {
     pub show_step: Option<fn(&mut ShowStep<'_>)>,
     /// Paints over the slide in the show (`view` maps slide points to the screen).
     pub show_overlay: Option<fn(&mut Ui, &CanvasView, &ShowFrame<'_>)>,
+    /// Called once when the app closes, to end what the extension started (programs).
+    pub leave: Option<fn()>,
 }
 
 /// A slide-show frame's move, for [`Extension::show_step`].
@@ -121,6 +123,12 @@ pub(crate) fn show_step(step: &mut ShowStep<'_>) {
 pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, shown: &ShowFrame<'_>) {
     for f in all().into_iter().filter_map(|e| e.show_overlay) {
         f(ui, view, shown);
+    }
+}
+
+pub(crate) fn leave() {
+    for f in all().into_iter().filter_map(|e| e.leave) {
+        f();
     }
 }
 

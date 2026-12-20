@@ -88,7 +88,19 @@ chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
 ```
 
 ### `edu.console` v1
-`{ "source_element": "<shape id of an edu.code>", "runner": "python", "style": { … } }`
+```jsonc
+{ "source": 260,                 // shape id of the edu.code block it runs
+  "runner": "python",            // tools.toml runner (empty: chosen by the block's language)
+  "env": "wsl_med",              // optional tools.toml environment
+  "output": [ { "s": "info", "t": "$ python3 -u …/snippet.py" },
+              { "s": "out",  "t": "hello" },       // s: out | err | in (typed) | info
+              { "s": "err",  "t": "Traceback …" } ],
+  "status": "exit 1 · 0.4 s · error at line 6 of the code",
+  "size_pt": 12, "font": "Courier New",            // optional
+  "view": [520, 130] }                             // the window, in points
+```
+The last run's output (at most 300 lines, 64 KiB) is kept, so the slide shows it without running
+anything (C5). Opening a deck never runs a console.
 
 ### `edu.launch` v1
 ```jsonc

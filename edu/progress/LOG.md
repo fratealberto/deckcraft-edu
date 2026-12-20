@@ -429,3 +429,14 @@ Entry format:
 - Real check WSL → Windows Python 3.11 with a child process: Stop by marker + taskkill ends both
   (~2 s). The author's tools.toml still parses. 18 unit tests.
 
+## 2026-12-20 — P4.5 consoles and Run (D-053)
+- New crate `edu-console` (kind + `edu.run`/`runOutput`/`stopRun`/`sendInput`/`updateConsole`),
+  registered by edu-app; layers seam S6 lists it. `edu-ui/src/console.rs`: live painting, input
+  field, storing on end, Run/Stop in the Edu tab and context menu; S5 grows `Extension::leave`
+  (called by `SlideApp::leave`) to stop runs when the app closes.
+- `edu-tools::run`: partial lines (prompts) show before their line break.
+- GUI check with WSL python3 (test config in /tmp): prompt, typed input, live lines, traceback,
+  status "exit 1 · … · error at line 6 of the code" stored. Symbols dropped from the stored
+  status (Courier New has no ✔/✖).
+- Tests: edu-console 2 unit + 3 integration (`sh` runner), edu-tools prompt test.
+

@@ -6,6 +6,7 @@
 //! - **Insert**: Code Block and Markdown Text add an empty element in the middle of the slide and
 //!   open both the on-slide editor and the element's pane; Diagram clears the selection and opens
 //!   the Diagram pane, which inserts after a render (it needs a renderer, see `diag_pane`).
+//! - **Run**: run the selected code block (or console) with the user's tools, or stop it.
 //! - **Panes**: open the Code Block, Markdown Text and Diagram panes.
 //! - **Elements**: check the deck's Edu elements, repair the ones that need it, redraw them all.
 //!
@@ -46,6 +47,21 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             if Button::new(label).icon(icon.id()).arrangement(Arrangement::Stacked).enabled(has_slide).show(ui).clicked() {
                 insert(app, what);
             }
+        }
+    });
+    row.group(RibbonGroup::new("edu.run", "Run", Icon::Play.id().into()), |ui| {
+        if Button::new(tl!("Run Code"))
+            .icon(Icon::Play.id())
+            .arrangement(Arrangement::Stacked)
+            .enabled(crate::console::can_run(app))
+            .show(ui)
+            .clicked()
+        {
+            crate::console::run_selected(app);
+        }
+        if Button::new(tl!("Stop")).icon(Icon::Stop.id()).arrangement(Arrangement::Stacked).enabled(crate::console::can_stop(app)).show(ui).clicked()
+        {
+            crate::console::stop_selected(app);
         }
     });
     row.group(RibbonGroup::new("edu.panes", "Panes", Icon::SelectionPane.id().into()), |ui| {

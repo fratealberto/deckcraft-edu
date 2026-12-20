@@ -2960,6 +2960,7 @@ version = "0.20.0"
 dependencies = [
  "deckcraft-engine",
  "edu-code",
+ "edu-console",
  "edu-core",
  "edu-diagram",
  "edu-markdown",
@@ -2975,6 +2976,18 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "edu-console"
+version = "0.20.0"
+dependencies = [
+ "deckcraft-engine",
+ "edu-code",
+ "edu-core",
+ "edu-tools",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3041,9 +3054,11 @@ dependencies = [
  "deckcraft-ui-egui",
  "edu-app",
  "edu-code",
+ "edu-console",
  "edu-core",
  "edu-diagram",
  "edu-markdown",
+ "edu-tools",
  "egui",
  "serde_json",
 ]
