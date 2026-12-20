@@ -98,3 +98,11 @@ Entry format:
   tied to the slide) added to VISION, Phase 4d to ROADMAP, outline design D-027, flow in ARCHITECTURE.
 - Why: useful, not essential; scheduled after the first demonstrator is stable.
 - Next: P1.1.
+
+## 2026-12-20 — P1.1: edu-core crate
+- Done: `crates/edu-core` (documented, no dependencies), layer L2 row in `xtask/src/layers.rs`
+  (seam S6). `cargo xtask layers` ok (20 crates); `check.sh` ok (clippy, tests, wasm for edu-core).
+- Why: first Edu crate, needed by P1.5.
+- Note: the `[workspace.dependencies]` row was dropped: cargo warns about unused workspace
+  dependencies; it is added when a crate depends on `edu-core`.
+- Next: P1.2 seam S1 (`PictureFill.svg`).

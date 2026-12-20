@@ -14,7 +14,7 @@
 - [x] P0.8 Verify WSL interop for runners (D-026): start Windows `python.exe` from WSL with a webcam demo, check stdout streaming (`-u`), Stop (process tree), cwd on the Linux file system, conda env DLL paths
 
 ## Phase 1 — Proof of concept: tagged-picture element (C1, C3, F1, F9; D-022)
-- [ ] P1.1 Seam S6 (part): `edu-core` crate in workspace and layers (empty crate with docs header)
+- [x] P1.1 Seam S6 (part): `edu-core` crate in workspace and layers (empty crate with docs header)
 - [ ] P1.2 Seam S1: `PictureFill.svg` + media walker; model/format round-trip test (old files still load)
 - [ ] P1.3 Seam S2: draw SVG pictures through craft-svg; render test (SVG picture is drawn, not the missing box); check WASM
 - [ ] P1.4 Seam S3: PPTX round-trip of `svgBlip`; test

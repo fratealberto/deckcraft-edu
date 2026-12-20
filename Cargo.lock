@@ -2951,6 +2951,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "edu-core"
+version = "0.20.0"
+
+[[package]]
 name = "eframe"
 version = "0.37.0"
 source = "git+https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531f89717e461c0f387dd1f9649553f9321"
