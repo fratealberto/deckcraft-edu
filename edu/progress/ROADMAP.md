@@ -26,7 +26,7 @@
 - [ ] P1.8c Report upstream (with the author's OK): craft-drawingml `blip_fill` drops a picture whose `a:blip` has only an `asvg:svgBlip` (no raster `r:embed`), as PowerPoint saves it; fix belongs in storytold/craft-libs
 - [x] P1.8 Seam S5 (D-035): Code Block pane (code, language, theme, font, size, line numbers, highlighted lines, first line; Apply/Insert) in crate `edu-ui`; context-menu item; redraw after any resize in the same undo step; slide-show overlay hook located (`show/ui.rs:208-223`). Scrollable overlay deferred to the overlay hooks (F1b/O7, F12)
 - [ ] P1.8b Decide O7 and plan code walkthrough steps (F1b)
-- [ ] P1.9 Demo deck in `edu/examples/`; screenshots; draft upstream proposal for S1–S5 (DEVELOPER_GUIDE §E)
+- [x] P1.9 Demo deck in `edu/examples/` (`code-blocks.cmds`, `build-demo.sh` builds .deckcraft/.pptx/PNGs); draft upstream proposal for S1–S5 in `edu/docs/UPSTREAM_PROPOSAL.md` (not sent)
 
 ## Phase 2 — File-backed code and editing (F2, F3, F8)
 - [ ] P2.1 Region parser (VS Code / generic / Asciidoctor) + symbol extraction (Python) + tests

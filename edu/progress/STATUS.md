@@ -19,7 +19,7 @@ Nothing: P1.8 closed. The author asked to continue autonomously up to P2.6 (2026
 ## Next action
 1. P1.8b needs the author: decide O7 (walkthrough steps, options in VISION O7; recommendation (c)).
    Skipped while working autonomously; ask when the author is back.
-2. P1.9 demo deck (`edu/examples/`), then Phase 2: P2.1 region parser + Python symbols in
+2. Phase 2: P2.1 region parser + Python symbols in
    `edu-code/src/source.rs` (pure, WASM-safe; FORMATS §1 `source`, §2 markers).
 3. P1.8c: the craft-libs issue text is in `/tmp/educheck/craft-libs-issue.md`; `gh` is not
    installed, the author opens it or installs `gh`.

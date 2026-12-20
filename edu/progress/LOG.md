@@ -279,3 +279,11 @@ Entry format:
 - Author's question: blocks are pictures for now (no scroll/run/interaction in the slide): normal
   in Phase 1; scrolling via "first line shown", run in Phase 4, live overlays with F1b/F12.
 - Refs: F1, F8, D-033, D-035.
+
+## 2026-12-20 — P1.9 demo deck and upstream proposal draft (Phase 1 closed except P1.8b)
+- `edu/examples/code-blocks.cmds` (5 slides: line numbers, band, dark window from line 18, C/Rust/
+  Bash/YAML) and `build-demo.sh` (.deckcraft, .pptx, PNGs; generated, not committed). Rendered and
+  looked at: correct.
+- `edu/docs/UPSTREAM_PROPOSAL.md`: draft discussion text for S1–S5 (not sent; needs the author).
+- P1.8b (O7) waits for the author. Next: Phase 2, P2.1.
+- Refs: F1, F9.

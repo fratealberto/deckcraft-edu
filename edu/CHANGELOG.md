@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- Demo deck of code blocks: `edu/examples/build-demo.sh` builds it from `code-blocks.cmds`.
 - **Code Block pane** (right-click a code block ▸ Code Block…): edit the code, language, theme,
   font, size, line numbers, highlighted lines (`3, 5-7`) and first line shown, then Apply; with no
   block selected it inserts a new one. Resizing a code block (handles or Size and Position) redraws
