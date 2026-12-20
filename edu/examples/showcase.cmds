@@ -1,0 +1,19 @@
+# DeckCraft Edu showcase: one slide per feature, grown at each step of the roadmap so the author can
+# follow progress in the GUI. Build and open with: edu/examples/build-demo.sh --open
+# Paths are relative to the deck (the build copies src/ next to it).
+slide.new={"layout": "title", "title": "DeckCraft Edu — showcase", "body": "One slide per feature. Double-click a code block to edit it on the slide; right-click ▸ Code Block… for the pane."}
+slide.delete={"index": 0}
+slide.new={"layout": "titleOnly", "title": "Code: highlighted bands"}
+edu.insertCode={"text": "def mean(values):\n    \"\"\"Arithmetic mean of a non-empty list.\"\"\"\n    total = 0\n    for v in values:\n        total += v\n    return total / len(values)\n\nprint(mean([1, 2, 3]))\n", "language": "python", "highlight": [[3, 5]], "rect": [60, 150, 840, 300]}
+slide.new={"layout": "titleOnly", "title": "Interactive highlights (slide show)"}
+edu.insertCode={"text": "def mean(values):\n    \"\"\"Arithmetic mean of a non-empty list.\"\"\"\n    total = 0\n    for v in values:\n        total += v\n    return total / len(values)\n\nprint(mean([1, 2, 3]))\n", "language": "python", "highlight": [[3, 3], [4, 5], 6, 8], "interactive": true, "rect": [60, 150, 840, 300]}
+slide.new={"layout": "titleOnly", "title": "Code from src/lesson.py"}
+edu.insertCode={"path": "src/lesson.py", "select": {"region": "mean"}, "rect": [30, 150, 440, 200]}
+edu.insertCode={"path": "src/lesson.py", "select": {"symbol": "Stats.add"}, "theme": "dark", "rect": [490, 150, 440, 200]}
+slide.new={"layout": "titleOnly", "title": "Preset, deck colours, wrapping"}
+edu.setPreset={"name": "small", "style": {"size_pt": 12, "wrap": true}}
+edu.insertCode={"text": "result = compute_the_answer(first_argument_with_a_long_name, second_argument_with_a_long_name, flag=True)\nprint(result)\n", "language": "python", "preset": "small", "theme": "deck", "rect": [60, 150, 400, 200]}
+edu.insertCode={"text": "fn main() {\n    let v: Vec<u32> = (1..=5).collect();\n    println!(\"{:?}\", v);\n}\n", "language": "rust", "preset": "small", "rect": [500, 150, 400, 200]}
+# Phase 3 (in progress): the slides below are replaced by real elements as each step lands.
+slide.new={"layout": "titleOnly", "title": "Markdown and math (P3.2–P3.4)"}
+insert.textBox={"rect": [60, 150, 840, 300], "text": "Not implemented yet. This slide will show a Markdown element with headings, lists, a table, code and formulas in Typst notation ($ sum_(k=1)^n k $) and AsciiMath (asciimath:[sum_(k=1)^n k])."}

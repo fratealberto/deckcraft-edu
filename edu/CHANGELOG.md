@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Showcase deck**: `edu/examples/build-demo.sh --open` builds a deck with one slide per Edu
+  feature and opens it in the app.
 - **Deck theme for code**: theme `deck` colours a block with the presentation's theme colours, kept
   readable; `edu.redraw` redraws Edu elements after a theme change.
 - **Highlights step by step in the slide show**: tick "Step through highlights in the show" (or

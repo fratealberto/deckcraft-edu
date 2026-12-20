@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-20 (4th session) · **Phase:** 2 done — next Phase 3 (Markdown and math) · **Branch:** `edu/main`
+**Updated:** 2026-12-20 (4th session) · **Phase:** 3 (Markdown and math) in progress · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -9,42 +9,28 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-Phase 2 (autonomous run up to P2.6, done):
-- [x] P2.1 `edu-code/src/source.rs`: `Select` (whole | region | symbol | lines), region markers
-  (VS Code, generic, Asciidoctor; nested, repeated tags concatenated, marker lines hidden),
-  Python symbols (`def`/`class`/`async def`, dotted `Class.method`, decorators, docstrings,
-  triple-quoted strings), common indent removed; tests incl. hostile inputs.
-- [x] P2.2 File-backed blocks: `edu.insertCode {path, select}` / `edu.updateCode {path?, select?}`
-  read through `deckcraft_engine::io::read_file` (automation roots, WASM stub), path relative to
-  the deck; resolution file → relink (same name under the deck folder) → snapshot; status in the
-  pane (badge text) and `edu.sourceStatus`; Relink field in the pane.
-- [x] P2.3 `source.hash` (sha256 of the selected text, `sha2` already in the graph), drift in
-  `edu.sourceStatus`, `edu.refreshSource {ids?}` re-reads and redraws.
-- [x] P2.4 In-place editing: S5 `canvas` hook, coloured multi-line field over the block (double-click
-  or context menu), Esc / click elsewhere applies, Undo cancels (D-037). Ctrl+Enter dropped: it
-  also starts the show (craft-libs issue text in `/tmp/educheck/craft-libs-issue-2.md`).
-- [x] P2.5 Write-back: `edu.writeSource {id, confirm?}` → own line diff, refuses moved/changed/
-  read-only files and parts with markers inside; pane "Write to File…" shows the diff (D-038).
-- [x] P2.6 Style model (a–d done):
-  - [x] a. `style.wrap`: long lines wrap at the window's width (continuation rows unnumbered,
-    bands and `first_line` stay on logical lines); pane checkbox.
-  - [x] b. Deck presets: presentation tag `EDU_SETTINGS` (`{presets: {name: style}}`, round-trips
-    PPTX `p:custDataLst`); `edu_core::settings`, `ExtensionKind::fallback(envelope, &Context)`;
-    `style.preset` resolution element → preset → defaults; `edu.presets`, `edu.setPreset
-    {name, style|null}` (redraws users; deleting a used preset refused); pane preset picker.
-  - [x] d. Interactive highlights (author's request, D-040): `interactive` flag, S5 show hooks,
-    one range per advance in the show; pane checkbox. GUI-checked.
-  - [x] c. `theme: "deck"`: palette from the deck theme colours (lt1/dk1/accents), raised to 4.5:1.
-  - scroll_x/scroll_y: deferred to the slide-show overlay work (F1b/F12), noted in FORMATS.
+Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
+- [x] P3.0 Showcase deck `edu/examples/showcase.cmds` (+ `src/lesson.py`); `edu/examples/build-demo.sh --open`
+  builds `target/edu-demo/` and opens it. Grow it at every step (replace the placeholder slide).
+- [ ] P3.1 `crates/edu-typst`: Typst `World` (fonts: deck font db + first installed face with a MATH
+  table; no `typst-assets`, GUST licence), `compile(markup) -> Result<Svg, Vec<Diag>>`, page fill none,
+  WASM size measured (probe in `/tmp/educheck/typstprobe`; native compile of a formula ~3 ms).
+- [ ] P3.2 `crates/edu-markdown`: `edu.markdown` kind, pulldown-cmark → Typst markup (escape all text),
+  code fences coloured by `edu_code::highlight`, tables, lists, quotes; `edu.insertMarkdown` /
+  `edu.updateMarkdown`; fallback SVG from Typst, PNG via `edu_core::fallback::png`.
+- [ ] P3.3 Math in Typst notation: `$…$` inline, `$$…$$` / ```` ```typst ```` display; a formula that
+  fails is replaced by a marked error and reported (`errors` in the command result).
+- [ ] P3.3b AsciiMath translator (own, from the public grammar), `asciimath:[…]`, `typstmath:[…]`,
+  `stem:[…]`, `math` setting in element and presets.
+- [ ] P3.4 Editing: double-click overlay (reuse `edu-ui/overlay.rs`), Markdown pane (font, size, math), presets.
+- [ ] P3.5 `edu.diagram` with external renderers (tools.toml only, C5).
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. Phase 2 done (P2.1–P2.6). The autonomous run asked by the author ends here: wait for the
-   author before Phase 3. O3 decided: Typst; Typst and AsciiMath are complementary
-   notations (D-042, D-043); LaTeX deferred to the final to-do list (D-045).
+1. P3.1: create `crates/edu-typst` from the probe in `/tmp/educheck/typstprobe/src/lib.rs`.
 2. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`); presenter-window
    buttons and the first slide bypass interactive highlights (D-040).
 3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and

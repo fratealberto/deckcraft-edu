@@ -41,7 +41,7 @@
   - [x] P2.6d interactive highlights: one range per advance in the slide show (F1b, D-040)
 
 ## Phase 3 — Markdown and math (F7, F8)
-- [ ] P3.0 Showcase deck (`edu/examples/showcase.cmds`) + `build-demo.sh --open`, grown at each step so the author can follow progress in the GUI
+- [x] P3.0 Showcase deck (`edu/examples/showcase.cmds`) + `build-demo.sh --open`, grown at each step so the author can follow progress in the GUI
 - [ ] P3.1 `edu-typst`: Typst world (fonts from the deck's font database, a math font with an allowlisted licence), compile → SVG; licences checked; WASM size measured (cargo feature if needed)
 - [ ] P3.2 `edu-markdown`: pulldown-cmark → Typst markup → SVG (headings, lists, code with our highlighter, tables, quotes) (D-044)
 - [ ] P3.3 Inline and display math in Typst notation, per-formula errors

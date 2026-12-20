@@ -373,3 +373,7 @@ Entry format:
 - Probe in /tmp: typst 0.15.1 + typst-svg, 359 crates, all allowlisted; a formula compiles to SVG
   in ~7 ms. mitex probed then dropped on the author's request (its Typst package imports GPL
   `xarrow`); downloads deleted. New Computer Modern is GUST-licensed: no `typst-assets` fonts.
+
+## 2026-12-20 — P3.0 showcase deck
+- `edu/examples/showcase.cmds` + `src/lesson.py`; `build-demo.sh` builds both example decks with the
+  release CLI, renders PNGs and `--open` starts the app on the showcase. Phase 3 plan in STATUS.
