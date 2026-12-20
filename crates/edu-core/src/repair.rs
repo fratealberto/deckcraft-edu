@@ -109,11 +109,11 @@ pub fn repair(doc: &mut Presentation, findings: &[Finding], only: Option<&[Shape
 
 /// Redraw every element of `doc` whose envelope `wanted` accepts (inside groups too), for a
 /// change outside the elements themselves such as a deck preset. Returns their ids.
-pub fn redraw_where(doc: &mut Presentation, wanted: &dyn Fn(&Envelope) -> bool) -> Result<Vec<ShapeId>, Error> {
-    fn walk(doc: &mut Presentation, shapes: &mut [Shape], wanted: &dyn Fn(&Envelope) -> bool, done: &mut Vec<ShapeId>) -> Result<(), Error> {
+pub fn redraw_where(doc: &mut Presentation, wanted: &dyn Fn(ShapeId, &Envelope) -> bool) -> Result<Vec<ShapeId>, Error> {
+    fn walk(doc: &mut Presentation, shapes: &mut [Shape], wanted: &dyn Fn(ShapeId, &Envelope) -> bool, done: &mut Vec<ShapeId>) -> Result<(), Error> {
         for shape in shapes {
             if let Ok(Some(envelope)) = element::read(shape)
-                && wanted(&envelope)
+                && wanted(shape.id, &envelope)
             {
                 redraw(doc, shape)?;
                 done.push(shape.id);

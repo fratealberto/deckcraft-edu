@@ -183,7 +183,7 @@ pub fn fallback(data: &CodeData, cx: &Context) -> Result<(Fallback, String), Err
     let data = &CodeData { style, ..data.clone() };
     data.check()?;
     let theme = data.style.theme.as_deref().unwrap_or(highlight::DEFAULT_THEME);
-    let h = highlight::highlight(&data.text, &data.language, theme)?;
+    let h = highlight::highlight_in(&data.text, &data.language, theme, cx.colors.as_ref())?;
     let size_pt = data.style.size_pt.unwrap_or(DEFAULT_SIZE_PT);
     let style = TextStyle {
         family: data.style.font.clone().unwrap_or_else(|| DEFAULT_FONT.into()),

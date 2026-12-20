@@ -339,3 +339,15 @@ can't be stepped back; the presenter window's own buttons and timed auto-advance
 regions; an interactive block should not carry its own entrance animation.
 Instead of: one picture per step with click animations (portable, but clutters the slide and the
 editor shows only the last step), an engine change to `ShowState`.
+
+## D-041 — `theme: "deck"` derives a readable palette from the deck's theme colours
+Date: 2026-12-20 · Refs: F8, P2.6
+The `deck` palette takes the first master's theme: light 1 as background, dark 1 as text, accents
+1–6 for keyword, type, number, meta, function and string, the band a light mix of accent 3. Each
+colour is moved toward black (or white on a dark background) only as far as needed to read at
+4.5:1 on the background and on the band, so a deck's readable accents are used as they are.
+The existing default stays `light`, so no existing block changes look. A theme change doesn't
+redraw pictures by itself (the Design commands are upstream's): `edu.redraw {ids?}` (edu-app)
+redraws Edu elements with the current colours, in one undo step.
+Instead of: upstream UI theme tokens (they style the window, not the slide), a new default `deck`
+(would change existing decks).

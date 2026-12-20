@@ -35,6 +35,8 @@ use edu_core::fallback::{Rgb, Span};
 
 /// The palette used when the element names none.
 pub const DEFAULT_THEME: &str = "light";
+/// The palette made from the deck's theme colours ([`deck_palette`]).
+pub const DECK_THEME: &str = "deck";
 
 /// What a piece of code is, for colouring.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,9 +100,59 @@ impl Palette {
     }
 }
 
-/// The names of the built-in palettes.
+/// The names of the palettes: the built-in ones and [`DECK_THEME`].
 pub fn theme_names() -> Vec<&'static str> {
-    PALETTES.iter().map(|p| p.name).collect()
+    PALETTES.iter().map(|p| p.name).chain(std::iter::once(DECK_THEME)).collect()
+}
+
+/// WCAG contrast ratio of two sRGB colours (1 to 21).
+pub(crate) fn contrast(a: Rgb, b: Rgb) -> f64 {
+    let lum = |c: Rgb| {
+        let ch = |v: u8| {
+            let v = v as f64 / 255.0;
+            if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
+    };
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+/// `a` moved a share `t` (0–1) of the way to `b`.
+fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
+    std::array::from_fn(|i| (a[i] as f64 + (b[i] as f64 - a[i] as f64) * t).round() as u8)
+}
+
+/// `color` moved toward `ink` until it reads at 4.5:1 on every colour of `under`.
+fn readable(color: Rgb, ink: Rgb, under: &[Rgb]) -> Rgb {
+    (0..=10).map(|k| mix(color, ink, k as f64 / 10.0)).find(|c| under.iter().all(|u| contrast(*c, *u) >= 4.5)).unwrap_or(ink)
+}
+
+/// A palette from a deck's twelve theme colours (dark 1, light 1, dark 2, light 2, accents 1–6,
+/// links): the light 1 background, dark 1 text and accents for the token classes, each moved
+/// toward the text colour as far as needed to read at 4.5:1 on the background and on the band.
+fn deck_palette(c: &[Rgb; 12]) -> Palette {
+    let background = c[1];
+    // The text colour: dark 1, or black or white when dark 1 doesn't read on light 1.
+    let extreme = if contrast([0, 0, 0], background) >= contrast([255, 255, 255], background) { [0, 0, 0] } else { [255, 255, 255] };
+    let plain = readable(c[0], extreme, &[background]);
+    let band = mix(background, c[6], 0.22);
+    let ink = |rgb: Rgb| readable(rgb, extreme, &[background, band]);
+    Palette {
+        name: DECK_THEME,
+        background,
+        band,
+        colors: [
+            (Class::Plain, ink(plain)),
+            (Class::Keyword, ink(c[4])),
+            (Class::Type, ink(c[5])),
+            (Class::Function, ink(c[8])),
+            (Class::String, ink(c[9])),
+            (Class::Comment, ink(mix(plain, background, 0.45))),
+            (Class::Number, ink(c[6])),
+            (Class::Meta, ink(c[7])),
+        ],
+    }
 }
 
 /// The names of the languages with their own colouring, as shown to users.
@@ -122,10 +174,21 @@ pub struct Highlighted {
 
 /// Colour `text` as `language` (a name or a file extension, any case) with palette `theme`.
 pub fn highlight(text: &str, language: &str, theme: &str) -> Result<Highlighted, Error> {
-    let palette = PALETTES
-        .iter()
-        .find(|p| p.name == theme)
-        .ok_or_else(|| Error::Invalid(format!("unknown theme `{theme}`; known: {}", theme_names().join(", "))))?;
+    highlight_in(text, language, theme, None)
+}
+
+/// [`highlight`] in a deck whose theme colours are `deck`, for the [`DECK_THEME`] palette.
+pub fn highlight_in(text: &str, language: &str, theme: &str, deck: Option<&[Rgb; 12]>) -> Result<Highlighted, Error> {
+    let made;
+    let palette = if theme == DECK_THEME {
+        made = deck_palette(deck.ok_or_else(|| Error::Invalid("the deck has no theme colours for the `deck` theme".into()))?);
+        &made
+    } else {
+        PALETTES
+            .iter()
+            .find(|p| p.name == theme)
+            .ok_or_else(|| Error::Invalid(format!("unknown theme `{theme}`; known: {}", theme_names().join(", "))))?
+    };
     let lang = lang::find(language);
     let tokens = match lang {
         Some(lang) => lexer::lex(text, lang),

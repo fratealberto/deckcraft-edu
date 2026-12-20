@@ -354,3 +354,8 @@ Entry format:
 - `CodeData.interactive`, `interactive` param, pane checkbox.
 - GUI-checked: no band → range 1 → range 2 → next slide → back shows all → back shows range 1;
   editor keeps all bands. Limits recorded in D-040 (first slide back, presenter buttons, timings).
+
+## 2026-12-20 — P2.6c deck theme; Phase 2 closed
+- `highlight::highlight_in` + `deck_palette` (contrast-raised theme accents); `theme: "deck"` uses
+  `Context.colors`; `edu.redraw {ids?}` (edu-app) after theme changes; `redraw_where` takes the id.
+- Tests: deck palette contrast and kept accents; redraw picks up a changed theme background.

@@ -36,6 +36,7 @@ use serde_json::{Value, json};
 const CHECK: &str = "edu.check";
 const REFRESH: &str = "edu.refresh";
 const PRESETS: &str = "edu.presets";
+const REDRAW: &str = "edu.redraw";
 const SET_PRESET: &str = "edu.setPreset";
 
 /// Make every Edu kind and command known. Call it once, before the first command runs.
@@ -65,6 +66,17 @@ fn specs() -> Vec<CommandSpec> {
             params: "{ids?: [shape id] (default: every repairable element)} → {repaired: [id]}",
             enabled: has_doc,
             run: refresh,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
+            id: REDRAW,
+            label: "Redraw Edu Elements",
+            menu: &[],
+            shortcut: None,
+            params: "{ids?: [shape id] (default: every Edu element)} → {redrawn: [id]} (after a change of the deck theme, for elements drawn with its colours; one undo step)",
+            enabled: has_doc,
+            run: redraw,
             journal: true,
             undoable: true,
         },
@@ -117,6 +129,24 @@ fn users(doc: &Presentation) -> BTreeMap<String, Vec<u32>> {
     out
 }
 
+/// The optional `ids` parameter of `cmd`.
+fn ids(p: &Value, cmd: &str) -> deckcraft_engine::Result<Option<Vec<ShapeId>>> {
+    match p.get("ids").filter(|v| !v.is_null()) {
+        None => Ok(None),
+        Some(v) => {
+            let id = |v: &Value| v.as_u64().and_then(|n| u32::try_from(n).ok()).map(ShapeId);
+            let ids = v.as_array().and_then(|a| a.iter().map(id).collect::<Option<Vec<_>>>());
+            ids.map(Some).ok_or_else(|| bad(cmd, "`ids` must be a list of shape ids"))
+        }
+    }
+}
+
+fn redraw(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let only = ids(p, REDRAW)?;
+    let done = s.edit(|doc, _| repair::redraw_where(doc, &|id, _| only.as_ref().is_none_or(|ids| ids.contains(&id))).map_err(|e| bad(REDRAW, e)))?;
+    Ok(json!({"redrawn": done.iter().map(|id| id.0).collect::<Vec<_>>()}))
+}
+
 fn presets(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
     let doc = &s.doc()?.doc;
     let settings = Settings::read(doc).map_err(|e| bad(PRESETS, e))?;
@@ -152,7 +182,7 @@ fn set_preset(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let redrawn = s.edit(|doc, _| {
         settings.write(doc).map_err(|e| bad(SET_PRESET, e))?;
         // A style the elements can't use is refused here, before anything changes.
-        repair::redraw_where(doc, &|e| preset_of(e) == Some(name.as_str())).map_err(|e| bad(SET_PRESET, e))
+        repair::redraw_where(doc, &|_, e| preset_of(e) == Some(name.as_str())).map_err(|e| bad(SET_PRESET, e))
     })?;
     Ok(json!({"name": name, "redrawn": redrawn.iter().map(|id| id.0).collect::<Vec<_>>()}))
 }
@@ -175,14 +205,7 @@ fn count(shapes: &[deckcraft_engine::model::Shape]) -> usize {
 }
 
 fn refresh(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
-    let only = match p.get("ids").filter(|v| !v.is_null()) {
-        None => None,
-        Some(v) => {
-            let id = |v: &Value| v.as_u64().and_then(|n| u32::try_from(n).ok()).map(ShapeId);
-            let ids = v.as_array().and_then(|a| a.iter().map(id).collect::<Option<Vec<_>>>());
-            Some(ids.ok_or_else(|| bad(REFRESH, "`ids` must be a list of shape ids"))?)
-        }
-    };
+    let only = ids(p, REFRESH)?;
     let findings = repair::scan(&s.doc()?.doc);
     if !findings.iter().any(|f| f.repairable() && only.as_ref().is_none_or(|ids| ids.contains(&f.id))) {
         return Ok(json!({"repaired": []}));

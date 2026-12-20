@@ -34,10 +34,10 @@
 - [x] P2.3 Drift detection (sha256) + `edu.refreshSource {ids?, force?}`; slide edits protected
 - [x] P2.4 In-place editor overlay (craft `TextField` + own lexer colours; S5 `canvas` hook; D-037)
 - [x] P2.5 Write-back with diff preview (own line diff), permission and staleness checks (D-038)
-- [ ] P2.6 Full style model (wrap, scroll x/y, theme from deck tokens) + deck-level style presets
+- [x] P2.6 Full style model (wrap, theme from deck tokens) + deck-level style presets; scroll x/y moved to F1b/F12 overlays
   - [x] P2.6a `style.wrap`
   - [x] P2.6b deck style presets (`EDU_SETTINGS`, D-039)
-  - [ ] P2.6c `theme: "deck"` from the deck theme colours
+  - [x] P2.6c `theme: "deck"` from the deck theme colours + `edu.redraw` (D-041)
   - [x] P2.6d interactive highlights: one range per advance in the slide show (F1b, D-040)
 
 ## Phase 3 — Markdown and math (F7, F8)

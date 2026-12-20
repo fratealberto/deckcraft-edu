@@ -42,7 +42,8 @@ Resolution: the stored path, then a file with the same name under the deck's fol
 hidden and build folders skipped) that still has the selection (relink), else the snapshot.
 
 Implemented in v1 (P1.6, P1.6b): `language`, `text`, `style.font` (default Courier New),
-`style.size_pt` (default 14, 4–200), `style.theme` (`light` default, `dark`), `style.line_numbers`
+`style.size_pt` (default 14, 4–200), `style.theme` (`light` default, `dark`, `deck`: the deck theme's
+light 1 background, dark 1 text and accents, each raised to 4.5:1 contrast — P2.6c), `style.line_numbers`
 (default false), `view` and `highlight`; `style.wrap` (P2.6, default false: long lines are cut at
 the window's edge; true: they continue on the next rows, which have no number and share the line's
 band; `first_line` and `highlight` still count file lines). `scroll_x`/`scroll_y` are reserved for

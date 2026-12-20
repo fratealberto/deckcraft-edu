@@ -237,19 +237,6 @@ fn unknown_languages_are_plain_text_and_unknown_themes_are_errors() {
     assert!(e.contains(DEFAULT_THEME), "{e}");
 }
 
-/// WCAG relative luminance contrast of two sRGB colours.
-fn contrast(a: Rgb, b: Rgb) -> f64 {
-    let lum = |c: Rgb| {
-        let ch = |v: u8| {
-            let v = v as f64 / 255.0;
-            if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
-        };
-        0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
-    };
-    let (x, y) = (lum(a), lum(b));
-    (x.max(y) + 0.05) / (x.min(y) + 0.05)
-}
-
 #[test]
 fn every_palette_colour_is_readable_on_its_background_and_on_its_band() {
     for p in PALETTES {
@@ -272,4 +259,20 @@ fn class_ranges_point_at_their_tokens() {
     assert_eq!(at("'é'"), Some(Class::String));
     assert!(found.iter().all(|(c, _)| *c != Class::Plain));
     assert!(classes(text, "no-such-language").is_empty());
+}
+
+#[test]
+fn the_deck_palette_keeps_the_decks_colours_where_they_read_and_fixes_the_rest() {
+    // A light theme whose accents include a pale yellow that doesn't read on white.
+    let hex = |v: u32| [(v >> 16) as u8, (v >> 8) as u8, v as u8];
+    let deck = [0x1f2328, 0xffffff, 0x2b3a55, 0xeeeeee, 0x0b5cad, 0xffe066, 0x2e7d32, 0xc2185b, 0x6a1b9a, 0x00838f, 0x0b5cad, 0x6a1b9a].map(hex);
+    let p = deck_palette(&deck);
+    assert_eq!(p.background, deck[1]);
+    for (class, rgb) in p.colors {
+        assert!(contrast(rgb, p.background) >= 4.5 && contrast(rgb, p.band) >= 4.5, "{class:?}");
+    }
+    assert_eq!(p.color(Class::Keyword), deck[4], "a readable accent is used as it is");
+    assert_ne!(p.color(Class::Type), deck[5], "the pale accent is darkened");
+    assert!(highlight("x", "py", DECK_THEME).is_err(), "no deck colours, no deck theme");
+    assert_eq!(highlight_in("x", "py", DECK_THEME, Some(&deck)).unwrap().background, Some(deck[1]));
 }

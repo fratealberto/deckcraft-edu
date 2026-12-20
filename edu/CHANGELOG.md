@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Deck theme for code**: theme `deck` colours a block with the presentation's theme colours, kept
+  readable; `edu.redraw` redraws Edu elements after a theme change.
 - **Highlights step by step in the slide show**: tick "Step through highlights in the show" (or
   `interactive: true`) and each advance highlights the next range (`3-4, 6`) alone; the editor and
   exports keep showing them all.

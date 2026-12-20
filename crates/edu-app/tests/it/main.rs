@@ -136,3 +136,24 @@ fn a_deck_preset_styles_its_blocks_and_a_change_to_it_redraws_them_in_one_step()
     let e = s.execute("edu.insertCode", &json!({"text": "x\n", "preset": "nope"})).unwrap_err().to_string();
     assert!(e.contains("slide"), "an unknown preset names the deck's: {e}");
 }
+
+#[test]
+fn a_deck_themed_block_takes_the_new_theme_colours_when_redrawn() {
+    let mut s = session();
+    let id =
+        s.execute("edu.insertCode", &json!({"text": "x = 1\n", "language": "py", "theme": "deck", "rect": [40, 40, 200, 60]})).unwrap()["id"].clone();
+    let background = |s: &Session| {
+        let c = s.doc().unwrap().doc.masters[0].theme.colors.colors[1];
+        format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b)
+    };
+    assert!(svg(&s, &id).contains(&background(&s)), "drawn on the theme's light 1");
+    s.edit(|doc, _| {
+        let master = std::sync::Arc::make_mut(&mut doc.masters[0]);
+        master.theme.colors.colors[1] = deckcraft_engine::model::Rgba { r: 20, g: 24, b: 32, a: 255 };
+        Ok(())
+    })
+    .unwrap();
+    assert!(!svg(&s, &id).contains("#141820"), "a theme change alone doesn't touch the picture");
+    assert_eq!(s.execute("edu.redraw", &json!({"ids": [id]})).unwrap()["redrawn"], json!([id]));
+    assert!(svg(&s, &id).contains("#141820"), "redrawn on the new background");
+}
