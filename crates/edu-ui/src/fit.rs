@@ -1,10 +1,10 @@
-//! # fit — redraw a code block after a resize (D-033)
+//! # fit — redraw a code block or Markdown text after a resize (D-033, D-047)
 //!
 //! ## What it does
-//! A code block is a window on its code: after a resize its picture must be redrawn at the new
-//! size, or it would be stretched. After each **new** undo step (a fresh edit: no gesture running
+//! A code block is a window on its code, and Markdown text reflows at its width: after a resize
+//! the picture must be redrawn at the new size, or it would be stretched. After each **new** undo step (a fresh edit: no gesture running
 //! and nothing to redo, so not an Undo or Redo), [`after_edit`] finds the selected code blocks
-//! whose size no longer matches their payload (`edu_core::repair`), runs `edu.updateCode` on each
+//! whose size no longer matches their payload (`edu_core::repair`), runs their update command on each
 //! and folds that step into the edit's own, so one Undo puts back the old size and the old picture
 //! together. This covers handle drags, Size and Position and `shape.resize` alike.
 //! Undo and Redo never trigger it: every state they reach was already consistent, and a block left
@@ -45,7 +45,7 @@ fn newest(s: &Session) -> Seen {
     s.active().map(|d| (d.uid, d.history.undo.last().map(|e| Arc::as_ptr(&e.doc) as usize)))
 }
 
-/// When a new undo step appeared since `seen`, redraw the selected code blocks it resized, inside
+/// When a new undo step appeared since `seen`, redraw the selected code blocks and Markdown texts it resized, inside
 /// that step. Returns the redrawn shape ids.
 pub fn after_edit(s: &mut Session, seen: &mut Seen) -> Result<Vec<ShapeId>, String> {
     let now = newest(s);
@@ -55,14 +55,14 @@ pub fn after_edit(s: &mut Session, seen: &mut Seen) -> Result<Vec<ShapeId>, Stri
     if !fresh || d.interaction.is_some() || !d.history.redo.is_empty() {
         return Ok(Vec::new());
     }
-    let resized: Vec<ShapeId> = repair::scan(&d.doc)
+    let resized: Vec<(ShapeId, &'static str)> = repair::scan(&d.doc)
         .into_iter()
-        .filter(|f| f.kind == edu_code::kind::KIND && d.selection.shapes.contains(&f.id) && f.problems.contains(&Problem::Resized))
-        .map(|f| f.id)
+        .filter(|f| d.selection.shapes.contains(&f.id) && f.problems.contains(&Problem::Resized))
+        .filter_map(|f| update_command(&f.kind).map(|cmd| (f.id, cmd)))
         .collect();
-    for id in &resized {
+    for (id, cmd) in &resized {
         let steps = s.active().map_or(0, |d| d.history.undo.len());
-        s.execute("edu.updateCode", &json!({"id": id.0})).map_err(|e| e.to_string())?;
+        s.execute(cmd, &json!({"id": id.0})).map_err(|e| e.to_string())?;
         if let Some(d) = s.active_mut()
             && d.history.undo.len() == steps + 1
             && let Some(redraw) = d.history.undo.pop()
@@ -71,5 +71,14 @@ pub fn after_edit(s: &mut Session, seen: &mut Seen) -> Result<Vec<ShapeId>, Stri
         }
     }
     *seen = newest(s);
-    Ok(resized)
+    Ok(resized.into_iter().map(|(id, _)| id).collect())
+}
+
+/// The command that redraws an element of `kind` at its shape's size.
+fn update_command(kind: &str) -> Option<&'static str> {
+    match kind {
+        edu_code::kind::KIND => Some("edu.updateCode"),
+        edu_markdown::kind::KIND => Some("edu.updateMarkdown"),
+        _ => None,
+    }
 }

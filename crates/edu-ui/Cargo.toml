@@ -17,5 +17,6 @@ deckcraft-ui-egui = { workspace = true }
 edu-app = { path = "../edu-app" }
 edu-code = { path = "../edu-code" }
 edu-core = { path = "../edu-core" }
+edu-markdown = { path = "../edu-markdown" }
 egui = { workspace = true }
 serde_json = { workspace = true }

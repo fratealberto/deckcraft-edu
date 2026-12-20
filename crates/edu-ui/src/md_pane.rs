@@ -1,0 +1,192 @@
+//! # md_pane — the Markdown Text task pane
+//!
+//! ## What it does
+//! With one Markdown text selected, the pane shows its text and style in a draft; **Apply** sends
+//! the draft to `edu.updateMarkdown`. With none selected, the same form inserts a new one
+//! (`edu.insertMarkdown`). The canvas context menu of a Markdown text gets "Markdown Text…".
+//! Formulas are shown as source for now, and the status line says so (D-047).
+//!
+//! ## Libraries used and why
+//! `craft` widgets, as the Code Block pane (`crate::pane`), whose pickers it reuses.
+//!
+//! ## Rust concepts used here
+//! The draft lives in egui's memory between frames, as in `crate::pane`.
+//!
+//! ## Upstream touch points
+//! - `SlideApp::run` (commands), `SlideApp::session` (the selection), `view.pane`.
+
+use craft::i18n::Word;
+use craft::ui::buttons::Button;
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::display::{Shade, Text};
+use craft::ui::form::Field;
+use craft::ui::layout_components::Row;
+use craft::ui::menu::MenuItem;
+use craft::ui::runtime::commands::CommandRef;
+use craft::ui::text::TextField;
+use deckcraft_ui_egui::{SlideApp, tl};
+use edu_code::highlight;
+use edu_core::element;
+use edu_core::settings::Settings;
+use edu_markdown::kind::{self, MarkdownData, MarkdownStyle};
+use egui::Ui;
+use serde_json::{Value, json};
+
+/// The pane's `view.pane` id.
+pub(crate) const ID: &str = "edu.markdown";
+
+/// The style fields of the form.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Look {
+    font: String,
+    size: f64,
+    theme: String,
+}
+
+impl Look {
+    fn of(style: &MarkdownStyle) -> Self {
+        Look {
+            font: style.font.clone().unwrap_or_default(),
+            size: style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
+            theme: style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
+        }
+    }
+}
+
+/// The form's values, kept between frames.
+#[derive(Clone, Debug, Default)]
+struct Draft {
+    /// The element the draft was read from (`None`: a new one), and whether it was read at all.
+    loaded: Option<Option<u32>>,
+    text: String,
+    preset: String,
+    presets: Vec<String>,
+    look: Look,
+    /// The preset and style as read: only changed fields are sent (see `crate::pane`).
+    shown: (String, Look),
+    /// The element as read: a change made elsewhere reloads the draft.
+    seen: Option<MarkdownData>,
+}
+
+impl Draft {
+    fn from(id: Option<u32>, data: &MarkdownData, settings: &Settings) -> Self {
+        let look = Look::of(&data.style.resolve(settings).unwrap_or_else(|_| data.style.clone()));
+        let preset = data.style.preset.clone().unwrap_or_default();
+        Draft {
+            loaded: Some(id),
+            text: data.text.clone(),
+            presets: settings.presets.keys().cloned().collect(),
+            shown: (preset.clone(), look.clone()),
+            preset,
+            look,
+            seen: Some(data.clone()),
+        }
+    }
+
+    fn params(&self) -> Value {
+        let mut params = json!({"text": self.text});
+        let (preset, was) = (&self.shown.0, &self.shown.1);
+        let now = &self.look;
+        for (key, value, changed) in [
+            ("preset", json!(self.preset), self.preset != *preset),
+            ("font", json!(now.font), now.font != was.font),
+            ("size", json!(now.size), now.size != was.size),
+            ("theme", json!(now.theme), now.theme != was.theme),
+        ] {
+            if changed {
+                params[key] = value;
+            }
+        }
+        params
+    }
+}
+
+/// The selected Markdown text: its id and data, when exactly one is selected.
+pub(crate) fn selected(app: &SlideApp) -> Option<(u32, MarkdownData)> {
+    let d = app.session.active()?;
+    let [shape] = d.selected_shapes()[..] else { return None };
+    let envelope = element::read(shape).ok()??;
+    if envelope.kind != kind::KIND {
+        return None;
+    }
+    serde_json::from_value(envelope.data).ok().map(|data| (shape.id.0, data))
+}
+
+/// Tell the user when formulas are shown as their source (a command's `formulas` count).
+pub(crate) fn warn_formulas(app: &mut SlideApp, answer: &Value) {
+    if answer["formulas"].as_u64().is_some_and(|n| n > 0) {
+        app.set_status(tl!("Formulas are shown as their source: math is not supported yet."));
+    }
+}
+
+pub(crate) fn menu(app: &mut SlideApp, ui: &mut Ui) {
+    if selected(app).is_some() {
+        MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": ID}))).label(tl!("Markdown Text…")).show(ui);
+    }
+}
+
+pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
+    let current = selected(app);
+    let id = egui::Id::unique(ID);
+    let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(id).clone());
+    let target = current.as_ref().map(|(id, _)| *id);
+    if draft.loaded != Some(target) || current.as_ref().is_some_and(|(_, data)| draft.seen.as_ref() != Some(data)) {
+        let settings = app.session.active().and_then(|d| Settings::read(&d.doc).ok()).unwrap_or_default();
+        draft = match &current {
+            Some((id, data)) => Draft::from(Some(*id), data, &settings),
+            None => Draft::from(None, &MarkdownData::default(), &settings),
+        };
+    }
+    if target.is_none() {
+        Text::new(Word::plain(tl!("No Markdown text is selected: these settings insert a new one."))).shade(Shade::Muted).show(ui);
+    }
+    form(ui, &mut draft);
+    let label = if target.is_some() { tl!("Apply") } else { tl!("Insert Markdown Text") };
+    let mut submit = false;
+    Row::new().show(ui, |ui, _| {
+        submit = Button::new(label).show(ui).clicked();
+        if target.is_some() && Button::new(tl!("Revert")).show(ui).clicked() {
+            draft.loaded = None;
+        }
+    });
+    if submit {
+        let mut params = draft.params();
+        let command = match target {
+            Some(element) => {
+                params["id"] = json!(element);
+                "edu.updateMarkdown"
+            }
+            None => "edu.insertMarkdown",
+        };
+        match app.run(command, params) {
+            Ok(r) => {
+                warn_formulas(app, &r);
+                draft.loaded = None;
+            }
+            Err(e) => app.set_status(e),
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(id, draft));
+}
+
+fn form(ui: &mut Ui, draft: &mut Draft) {
+    Field::new(Word::plain(tl!("Markdown"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Markdown")), Bind::bound(&mut draft.text))
+            .mono()
+            .lines(14)
+            .tab_inserts(true)
+            .color_ranges(|text| crate::overlay::inks(text, "markdown"))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
+    crate::pane::preset_select(ui, &mut draft.preset, &draft.presets);
+    Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.look.font))
+            .placeholder(Word::plain(tl!("The theme's fonts")))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
+    crate::pane::number(ui, tl!("Size (pt)"), &mut draft.look.size);
+    let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
+    crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);
+}

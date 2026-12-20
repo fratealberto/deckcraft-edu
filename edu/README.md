@@ -12,7 +12,7 @@ elements that ordinary presentation software doesn't have:
 | **Live source link** | See when the source file changed or moved, refresh the slide; edit the code in the slide and save it back to the file (write-back: planned) | **partly usable** |
 | **Run button + console** | Run the code with your configured interpreter or compiler (Python, Node, gcc…) and see the output | planned |
 | **Tools settings** | Configure interpreters and commands inside the app; decks carry a copy you can import on another PC | planned |
-| **Markdown text** | Headings, emphasis, links, lists with task boxes, quotes, highlighted code fences and tables, laid out in the element's width (resize to reflow). Insert with the `edu.insertMarkdown` command for now; editing on the slide comes next. Formulas (`$…$`) are shown as their source until a math engine is chosen | **partly usable** |
+| **Markdown text** | Headings, emphasis, links, lists with task boxes, quotes, highlighted code fences and tables, laid out in the element's width (resize to reflow). Double-click it to edit the Markdown on the slide (Esc applies), or use the **Markdown Text** pane (right-click ▸ Markdown Text…; with nothing selected the pane inserts a new one) for font, size, code theme and preset. Formulas (`$…$`) are shown as their source until a math engine is chosen | **partly usable** |
 | **Library docs** | Import and browse API documentation (e.g. OpenCV, NumPy, PyTorch) right inside a lesson | planned |
 | **Lesson export** | Export slides and notes-based chapters to interactive HTML and to PDF | planned |
 | **Styling** | Fonts, colours, syntax themes, line numbers, scrolling, all from the editor | planned |

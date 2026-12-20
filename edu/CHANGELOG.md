@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Markdown on the slide**: double-click a Markdown text to edit its source (Esc applies); the
+  **Markdown Text** pane sets font, size, code theme and preset; resizing reflows the text.
 - **Markdown text** (`edu.insertMarkdown`, `edu.updateMarkdown`): headings, emphasis, links, lists
   with task boxes, quotes, highlighted code fences and tables, reflowing at the element's width.
   Formulas are shown as their source for now.

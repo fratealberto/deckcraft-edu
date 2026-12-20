@@ -3016,6 +3016,7 @@ dependencies = [
  "edu-app",
  "edu-code",
  "edu-core",
+ "edu-markdown",
  "egui",
  "serde_json",
 ]

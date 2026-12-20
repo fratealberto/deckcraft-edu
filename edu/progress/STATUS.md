@@ -19,7 +19,8 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
   fails is replaced by a marked error and reported (`errors` in the command result).
 - [ ] P3.3b (pending the math engine) AsciiMath translator (own, from the public grammar), `asciimath:[…]`, `typstmath:[…]`,
   `stem:[…]`, `math` setting in element and presets.
-- [ ] P3.4 Editing: double-click overlay (reuse `edu-ui/overlay.rs`), Markdown pane (font, size, math), presets.
+- [x] P3.4 Overlay generalised (code + Markdown, "Edit on Slide"), `edu-ui/src/md_pane.rs`, resize
+  redraw for both kinds (`fit.rs`). GUI-checked (overlay, Esc, warning, Undo, pane access tree).
 - [ ] P3.5 `edu.diagram` with external renderers (tools.toml only, C5).
 
 ## Full gate
@@ -27,7 +28,8 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. P3.4: Markdown editing on the slide (generalise `edu-ui/src/overlay.rs` to `edu.markdown`) and a Markdown pane (font, size, code theme, preset).
+1. P3.5: `edu.diagram` with external renderers (needs `tools.toml` providers, C5); then close Phase 3
+   (math P3.3/P3.3b waits for the engine decision, D-046).
 2. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`); presenter-window
    buttons and the first slide bypass interactive highlights (D-040).
 3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and

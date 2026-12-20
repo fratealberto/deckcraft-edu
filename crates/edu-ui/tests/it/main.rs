@@ -83,6 +83,21 @@ fn a_resize_by_command_is_redrawn_too_but_a_stretched_block_left_alone_is_not() 
 }
 
 #[test]
+fn a_resized_markdown_text_reflows_at_its_new_width() {
+    let mut s = session();
+    let text = "Words enough to wrap onto several lines when the column is narrow.";
+    let id = s.execute("edu.insertMarkdown", &json!({"text": text, "rect": [100, 100, 500, 200]})).unwrap()["id"].clone();
+    let mut seen = None;
+    edu_ui::fit::after_edit(&mut s, &mut seen).unwrap();
+    s.execute("shape.setBounds", &json!({"id": id, "x": 100, "y": 100, "w": 150, "h": 200})).unwrap();
+    assert_eq!(edu_ui::fit::after_edit(&mut s, &mut seen).unwrap().len(), 1);
+    let n = id.as_u64().unwrap() as u32;
+    let shape = s.doc().unwrap().current_slide().unwrap().shapes.iter().find(|x| x.id.0 == n).cloned().unwrap();
+    let data: edu_markdown::kind::MarkdownData = serde_json::from_value(element::read(&shape).unwrap().unwrap().data).unwrap();
+    assert_eq!(data.view.map(|v| v.width_pt), Some(150.0), "drawn for the new width, not stretched");
+}
+
+#[test]
 fn an_interactive_block_holds_the_show_on_its_slide_one_range_per_advance() {
     use deckcraft_anim::ShowState;
     use edu_ui::show::{At, decide};

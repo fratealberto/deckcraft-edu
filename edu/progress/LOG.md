@@ -388,3 +388,10 @@ Entry format:
   features) → blocks → own layout → SVG outlines; commands insert/update; registered in edu-app.
   `edu_core`: `Context.fonts` (theme major/minor), `fallback::glyphs` and `hex` made public.
 - Tests: 9 unit (parse, reflow, every construct, hostile inputs) + 4 integration. Showcase slide 6.
+
+## 2026-12-20 — P3.4 Markdown editing
+- `edu-ui`: overlay generalised to code and Markdown (field label, update command, Markdown
+  colouring); new `md_pane.rs` (text, preset, font, size, code theme); `fit.rs` redraws resized
+  Markdown too. Formula warning shown through the translated status line. Test: resize reflow.
+- GUI check on the showcase (release build, control channel): double-click → coloured source field,
+  typed text applied on Esc with the formula warning, Undo restores; pane roles/names in the tree.

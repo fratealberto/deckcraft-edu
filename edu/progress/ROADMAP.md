@@ -46,7 +46,7 @@
 - [x] P3.2 `edu-markdown`: pulldown-cmark → own column layout → SVG (headings, lists, task boxes, code with our highlighter, tables, quotes); `edu.insertMarkdown` / `edu.updateMarkdown` (D-047)
 - [ ] P3.3 Math engine (pending the author, D-046): inline and display math, per-formula errors
 - [ ] P3.3b AsciiMath (F7a, D-043): translator to Typst math; markers `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|typst ````, element/preset `math` setting
-- [ ] P3.4 Editing overlay (source/preview) + style
+- [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
 - [ ] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG, editing overlay
 
 ## Phase 4 — Tools and execution (F4, F5, C5)

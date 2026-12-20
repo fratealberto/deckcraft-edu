@@ -380,20 +380,7 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         .collect();
     select(ui, tl!("Language"), &mut draft.language, &languages);
     let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
-    if !draft.presets.is_empty() || !draft.preset.is_empty() {
-        let presets: Vec<Entry<String>> = std::iter::once(String::new())
-            .chain(draft.presets.iter().cloned())
-            .map(|name| {
-                let label = if name.is_empty() {
-                    craft::ui::runtime::env::Label::from(tl!("None").to_string())
-                } else {
-                    craft::ui::runtime::env::Label::from(name.clone())
-                };
-                Entry::new(name, label)
-            })
-            .collect();
-        select(ui, tl!("Style preset"), &mut draft.preset, &presets);
-    }
+    preset_select(ui, &mut draft.preset, &draft.presets);
     select(ui, tl!("Theme"), &mut draft.look.theme, &themes);
     Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.look.font)).sizing(Sizing::FillWidth).show(ui);
@@ -431,7 +418,26 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
     });
 }
 
-fn select(ui: &mut Ui, label: &'static str, value: &mut String, entries: &[Entry<String>]) {
+/// The deck preset picker ("None" first), shown when the deck has presets or one is set.
+pub(crate) fn preset_select(ui: &mut Ui, value: &mut String, presets: &[String]) {
+    if presets.is_empty() && value.is_empty() {
+        return;
+    }
+    let entries: Vec<Entry<String>> = std::iter::once(String::new())
+        .chain(presets.iter().cloned())
+        .map(|name| {
+            let label = if name.is_empty() {
+                craft::ui::runtime::env::Label::from(tl!("None").to_string())
+            } else {
+                craft::ui::runtime::env::Label::from(name.clone())
+            };
+            Entry::new(name, label)
+        })
+        .collect();
+    select(ui, tl!("Style preset"), value, &entries);
+}
+
+pub(crate) fn select(ui: &mut Ui, label: &'static str, value: &mut String, entries: &[Entry<String>]) {
     let current = entries.iter().find(|e| e.value() == Some(&*value)).or(entries.first()).and_then(|e| e.value().cloned()).unwrap_or_default();
     let mut field = Field::new(Word::plain(label))
         .show(ui, |ui, _| Select::new(Word::plain(label), Bind::given(current.clone()), entries).show(ui).events.committed().cloned());
@@ -440,7 +446,7 @@ fn select(ui: &mut Ui, label: &'static str, value: &mut String, entries: &[Entry
     }
 }
 
-fn number(ui: &mut Ui, label: &'static str, value: &mut f64) {
+pub(crate) fn number(ui: &mut Ui, label: &'static str, value: &mut f64) {
     let mut field = Field::new(Word::plain(label))
         .show(ui, |ui, _| NumberField::new(Word::plain(label), Bind::given(Some(*value))).show(ui).events.committed().copied().flatten());
     if let Some(v) = field.settle(|_, v| v.take()).flatten() {

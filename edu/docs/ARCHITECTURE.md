@@ -447,6 +447,10 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
 ### 5.4 `edu-ui` (L6): Edu in the window
 - **`register()`** — `edu_app::register()` plus the S5 extension; desktop and web call it (S6),
   the CLI calls `edu_app::register()`.
+- **`md_pane`** — the **Markdown Text** task pane (`view.pane {pane: "edu.markdown"}`, or "Markdown
+  Text…" in the context menu): Markdown source (coloured), style preset, font, size, code theme;
+  **Apply** runs `edu.updateMarkdown`, or `edu.insertMarkdown` with nothing selected. The on-slide
+  overlay and the resize redraw (`fit`) serve both element kinds (D-047).
 - **`pane`** — the **Code Block** task pane (`view.pane {pane: "edu.code"}`, or "Code Block…" in the
   canvas context menu of a block): code (monospace, Tab inserts), language, theme, font, size, line
   numbers, highlighted lines (`3, 5-7`), first line shown; **Apply** runs `edu.updateCode`,

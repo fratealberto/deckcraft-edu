@@ -31,6 +31,7 @@
 #![forbid(unsafe_code)]
 
 pub mod fit;
+mod md_pane;
 mod overlay;
 mod pane;
 pub mod show;
@@ -38,7 +39,10 @@ pub mod show;
 use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, register_extension};
 
 static EXTENSION: Extension = Extension {
-    panes: &[ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body }],
+    panes: &[
+        ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body },
+        ExtensionPane { id: md_pane::ID, title: "Markdown Text", body: md_pane::body },
+    ],
     shape_menu: Some(shape_menu),
     canvas: Some(overlay::canvas),
     frame: Some(frame),
@@ -49,6 +53,7 @@ static EXTENSION: Extension = Extension {
 fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     overlay::menu(app, ui);
     pane::menu(app, ui);
+    md_pane::menu(app, ui);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
