@@ -210,6 +210,9 @@ pub fn picture(ctx: &mut RenderContext, pres: &Presentation, pf: &PictureFill, b
     // of it, magnified (#762).
     let want = (dest.width().abs().max(dest.height().abs()) * px_scale).max(1.0);
     let frame = gif_time.and_then(|t| images::gif_pixmap(&item.data, &pf.adjust, t));
+    // EDU-SEAM(S2): the SVG version, unless an artistic effect is shown (edu/docs/SEAMS.md, D-028).
+    let vector = pf.svg.filter(|_| pf.artistic.is_none()).and_then(|id| pres.media(id));
+    let frame = frame.or_else(|| vector.and_then(|v| images::decode_for(&v.data, want, &pf.adjust)));
     let Some(pm) = frame.or_else(|| images::decode_for(&item.data, want, &pf.adjust)) else {
         missing(ctx, bounds);
         return;

@@ -16,7 +16,7 @@
 ## Phase 1 — Proof of concept: tagged-picture element (C1, C3, F1, F9; D-022)
 - [x] P1.1 Seam S6 (part): `edu-core` crate in workspace and layers (empty crate with docs header)
 - [x] P1.2 Seam S1: `PictureFill.svg` + media walker; model/format round-trip test (old files still load)
-- [ ] P1.3 Seam S2: draw SVG pictures through craft-svg; render test (SVG picture is drawn, not the missing box); check WASM
+- [x] P1.3 Seam S2: draw SVG pictures through craft-svg; render test (SVG picture is drawn, not the missing box); check WASM
 - [ ] P1.4 Seam S3: PPTX round-trip of `svgBlip`; test
 - [ ] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
 - [ ] P1.6 Seam S4: command registration hook; `edu-code`: inline code → syntect → SVG/PNG fallback; command `edu.insertCode` (passes engine hostile-params tests)

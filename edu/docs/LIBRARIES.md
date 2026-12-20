@@ -16,7 +16,8 @@
 | `comrak` | Markdown + GFM tables (F7) | CommonMark-compliant, has a math (`$`) extension, gives an AST | ✔ | proposed |
 | `typst` + `typst-svg` | Math (and later PDF chapters, F10) | Best pure-Rust typesetting. Heavy, so evaluate the WASM size (O3). | ✔ | evaluate |
 | `mitex` | LaTeX math → Typst math | Lets authors keep writing LaTeX | ✔ | evaluate |
-| `usvg` / `resvg` | Parse/convert SVG, text→paths, PNG fallback | Reference pure-Rust SVG stack. Check whether upstream already ships it. | ✔ | proposed |
+| `craft-svg` (craft-libs, feature `draw`) | Draw SVG pictures in `render` (seam S2) | The craft-libs bounded entry point to usvg/resvg 0.48.1, already in `Cargo.lock` through the UI; its manifest asks apps to use it instead of usvg directly. MIT OR Apache-2.0. | ✔ | adopted (P1.3) |
+| `usvg` / `resvg` | Parse/convert SVG, text→paths, PNG fallback | Only through the `craft-svg` re-exports (never a direct dependency). | ✔ | via craft-svg |
 | `toml_edit` | Edit `tools.toml` preserving comments (F4) | Format-preserving, unlike `toml` | ✔ | proposed |
 | `directories` | User config paths per OS | Small and standard | n/a | proposed (desktop) |
 | `sha2` | Snapshot/source hashes | Check whether upstream already has a hash crate and use that | ✔ | proposed |

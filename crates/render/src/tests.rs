@@ -2031,6 +2031,82 @@ fn broken_metafiles_draw_nothing_and_never_panic() {
     }
 }
 
+// EDU-SEAM(S2): SVG pictures (edu/docs/SEAMS.md). A 2:1 drawing whose left half is red.
+const HALF_RED_SVG: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100'><rect width='100' height='100' fill='#ff0000'/></svg>";
+
+fn picture_slide(fill: deckcraft_model::style::PictureFill, p: &mut Presentation) {
+    let sh = Shape { id: ShapeId(600), xfrm: Some(Xfrm::new(100.0, 100.0, 400.0, 200.0)), kind: ShapeKind::Picture { fill }, ..Default::default() };
+    std::sync::Arc::make_mut(&mut p.slides[0]).shapes = vec![sh];
+}
+
+// EDU-SEAM(S2): an SVG picture draws its vectors at every scale, not the missing-picture box.
+#[test]
+fn svg_pictures_draw_their_vectors() {
+    let mut p = Presentation::default();
+    let media = p.add_media("image1.svg", "image/svg+xml", HALF_RED_SVG.as_bytes().to_vec()).expect("media");
+    picture_slide(deckcraft_model::style::PictureFill { media, ..Default::default() }, &mut p);
+    for scale in [0.5, 1.0, 3.0] {
+        let img = render_slide(&p, 0, &RenderOpts { scale, ..Default::default() });
+        let at = |x: f64, y: f64| img.pixel((x * scale) as u32, (y * scale) as u32);
+        let left = at(200.0, 200.0);
+        assert!(left[0] > 200 && left[1] < 60 && left[2] < 60, "left half red at {scale}: {left:?}");
+        let right = at(400.0, 200.0);
+        assert!(right[0] > 200 && right[1] > 200 && right[2] > 200, "right half empty at {scale}: {right:?}");
+    }
+}
+
+// EDU-SEAM(S2): a picture with an SVG version draws it; an artistic effect shows the raster (D-028).
+#[test]
+fn a_picture_draws_its_svg_version_unless_an_artistic_effect_is_shown() {
+    let blue_png = {
+        let mut out = std::io::Cursor::new(vec![]);
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(4, 2, image::Rgb([20, 20, 200])))
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        out.into_inner()
+    };
+    for artistic in [false, true] {
+        let mut p = Presentation::default();
+        let media = p.add_media("image1.png", "image/png", blue_png.clone()).expect("png");
+        let svg = p.add_media("image2.svg", "image/svg+xml", HALF_RED_SVG.as_bytes().to_vec());
+        let artistic = artistic.then(|| deckcraft_model::style::Artistic { effect: "artisticBlur".into(), original: media });
+        picture_slide(deckcraft_model::style::PictureFill { media, svg, artistic: artistic.clone(), ..Default::default() }, &mut p);
+        let img = render_slide(&p, 0, &RenderOpts { scale: 1.0, ..Default::default() });
+        let px = img.pixel(200, 200);
+        let (red, blue) = (px[0] > 180 && px[2] < 60, px[2] > 180 && px[0] < 60);
+        assert_eq!((red, blue), (artistic.is_none(), artistic.is_some()), "artistic {}: {px:?}", artistic.is_some());
+    }
+}
+
+// EDU-SEAM(S2): broken, hostile or oversized SVGs draw nothing and never panic.
+#[test]
+fn broken_svgs_draw_nothing_and_never_panic() {
+    let svg = HALF_RED_SVG.as_bytes();
+    let mut cases: Vec<Vec<u8>> = (0..svg.len()).step_by(7).map(|n| svg[..n].to_vec()).collect();
+    cases.push(
+        format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>{}<rect width='5' height='5'/>{}</svg>",
+            "<g>".repeat(5000),
+            "</g>".repeat(5000)
+        )
+        .into_bytes(),
+    );
+    cases.push(b"<svg xmlns='http://www.w3.org/2000/svg' width='1e30' height='1e30'><rect width='1e30' height='1e30'/></svg>".to_vec());
+    cases.push(
+        b"<!DOCTYPE svg [<!ENTITY a 'aaaaaaaaaa'>]><svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><text>&a;&a;&a;</text></svg>"
+            .to_vec(),
+    );
+    cases.push(
+        b"<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><image href='file:///etc/passwd' width='10' height='10'/></svg>".to_vec(),
+    );
+    for bytes in cases {
+        let mut p = Presentation::default();
+        let media = p.add_media("image1.svg", "image/svg+xml", bytes).expect("media");
+        picture_slide(deckcraft_model::style::PictureFill { media, ..Default::default() }, &mut p);
+        let _ = render_slide(&p, 0, &RenderOpts { scale: 0.25, ..Default::default() });
+    }
+}
+
 #[test]
 fn an_object_deckcraft_doesnt_model_shows_its_preview_picture() {
     // An embedded OLE object (or an unknown graphic) draws its preview stretched over its frame,

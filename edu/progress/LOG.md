@@ -121,3 +121,12 @@ Entry format:
   Cloned `storytold/craft-fonts` beside the repo (D-025 amendment, DEVELOPER_GUIDE §A2).
   `check.sh --full`: all 8 steps pass.
 - Next: P1.3 seam S2 (draw SVG through craft-svg).
+
+## 2026-12-20 — P1.3: SVG pictures (seam S2)
+- Done: `crates/render/src/svg.rs` draws SVG pictures through craft-svg (bounded parse, resvg,
+  `catch_unwind`), hooked into `images::decode_at` like metafiles; `paint::picture` draws `fill.svg`
+  unless an artistic effect is shown (D-028). D-029 (limits, no text). LIBRARIES: craft-svg adopted.
+  Tests: vectors at 3 scales, SVG preferred / raster with artistic effect, hostile files never panic.
+  `check.sh --full`: all 8 steps pass, wasm included.
+- Side effect: SVG files inserted with Insert > Picture now draw too (upstream showed the missing box).
+- Next: P1.4 PPTX round trip of svgBlip.

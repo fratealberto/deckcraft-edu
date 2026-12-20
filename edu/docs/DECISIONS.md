@@ -158,3 +158,13 @@ touched only where the image really changes (two one-line seams).
 **D-025 amendment · 2026-12-20:** the author asked to clone `storytold/craft-fonts` beside the repo
 now (shallow clone, ~150 MB), so the full gate passes and builds embed the craft-fonts set.
 Phase 4c keeps the Edu-specific font work (monospace fonts for code, WASM size, licence review).
+
+**D-029 · 2026-12-20 · SVG pictures are drawn through craft-svg with icon-like limits, and without text.**
+`crates/render/src/svg.rs` parses with craft-svg's bounded `tree::parse` (16 MiB, 1,000,000 XML
+nodes, nesting 32 so it fits a 1 MB stack, no DTD, no `<image>`: a picture reads no other file) and
+draws with `draw::render` inside a 512 MiB budget, under `catch_unwind` as craft's UI shell does.
+`draw` has no fonts, so `<text>` is not drawn: Edu fallback SVGs must carry text as paths
+(edu-core fallback helpers, P1.5). The vector is rasterised at the size the slide needs and then
+cached like any picture; PDF export stays raster.
+Why: reuse the craft-libs SVG stack the UI already ships (no new crate in the lock), safe on hostile
+files, small seam. Text in third-party SVGs (`tree-text` + a font database) can come later if needed.

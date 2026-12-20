@@ -23,6 +23,7 @@ mod morph_path;
 mod morph_text;
 mod paint;
 mod pattern;
+mod svg; // EDU-SEAM(S2): SVG pictures (edu/docs/SEAMS.md)
 
 mod pathgrad;
 mod placed;
