@@ -29,6 +29,7 @@ pub mod element;
 pub mod fallback;
 pub mod registry;
 pub mod repair;
+pub mod settings;
 
 /// What can go wrong in Edu core logic.
 #[derive(Debug, thiserror::Error)]

@@ -49,9 +49,12 @@ the slide-show overlay (F1b/F12) and not read yet. The fallback pictures are alw
 which equals the shape's size, so they are never stretched; text outside the window is cut. Every other key is kept unchanged on
 rewrite (`#[serde(flatten)]`), so later fields never get lost by an older build.
 
-`style` fields are optional. Resolution order: element field → preset → deck theme. The same
-`style` shape is reused by every kind. Presets live in the deck-level Edu settings:
+`style` fields are optional. Resolution order: element field → preset → defaults (P2.6). The same
+`style` shape is reused by every kind. Presets live in the deck-level Edu settings, stored as JSON
+in the presentation tag `EDU_SETTINGS` (PowerPoint `p:custDataLst`, kept by DeckCraft and
+PowerPoint; checked through a PPTX round trip):
 `{ "presets": { "code-small": { "size_pt": 11, "line_numbers": false } }, "env": "devel" }`.
+Unknown keys are kept. An element naming a preset the deck doesn't have is refused when drawn.
 
 `symbol` selection (Python, v1): `def`/`class` with that name at any nesting level, including
 decorators and docstring, up to the next line with smaller or equal indentation. Blank and comment

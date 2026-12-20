@@ -28,7 +28,7 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
 - [ ] P2.6 Style model, in three commits:
   - [x] a. `style.wrap`: long lines wrap at the window's width (continuation rows unnumbered,
     bands and `first_line` stay on logical lines); pane checkbox.
-  - [ ] b. Deck presets: presentation tag `EDU_SETTINGS` (`{presets: {name: style}}`, round-trips
+  - [x] b. Deck presets: presentation tag `EDU_SETTINGS` (`{presets: {name: style}}`, round-trips
     PPTX `p:custDataLst`); `edu_core::settings`, `ExtensionKind::fallback(envelope, &Context)`;
     `style.preset` resolution element → preset → defaults; `edu.presets`, `edu.setPreset
     {name, style|null}` (redraws users; deleting a used preset refused); pane preset picker.

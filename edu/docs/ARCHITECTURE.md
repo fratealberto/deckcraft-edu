@@ -420,6 +420,8 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.updateCode` | `id` plus any of the above (`highlight: []` clears); without `rect`, redraws at the shape's current size | `{id, syntax}` |
 | `edu.sourceStatus` | — | `{blocks: [{slide, id, path, select, file: ok/changed/relinked/missing/broken, detail, edited}]}` |
 | `edu.refreshSource` | `ids?`, `force?` | `{refreshed, unchanged, skipped: [{id, reason}]}`, one undo step |
+| `edu.presets` | — | `{presets, used: {name: [id]}}` (edu-app) |
+| `edu.setPreset` | `name`, `style` (null deletes) | `{name, redrawn}`, one undo step (edu-app, D-039) |
 | `edu.writeSource` | `id`, `confirm?` | `{path, changed, diff, written}`; writes only with `confirm` (D-038) |
 
 File-backed code (P2.1–P2.3, D-036): `source` (pure text: regions, Python symbols, line ranges,

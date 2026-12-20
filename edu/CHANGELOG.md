@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Style presets** for the whole deck: `edu.setPreset {name, style}` defines one, a block uses it
+  with `preset` (Code Block pane: Style preset); changing a preset redraws its blocks in one undo step.
 - **Wrap long lines** (Code Block pane checkbox, `wrap: true`): long lines continue on the next rows
   instead of being cut at the block's edge.
 - **Write code back to its file**: after editing a file-backed block on the slide, **Write to File…**

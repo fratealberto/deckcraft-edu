@@ -20,6 +20,7 @@ use edu_core::Error;
 use edu_core::element::Envelope;
 use edu_core::fallback::{self, Fallback, TextBlock, TextStyle};
 use edu_core::registry::ExtensionKind;
+use edu_core::settings::{Context, Settings};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -68,9 +69,13 @@ pub struct CodeData {
     pub other: Map<String, Value>,
 }
 
-/// The `style` of an element; unset fields use the defaults above (presets come with F8).
+/// The `style` of an element. An unset field takes the value of the deck preset named by
+/// `preset`, then the defaults above (F8).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CodeStyle {
+    /// A deck-level style preset (`edu_core::settings`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -122,6 +127,22 @@ impl CodeStyle {
     fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+
+    /// This style with its unset fields taken from its preset in `settings`.
+    pub fn resolve(&self, settings: &Settings) -> Result<CodeStyle, Error> {
+        let Some(name) = &self.preset else { return Ok(self.clone()) };
+        let preset: CodeStyle = serde_json::from_value(Value::Object(settings.preset(name)?.clone()))
+            .map_err(|e| Error::Invalid(format!("style preset `{name}`: {e}")))?;
+        Ok(CodeStyle {
+            preset: self.preset.clone(),
+            font: self.font.clone().or(preset.font),
+            size_pt: self.size_pt.or(preset.size_pt),
+            theme: self.theme.clone().or(preset.theme),
+            line_numbers: self.line_numbers.or(preset.line_numbers),
+            wrap: self.wrap.or(preset.wrap),
+            other: self.other.clone(),
+        })
+    }
 }
 
 impl CodeData {
@@ -151,8 +172,11 @@ impl CodeData {
     }
 }
 
-/// The pictures of `data` and the name of the grammar used to colour it.
-pub fn fallback(data: &CodeData) -> Result<(Fallback, String), Error> {
+/// The pictures of `data`, drawn with the deck's presets (`cx`), and the name of the grammar used
+/// to colour it.
+pub fn fallback(data: &CodeData, cx: &Context) -> Result<(Fallback, String), Error> {
+    let style = data.style.resolve(&cx.settings)?;
+    let data = &CodeData { style, ..data.clone() };
     data.check()?;
     let theme = data.style.theme.as_deref().unwrap_or(highlight::DEFAULT_THEME);
     let h = highlight::highlight(&data.text, &data.language, theme)?;
@@ -200,9 +224,9 @@ impl ExtensionKind for Code {
         envelope.data = serde_json::to_value(&data)?;
         Ok(envelope)
     }
-    fn fallback(&self, envelope: &Envelope) -> Result<Fallback, Error> {
+    fn fallback(&self, envelope: &Envelope, cx: &Context) -> Result<Fallback, Error> {
         let data: CodeData = serde_json::from_value(envelope.data.clone())?;
-        Ok(fallback(&data)?.0)
+        Ok(fallback(&data, cx)?.0)
     }
 }
 
@@ -226,10 +250,10 @@ mod tests {
     #[test]
     fn a_bigger_font_gives_a_bigger_picture() {
         let mut data = CodeData { language: "rust".into(), text: "fn main() {}\n".into(), ..Default::default() };
-        let (small, syntax) = fallback(&data).unwrap();
+        let (small, syntax) = fallback(&data, &Context::default()).unwrap();
         assert_eq!(syntax, "Rust");
         data.style.size_pt = Some(28.0);
-        let (big, _) = fallback(&data).unwrap();
+        let (big, _) = fallback(&data, &Context::default()).unwrap();
         assert!(big.width_pt > small.width_pt && big.height_pt > small.height_pt);
     }
 
@@ -237,9 +261,9 @@ mod tests {
     fn a_window_keeps_the_type_size_whatever_its_size() {
         let text: String = (1..=30).map(|i| format!("value_{i} = {i}\n")).collect();
         let mut data = CodeData { language: "py".into(), text, ..Default::default() };
-        let (whole, _) = fallback(&data).unwrap();
+        let (whole, _) = fallback(&data, &Context::default()).unwrap();
         data.view = Some(View { width_pt: whole.width_pt / 2.0, height_pt: whole.height_pt / 3.0, first_line: 5 });
-        let (window, _) = fallback(&data).unwrap();
+        let (window, _) = fallback(&data, &Context::default()).unwrap();
         assert_eq!((window.width_pt, window.height_pt), (whole.width_pt / 2.0, whole.height_pt / 3.0));
         let path_len = |svg: &[u8]| String::from_utf8_lossy(svg).matches("<path").count();
         assert!(path_len(&window.svg) < path_len(&whole.svg) / 2, "fewer lines shown");
@@ -248,10 +272,10 @@ mod tests {
     #[test]
     fn oversized_text_and_absurd_sizes_are_refused() {
         let long = CodeData { text: "x".repeat(MAX_TEXT + 1), ..Default::default() };
-        assert!(matches!(fallback(&long), Err(Error::Invalid(_))));
+        assert!(matches!(fallback(&long, &Context::default()), Err(Error::Invalid(_))));
         for size in [0.0, -3.0, 1e9, f64::NAN] {
             let data = CodeData { text: "x".into(), style: CodeStyle { size_pt: Some(size), ..Default::default() }, ..Default::default() };
-            assert!(matches!(fallback(&data), Err(Error::Invalid(_))), "{size}");
+            assert!(matches!(fallback(&data, &Context::default()), Err(Error::Invalid(_))), "{size}");
         }
         let base = CodeData { text: "x".into(), ..Default::default() };
         for view in [
@@ -259,10 +283,10 @@ mod tests {
             View { width_pt: 10.0, height_pt: 1e9, first_line: 1 },
             View { width_pt: 10.0, height_pt: 10.0, first_line: 0 },
         ] {
-            assert!(matches!(fallback(&CodeData { view: Some(view), ..base.clone() }), Err(Error::Invalid(_))), "{view:?}");
+            assert!(matches!(fallback(&CodeData { view: Some(view), ..base.clone() }, &Context::default()), Err(Error::Invalid(_))), "{view:?}");
         }
         for highlight in [vec![[0, 1]], vec![[3, 2]], vec![[1, 1]; MAX_RANGES + 1]] {
-            assert!(matches!(fallback(&CodeData { highlight, ..base.clone() }), Err(Error::Invalid(_))));
+            assert!(matches!(fallback(&CodeData { highlight, ..base.clone() }, &Context::default()), Err(Error::Invalid(_))));
         }
     }
 }

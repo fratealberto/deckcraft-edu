@@ -32,9 +32,10 @@ use craft::ui::text::{NumberField, TextField};
 use deckcraft_engine::model::Shape;
 use deckcraft_ui_egui::{SlideApp, tl};
 use edu_code::highlight;
-use edu_code::kind::{self, CodeData};
+use edu_code::kind::{self, CodeData, CodeStyle};
 use edu_code::source::Select as Part;
 use edu_core::element;
+use edu_core::settings::Settings;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -48,11 +49,13 @@ struct Draft {
     loaded: Option<Option<u32>>,
     text: String,
     language: String,
-    font: String,
-    size: f64,
-    theme: String,
-    line_numbers: bool,
-    wrap: bool,
+    /// The deck preset (empty: none), the deck's presets, and the style as shown (element, then
+    /// preset, then defaults) now and when the draft was read: only changed fields are sent, so
+    /// a field the preset sets keeps following the preset.
+    preset: String,
+    presets: Vec<String>,
+    look: Look,
+    shown: (String, Look),
     highlight: String,
     first_line: f64,
     /// The source file (empty: code typed on the slide) and selection as typed in the form.
@@ -71,17 +74,40 @@ struct Draft {
     seen: Option<CodeData>,
 }
 
+/// The style fields of the form.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Look {
+    font: String,
+    size: f64,
+    theme: String,
+    line_numbers: bool,
+    wrap: bool,
+}
+
+impl Look {
+    fn of(style: &CodeStyle) -> Self {
+        Look {
+            font: style.font.clone().unwrap_or_else(|| kind::DEFAULT_FONT.into()),
+            size: style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
+            theme: style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
+            line_numbers: style.line_numbers.unwrap_or(false),
+            wrap: style.wrap.unwrap_or(false),
+        }
+    }
+}
+
 impl Draft {
-    fn from_block(id: Option<u32>, data: &CodeData) -> Self {
+    fn from_block(id: Option<u32>, data: &CodeData, settings: &Settings) -> Self {
+        let look = Look::of(&data.style.resolve(settings).unwrap_or_else(|_| data.style.clone()));
+        let preset = data.style.preset.clone().unwrap_or_default();
         Draft {
             loaded: Some(id),
             text: data.text.clone(),
             language: highlight_name(&data.language),
-            font: data.style.font.clone().unwrap_or_else(|| kind::DEFAULT_FONT.into()),
-            size: data.style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
-            theme: data.style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
-            line_numbers: data.style.line_numbers.unwrap_or(false),
-            wrap: data.style.wrap.unwrap_or(false),
+            presets: settings.presets.keys().cloned().collect(),
+            shown: (preset.clone(), look.clone()),
+            preset,
+            look,
             highlight: ranges_text(&data.highlight),
             first_line: data.view.map_or(1, |v| v.first_line) as f64,
             path: data.source.as_ref().map(|s| s.path.clone()).unwrap_or_default(),
@@ -103,14 +129,23 @@ impl Draft {
         let mut params = json!({
             "text": self.text,
             "language": self.language,
-            "font": self.font,
-            "size": self.size,
-            "theme": self.theme,
-            "line_numbers": self.line_numbers,
-            "wrap": self.wrap,
             "highlight": highlight,
             "first_line": self.first_line.max(1.0).round() as u64,
         });
+        let (preset, was) = (&self.shown.0, &self.shown.1);
+        let now = &self.look;
+        for (key, value, changed) in [
+            ("preset", json!(self.preset), self.preset != *preset),
+            ("font", json!(now.font), now.font != was.font),
+            ("size", json!(now.size), now.size != was.size),
+            ("theme", json!(now.theme), now.theme != was.theme),
+            ("line_numbers", json!(now.line_numbers), now.line_numbers != was.line_numbers),
+            ("wrap", json!(now.wrap), now.wrap != was.wrap),
+        ] {
+            if changed {
+                params[key] = value;
+            }
+        }
         if relink {
             // The file's code replaces the text.
             params["path"] = json!(path);
@@ -219,9 +254,10 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(id).clone());
     let target = current.as_ref().map(|(id, _)| *id);
     if draft.loaded != Some(target) || current.as_ref().is_some_and(|(_, data)| draft.seen.as_ref() != Some(data)) {
+        let settings = app.session.active().and_then(|d| Settings::read(&d.doc).ok()).unwrap_or_default();
         draft = match &current {
-            Some((id, data)) => Draft::from_block(Some(*id), data),
-            None => Draft::from_block(None, &CodeData::default()),
+            Some((id, data)) => Draft::from_block(Some(*id), data, &settings),
+            None => Draft::from_block(None, &CodeData::default(), &settings),
         };
         if let Some(block) = target.filter(|_| !draft.stored.0.is_empty()) {
             (draft.status, draft.edited) = source_status(app, block);
@@ -341,16 +377,30 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         .collect();
     select(ui, tl!("Language"), &mut draft.language, &languages);
     let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
-    select(ui, tl!("Theme"), &mut draft.theme, &themes);
-    Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.font)).sizing(Sizing::FillWidth).show(ui);
-    });
-    number(ui, tl!("Size (pt)"), &mut draft.size);
-    if let Some(on) = Checkbox::new(Bind::given(draft.line_numbers)).label(Word::plain(tl!("Line numbers"))).show(ui).events.committed() {
-        draft.line_numbers = *on;
+    if !draft.presets.is_empty() || !draft.preset.is_empty() {
+        let presets: Vec<Entry<String>> = std::iter::once(String::new())
+            .chain(draft.presets.iter().cloned())
+            .map(|name| {
+                let label = if name.is_empty() {
+                    craft::ui::runtime::env::Label::from(tl!("None").to_string())
+                } else {
+                    craft::ui::runtime::env::Label::from(name.clone())
+                };
+                Entry::new(name, label)
+            })
+            .collect();
+        select(ui, tl!("Style preset"), &mut draft.preset, &presets);
     }
-    if let Some(on) = Checkbox::new(Bind::given(draft.wrap)).label(Word::plain(tl!("Wrap long lines"))).show(ui).events.committed() {
-        draft.wrap = *on;
+    select(ui, tl!("Theme"), &mut draft.look.theme, &themes);
+    Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.look.font)).sizing(Sizing::FillWidth).show(ui);
+    });
+    number(ui, tl!("Size (pt)"), &mut draft.look.size);
+    if let Some(on) = Checkbox::new(Bind::given(draft.look.line_numbers)).label(Word::plain(tl!("Line numbers"))).show(ui).events.committed() {
+        draft.look.line_numbers = *on;
+    }
+    if let Some(on) = Checkbox::new(Bind::given(draft.look.wrap)).label(Word::plain(tl!("Wrap long lines"))).show(ui).events.committed() {
+        draft.look.wrap = *on;
     }
     Field::new(Word::plain(tl!("Highlighted lines"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Highlighted lines")), Bind::bound(&mut draft.highlight))

@@ -27,6 +27,7 @@ use deckcraft_engine::model::{Presentation, Shape, ShapeId, ShapeKind, Xfrm};
 use deckcraft_engine::{EngineError, Session};
 use edu_core::element::{self, Envelope};
 use edu_core::fallback::Fallback;
+use edu_core::settings::Context;
 use serde_json::{Value, json};
 
 use crate::file;
@@ -48,7 +49,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Code Block",
             menu: &[],
             shortcut: None,
-            params: "{text: string | path: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{} (default: whole file), language?: name or file extension (default: the file's), font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, wrap?: bool, highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
+            params: "{text: string | path: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{} (default: whole file), language?: name or file extension (default: the file's), font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
             enabled: has_slide,
             run: insert_code,
             journal: true,
@@ -59,7 +60,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Update Code Block",
             menu: &[],
             shortcut: None,
-            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, wrap?: bool, highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
+            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
             enabled: has_slide,
             run: update_code,
             journal: true,
@@ -178,6 +179,10 @@ impl Params<'_> {
         if let Some(theme) = self.string("theme")? {
             data.style.theme = Some(theme);
         }
+        if let Some(preset) = self.string("preset")? {
+            // An empty name clears it.
+            data.style.preset = Some(preset).filter(|p| !p.is_empty());
+        }
         if let Some(v) = self.get("wrap") {
             data.style.wrap = Some(v.as_bool().ok_or_else(|| bad(self.cmd, "`wrap` must be true or false"))?);
         }
@@ -222,10 +227,15 @@ fn load(s: &Session, cmd: &str, data: &mut CodeData) -> Result<(), EngineError> 
 }
 
 /// The pictures of `data` drawn in a `w`×`h` window (keeping its first line).
-fn draw_at(cmd: &str, data: &mut CodeData, w: f64, h: f64) -> Result<(Fallback, String), EngineError> {
+fn draw_at(cmd: &str, cx: &Context, data: &mut CodeData, w: f64, h: f64) -> Result<(Fallback, String), EngineError> {
     let first_line = data.view.map_or(1, |v| v.first_line);
     data.view = Some(View { width_pt: w, height_pt: h, first_line });
-    kind::fallback(data).map_err(|e| bad(cmd, e))
+    kind::fallback(data, cx).map_err(|e| bad(cmd, e))
+}
+
+/// The deck's presets and theme colours.
+fn context(s: &Session, cmd: &str) -> Result<Context, EngineError> {
+    Context::of(&s.doc()?.doc).map_err(|e| bad(cmd, e))
 }
 
 /// Store `pictures` as the picture of `shape` and `data` as its payload.
@@ -249,17 +259,18 @@ fn insert_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let rect = params.rect()?;
     let slide = s.doc()?.doc.slide_size;
+    let cx = context(s, INSERT)?;
     let (pictures, syntax, rect) = match rect {
         Some(rect) => {
-            let (pictures, syntax) = draw_at(INSERT, &mut data, rect.w, rect.h)?;
+            let (pictures, syntax) = draw_at(INSERT, &cx, &mut data, rect.w, rect.h)?;
             (pictures, syntax, rect)
         }
         None => {
             // The natural size, cut (never scaled) to fit the slide, centred.
-            let (whole, _) = kind::fallback(&CodeData { view: None, ..data.clone() }).map_err(|e| bad(INSERT, e))?;
+            let (whole, _) = kind::fallback(&CodeData { view: None, ..data.clone() }, &cx).map_err(|e| bad(INSERT, e))?;
             let w = whole.width_pt.min(slide.width * MAX_SHARE).max(1.0);
             let h = whole.height_pt.min(slide.height * MAX_SHARE).max(1.0);
-            let (pictures, syntax) = draw_at(INSERT, &mut data, w, h)?;
+            let (pictures, syntax) = draw_at(INSERT, &cx, &mut data, w, h)?;
             (pictures, syntax, Xfrm::new((slide.width - w) / 2.0, (slide.height - h) / 2.0, w, h))
         }
     };
@@ -295,7 +306,7 @@ fn update_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     if !kind::VIEW_RANGE.contains(&xfrm.w) || !kind::VIEW_RANGE.contains(&xfrm.h) {
         return Err(bad(UPDATE, "the shape's size is outside 1–10000 pt; give a `rect`"));
     }
-    let (pictures, syntax) = draw_at(UPDATE, &mut data, xfrm.w, xfrm.h)?;
+    let (pictures, syntax) = draw_at(UPDATE, &context(s, UPDATE)?, &mut data, xfrm.w, xfrm.h)?;
     s.edit(|doc, sel| {
         let list = deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(UPDATE, "no slide"))?;
         let mut target = list.iter().find(|x| x.id.0 == id).cloned().ok_or_else(not_code)?;

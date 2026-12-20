@@ -47,8 +47,9 @@ pub trait ExtensionKind: Send + Sync {
     fn fit(&self, envelope: Envelope, _w: f64, _h: f64) -> Result<Envelope, Error> {
         Ok(envelope)
     }
-    /// The static picture of `envelope` (current version), used wherever the element is not live.
-    fn fallback(&self, envelope: &Envelope) -> Result<Fallback, Error>;
+    /// The static picture of `envelope` (current version), used wherever the element is not live,
+    /// drawn with the deck's presets and theme colours (`cx`).
+    fn fallback(&self, envelope: &Envelope, cx: &crate::settings::Context) -> Result<Fallback, Error>;
 }
 
 static KINDS: RwLock<Vec<&'static dyn ExtensionKind>> = RwLock::new(Vec::new());
@@ -79,7 +80,7 @@ mod tests {
         fn version(&self) -> u32 {
             self.1
         }
-        fn fallback(&self, _: &Envelope) -> Result<Fallback, Error> {
+        fn fallback(&self, _: &Envelope, _: &crate::settings::Context) -> Result<Fallback, Error> {
             Err(Error::Fallback("probe".into()))
         }
     }

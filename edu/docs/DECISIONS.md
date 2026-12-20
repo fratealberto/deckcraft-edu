@@ -311,3 +311,15 @@ then shown as one replacement): `similar` was planned but its licence could not 
 against the Craft allowlist here (AGENTS.md rule 26).
 Instead of: writing without preview (unsafe), a `force` flag for drift (a teacher would lose the
 other edit; refresh or edit the file instead), the `similar` crate.
+
+## D-039 — Deck style presets live in a presentation tag and reach every redraw
+Date: 2026-12-20 · Refs: F8, P2.6
+The deck's Edu settings are one presentation-level tag, `EDU_SETTINGS` (JSON), like the element
+tags (D-022): PowerPoint and DeckCraft keep presentation `p:custDataLst` tags (round trip checked
+with the CLI). `ExtensionKind::fallback` takes an `edu_core::settings::Context` (settings + theme
+colours of the first master), so commands, repairs and resize redraws all apply presets the same
+way. `edu.setPreset` redraws every element using the preset inside its own undo step and is
+refused if one of them can't use the new style; deleting a preset in use is refused. The Code
+Block pane sends only the fields the user changed, so fields set by the preset keep following it.
+Instead of: a hidden slide or a custom XML part (not kept by every app), copying preset values into
+each element (a preset change would not propagate).

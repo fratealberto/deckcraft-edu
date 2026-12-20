@@ -338,3 +338,11 @@ Entry format:
   per-character advances cached); continuation rows unnumbered and banded with their line.
 - `style.wrap` in `CodeStyle`, `wrap` param on insert/update, pane checkbox "Wrap long lines".
 - Tests: edu-core rows/bands/numbers relation; edu-code wrapped block has more banded rows.
+
+## 2026-12-20 — P2.6b deck style presets (F8, D-039)
+- `edu_core::settings` (`EDU_SETTINGS` presentation tag, `Context`), `ExtensionKind::fallback(&, &Context)`,
+  `repair::redraw_where`; `CodeStyle.preset` + `resolve`; `edu.presets` / `edu.setPreset` in edu-app.
+- Pane: Style preset picker; only changed style fields are sent.
+- PPTX round trip of the tag checked with the CLI (`edu.presets` after save/load as .pptx).
+- New requirement from the author (mid-step): interactive highlights, one region at a time during
+  the show; planned as P2.6d (see STATUS).

@@ -25,11 +25,18 @@
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
 use deckcraft_engine::model::ShapeId;
 use deckcraft_engine::{EngineError, Session};
+use std::collections::BTreeMap;
+
+use deckcraft_engine::model::{Presentation, Shape};
+use edu_core::element::{self, Envelope};
 use edu_core::repair;
+use edu_core::settings::Settings;
 use serde_json::{Value, json};
 
 const CHECK: &str = "edu.check";
 const REFRESH: &str = "edu.refresh";
+const PRESETS: &str = "edu.presets";
+const SET_PRESET: &str = "edu.setPreset";
 
 /// Make every Edu kind and command known. Call it once, before the first command runs.
 pub fn register() -> Result<(), &'static str> {
@@ -61,7 +68,93 @@ fn specs() -> Vec<CommandSpec> {
             journal: true,
             undoable: true,
         },
+        CommandSpec {
+            id: PRESETS,
+            label: "Edu Style Presets",
+            menu: &[],
+            shortcut: None,
+            params: "{} → {presets: {name: style}, used: {name: [shape id]}}",
+            enabled: has_doc,
+            run: presets,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: SET_PRESET,
+            label: "Set Edu Style Preset",
+            menu: &[],
+            shortcut: None,
+            params: "{name: letters, digits, _ - ., style: {font?, size_pt?, theme?, line_numbers?, wrap?} | null (null deletes; refused while elements use it)} → {name, redrawn: [shape id]} (every element using it is redrawn, one undo step)",
+            enabled: has_doc,
+            run: set_preset,
+            journal: true,
+            undoable: true,
+        },
     ]
+}
+
+/// The preset an element's style names.
+fn preset_of(envelope: &Envelope) -> Option<&str> {
+    envelope.data.get("style")?.get("preset")?.as_str()
+}
+
+/// The elements of `doc` using each preset.
+fn users(doc: &Presentation) -> BTreeMap<String, Vec<u32>> {
+    fn walk(shapes: &[Shape], out: &mut BTreeMap<String, Vec<u32>>) {
+        for shape in shapes {
+            if let Ok(Some(envelope)) = element::read(shape)
+                && let Some(name) = preset_of(&envelope)
+            {
+                out.entry(name.to_string()).or_default().push(shape.id.0);
+            }
+            walk(shape.children(), out);
+        }
+    }
+    let mut out = BTreeMap::new();
+    for slide in &doc.slides {
+        walk(&slide.shapes, &mut out);
+    }
+    out
+}
+
+fn presets(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    let doc = &s.doc()?.doc;
+    let settings = Settings::read(doc).map_err(|e| bad(PRESETS, e))?;
+    Ok(json!({"presets": settings.presets, "used": users(doc)}))
+}
+
+fn set_preset(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let name = p.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
+    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.')) {
+        return Err(bad(SET_PRESET, "`name` must be one word of letters, digits, `_`, `-` or `.`"));
+    }
+    let style = match p.get("style") {
+        None | Some(Value::Null) => None,
+        Some(Value::Object(style)) => Some(style.clone()),
+        Some(_) => return Err(bad(SET_PRESET, "`style` must be an object, or null to delete the preset")),
+    };
+    let doc = &s.doc()?.doc;
+    let mut settings = Settings::read(doc).map_err(|e| bad(SET_PRESET, e))?;
+    match style {
+        Some(mut style) => {
+            style.remove("preset");
+            settings.presets.insert(name.clone(), style);
+        }
+        None => {
+            if let Some(ids) = users(doc).get(&name) {
+                return Err(bad(SET_PRESET, format!("preset `{name}` is used by shapes {ids:?}; give them another style first")));
+            }
+            if settings.presets.remove(&name).is_none() {
+                return Err(bad(SET_PRESET, format!("no style preset `{name}`")));
+            }
+        }
+    }
+    let redrawn = s.edit(|doc, _| {
+        settings.write(doc).map_err(|e| bad(SET_PRESET, e))?;
+        // A style the elements can't use is refused here, before anything changes.
+        repair::redraw_where(doc, &|e| preset_of(e) == Some(name.as_str())).map_err(|e| bad(SET_PRESET, e))
+    })?;
+    Ok(json!({"name": name, "redrawn": redrawn.iter().map(|id| id.0).collect::<Vec<_>>()}))
 }
 
 fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {

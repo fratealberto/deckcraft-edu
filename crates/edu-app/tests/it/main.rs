@@ -99,3 +99,40 @@ fn a_clean_deck_is_not_touched_by_a_refresh() {
     assert_eq!(s.execute("edu.refresh", &json!({})).unwrap()["repaired"], json!([]));
     assert_eq!(s.doc().unwrap().doc, before);
 }
+
+/// The picture's SVG of shape `id`.
+fn svg(s: &Session, id: &Value) -> String {
+    let ShapeKind::Picture { fill } = shape(s, id).kind else { panic!("not a picture") };
+    let media = fill.svg.unwrap();
+    let doc = &s.doc().unwrap().doc;
+    String::from_utf8(doc.media.iter().find(|m| m.id == media).unwrap().data.to_vec()).unwrap()
+}
+
+#[test]
+fn a_deck_preset_styles_its_blocks_and_a_change_to_it_redraws_them_in_one_step() {
+    let mut s = session();
+    s.execute("edu.setPreset", &json!({"name": "slide", "style": {"line_numbers": true}})).unwrap();
+    let plain = insert(&mut s, "x = 1\n");
+    let styled = s.execute("edu.insertCode", &json!({"text": "x = 1\n", "preset": "slide", "rect": [40, 140, 200, 60]})).unwrap()["id"].clone();
+    let own = s.execute("edu.insertCode", &json!({"text": "x = 1\n", "preset": "slide", "line_numbers": false, "rect": [40, 240, 200, 60]})).unwrap()
+        ["id"]
+        .clone();
+    let numbered = |s: &Session, id: &Value| svg(s, id).contains("width=\"0.6\"");
+    assert!(!numbered(&s, &plain) && numbered(&s, &styled), "the preset gives line numbers");
+    assert!(!numbered(&s, &own), "the element's own value wins over the preset");
+    assert_eq!(s.execute("edu.presets", &json!({})).unwrap()["used"]["slide"], json!([styled, own]));
+
+    let r = s.execute("edu.setPreset", &json!({"name": "slide", "style": {"line_numbers": false}})).unwrap();
+    assert_eq!(r["redrawn"], json!([styled, own]));
+    assert!(!numbered(&s, &styled), "a preset change redraws its blocks");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert!(numbered(&s, &styled), "one undo restores preset and pictures");
+
+    let e = s.execute("edu.setPreset", &json!({"name": "slide", "style": null})).unwrap_err().to_string();
+    assert!(e.contains("used"), "{e}");
+    let e = s.execute("edu.setPreset", &json!({"name": "slide", "style": {"size_pt": 1000}})).unwrap_err().to_string();
+    assert!(e.contains("size"), "a style its blocks can't use is refused: {e}");
+    assert!(numbered(&s, &styled), "and nothing changed");
+    let e = s.execute("edu.insertCode", &json!({"text": "x\n", "preset": "nope"})).unwrap_err().to_string();
+    assert!(e.contains("slide"), "an unknown preset names the deck's: {e}");
+}

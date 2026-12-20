@@ -173,7 +173,7 @@ fn the_registered_kind_rebuilds_the_same_picture_from_the_payload() {
     let r = s.execute("edu.insertCode", &json!({"text": "let x = 1;", "language": "rs", "theme": "dark"})).unwrap();
     let x = shape(&s, &r["id"]);
     let envelope = element::read(&x).unwrap().unwrap();
-    let rebuilt = edu_core::registry::get(kind::KIND).unwrap().fallback(&envelope).unwrap();
+    let rebuilt = edu_core::registry::get(kind::KIND).unwrap().fallback(&envelope, &edu_core::settings::Context::default()).unwrap();
     let ShapeKind::Picture { fill } = &x.kind else { panic!("a picture") };
     let stored = s.doc().unwrap().doc.media(fill.svg.unwrap()).unwrap().data.clone();
     assert_eq!(stored.as_slice(), rebuilt.svg.as_slice());

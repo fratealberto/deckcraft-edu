@@ -107,6 +107,36 @@ pub fn repair(doc: &mut Presentation, findings: &[Finding], only: Option<&[Shape
     Ok(done)
 }
 
+/// Redraw every element of `doc` whose envelope `wanted` accepts (inside groups too), for a
+/// change outside the elements themselves such as a deck preset. Returns their ids.
+pub fn redraw_where(doc: &mut Presentation, wanted: &dyn Fn(&Envelope) -> bool) -> Result<Vec<ShapeId>, Error> {
+    fn walk(doc: &mut Presentation, shapes: &mut [Shape], wanted: &dyn Fn(&Envelope) -> bool, done: &mut Vec<ShapeId>) -> Result<(), Error> {
+        for shape in shapes {
+            if let Ok(Some(envelope)) = element::read(shape)
+                && wanted(&envelope)
+            {
+                redraw(doc, shape)?;
+                done.push(shape.id);
+            }
+            if let Some(children) = shape.children_mut() {
+                walk(doc, children, wanted, done)?;
+            }
+        }
+        Ok(())
+    }
+    let mut done = Vec::new();
+    for i in 0..doc.slides.len() {
+        let Some(slide) = doc.slides.get_mut(i) else { continue };
+        let mut shapes = std::mem::take(&mut Arc::make_mut(slide).shapes);
+        let result = walk(doc, &mut shapes, wanted, &mut done);
+        if let Some(slide) = doc.slides.get_mut(i) {
+            Arc::make_mut(slide).shapes = shapes;
+        }
+        result?;
+    }
+    Ok(done)
+}
+
 /// Rebuild `shape`'s pictures from its payload at its current size, keeping its alt text,
 /// transparency and colour corrections.
 pub fn redraw(doc: &mut Presentation, shape: &mut Shape) -> Result<(), Error> {
@@ -116,7 +146,7 @@ pub fn redraw(doc: &mut Presentation, shape: &mut Shape) -> Result<(), Error> {
     if let Some(x) = shape.xfrm {
         envelope = kind.fit(envelope, x.w, x.h)?;
     }
-    let pictures = kind.fallback(&envelope)?;
+    let pictures = kind.fallback(&envelope, &crate::settings::Context::of(doc)?)?;
     set_pictures(doc, shape, pictures)?;
     element::write(shape, &envelope)
 }
@@ -219,7 +249,7 @@ mod tests {
             envelope.data = json!({"size": [w, h]});
             Ok(envelope)
         }
-        fn fallback(&self, envelope: &Envelope) -> Result<Fallback, Error> {
+        fn fallback(&self, envelope: &Envelope, _: &crate::settings::Context) -> Result<Fallback, Error> {
             let svg = format!("<svg xmlns='http://www.w3.org/2000/svg' data-size='{}'/>", envelope.data["size"]);
             Ok(Fallback { svg: svg.into_bytes(), png: vec![1, 2, 3], width_pt: 10.0, height_pt: 10.0 })
         }
