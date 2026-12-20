@@ -43,8 +43,8 @@ Phase 2 (autonomous run up to P2.6, done):
 
 ## Next action
 1. Phase 2 done (P2.1–P2.6). The autonomous run asked by the author ends here: wait for the
-   author before Phase 3. O3 decided: Typst + mitex, AsciiMath via a translator (D-042, F7a);
-   Typst, LaTeX and AsciiMath are complementary notations, mixable per formula (D-043).
+   author before Phase 3. O3 decided: Typst; Typst and AsciiMath are complementary
+   notations (D-042, D-043); LaTeX deferred to the final to-do list (D-045).
 2. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`); presenter-window
    buttons and the first slide bypass interactive highlights (D-040).
 3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and

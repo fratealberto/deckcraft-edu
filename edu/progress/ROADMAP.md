@@ -41,10 +41,11 @@
   - [x] P2.6d interactive highlights: one range per advance in the slide show (F1b, D-040)
 
 ## Phase 3 — Markdown and math (F7, F8)
-- [ ] P3.1 O3 decided (Typst + mitex, D-042): confirm licences, add the math font to craft-fonts, measure WASM size (cargo feature if needed)
-- [ ] P3.2 `edu-markdown`: comrak AST → layout → SVG (headings, lists, code, tables)
-- [ ] P3.3 Inline and display math (LaTeX via mitex)
-- [ ] P3.3b Three notations (F7a, D-043): native Typst math, AsciiMath translator; markers `latexmath:[…]` / `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```latex|asciimath|typst ````, element/preset `math` setting, per-formula errors
+- [ ] P3.0 Showcase deck (`edu/examples/showcase.cmds`) + `build-demo.sh --open`, grown at each step so the author can follow progress in the GUI
+- [ ] P3.1 `edu-typst`: Typst world (fonts from the deck's font database, a math font with an allowlisted licence), compile → SVG; licences checked; WASM size measured (cargo feature if needed)
+- [ ] P3.2 `edu-markdown`: pulldown-cmark → Typst markup → SVG (headings, lists, code with our highlighter, tables, quotes) (D-044)
+- [ ] P3.3 Inline and display math in Typst notation, per-formula errors
+- [ ] P3.3b AsciiMath (F7a, D-043): translator to Typst math; markers `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|typst ````, element/preset `math` setting
 - [ ] P3.4 Editing overlay (source/preview) + style
 - [ ] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG, editing overlay
 
@@ -90,6 +91,9 @@
 ## Phase 7 — Upstream contribution
 - [ ] P7.1 Issue/discussion with PoC demo
 - [ ] P7.2 PR with seams S1–S5, if welcomed
+
+## Final to-do list (after the first complete version)
+- [ ] LaTeX math notation (F7c, D-045): mitex, its Typst package vendored (Apache-2.0), our own replacement for the GPL `xarrow` import; markers `latexmath:[…]`, ```` ```latex ````
 
 ## Backlog (not scheduled)
 Optional wishes with a pending decision: HTML views (F13, O6) ·

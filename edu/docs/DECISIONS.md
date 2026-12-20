@@ -362,7 +362,7 @@ maintained crate with an allowlisted licence; otherwise our own (grammar and sym
 from the public asciimath.org description, no code copied — clean-room rule). Notation markers
 follow Asciidoctor (`latexmath:[…]`, `asciimath:[…]`, `stem:[…]`), so AsciiDoc import keeps working.
 P3.1 measures the WASM size; if too heavy, math goes behind a cargo feature and the web build
-shows the stored SVG. The math font (New Computer Modern Math, OFL) goes to craft-fonts first.
+shows the stored SVG. The math font goes to craft-fonts first (correction 2026-12-20: New Computer Modern Math is under the GUST Font License, not on the allowlist; see D-044).
 Instead of: our own typesetter on `craft-math` (weeks of work; better proposed to craft-libs),
 external tools (not portable, no web), lightly maintained crates.
 
@@ -374,3 +374,24 @@ the author writes each formula in whichever notation is easiest, and they mix in
 Marker for inline Typst: `typstmath:[…]`, matching Asciidoctor's `latexmath:`/`asciimath:` naming;
 display blocks use fenced code with the notation as info string. The default notation for
 `stem:[…]` and `$…$` comes from the element/preset `math` field. Errors stay local to a formula.
+
+## D-044 — Markdown typeset by Typst; math font with an allowlisted licence
+Date: 2026-12-20 · Refs: F7, F7a, P3.1, P3.2
+Markdown is parsed with `pulldown-cmark` (MIT, pure Rust, offsets, GFM tables, `$` math) and
+translated to Typst markup, so text, tables, code and formulas share one layout engine and one
+SVG output (glyphs as outlines: the picture looks the same everywhere). `craft-markdown`
+(craft-libs) was checked first: it targets the Word model and has no math, so it doesn't fit.
+Fonts come from the deck's font database (bundled craft-fonts faces and installed fonts, the
+same `deckcraft-fonts` the renderer uses). The math font must have an OpenType MATH table and an
+allowlisted licence: `typst-assets` is not used, because its New Computer Modern fonts are under
+the GUST Font License. Until craft-fonts ships an OFL math font (proposal: Noto Sans Math or
+STIX Two Math), the first installed face with a MATH table is used (rule: installed fonts may be
+read at runtime); with none, math shows a visible error instead of wrong output.
+
+## D-045 — LaTeX math deferred
+Date: 2026-12-20 · Refs: F7a, F7c
+Decided by the author: the first version supports Typst and AsciiMath only, to keep size and
+complexity down. LaTeX (mitex) goes to the final to-do list. Found while probing: mitex output
+needs the mitex Typst package (Apache-2.0, vendorable), which imports `xarrow` (GPL-3.0, not
+allowed: needs our own replacement). The downloaded mitex files were deleted.
+

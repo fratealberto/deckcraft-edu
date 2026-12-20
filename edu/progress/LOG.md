@@ -368,3 +368,8 @@ Entry format:
 ## 2026-12-20 — Three complementary math notations (F7a, D-043)
 - Author: support Typst, LaTeX and AsciiMath side by side to ease editing. Added `typstmath:[…]`,
   fenced display blocks per notation, `math` default per element/preset, per-formula errors.
+
+## 2026-12-20 — Phase 3 start: LaTeX deferred, font licence corrected (D-044, D-045)
+- Probe in /tmp: typst 0.15.1 + typst-svg, 359 crates, all allowlisted; a formula compiles to SVG
+  in ~7 ms. mitex probed then dropped on the author's request (its Typst package imports GPL
+  `xarrow`); downloads deleted. New Computer Modern is GUST-licensed: no `typst-assets` fonts.
