@@ -419,3 +419,17 @@ source, marked, and the commands report them (`formulas`, `warning`, rule 15). D
 the window's bottom so a long text stays a small picture. The editing overlay (P3.4) reuses the
 code-block overlay.
 
+## D-048 — Diagrams: SVG text kept as text in the payload, labels turned into outlines
+Date: 2026-12-20 · Refs: F7b, P3.5, D-017, C5
+`edu.diagram` keeps the renderer's last SVG in the payload as text (not a separate media part):
+one place to repair from, and the size is bounded (2 MiB). Rendering runs only on an explicit
+insert or update (blocking, bounded by the renderer's timeout, tried URL by URL), never on open.
+DeckCraft's SVG drawing (craft-svg) draws no `<text>`, and a viewer may lack the renderer's fonts,
+so before storing it `edu_diagram::outline` replaces each `<text>` with glyph paths set with the
+same font choice as slide text: properties from attributes, simple `<style>` rules (tag, class,
+id, descendant selectors) and inline `style`; `<tspan>` positions (`x`, `y`, `dx`, `dy`, `em`);
+`text-anchor` per chunk. The paths carry an inline `fill` and `stroke:none`, since a tool's sheet
+may style `path` (Mermaid strokes `.node path`). Mermaid through Kroki is asked for
+`html-labels=false`, so its labels are `<text>`, not `foreignObject`. A diagram's picture scales
+with its shape; an update keeps the width and takes the new aspect.
+

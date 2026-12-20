@@ -3,6 +3,7 @@
 | File | What it shows |
 |------|---------------|
 | `showcase.cmds` | **The showcase deck**: one slide per Edu feature, grown at each roadmap step so progress can be followed in the GUI. Slides for features still in progress say so. |
+| `diagrams.cmds` | The showcase's diagram slide (Graphviz and Mermaid). `build-demo.sh` adds it only when your `tools.toml` names a renderer (see `edu/README.md`, "Diagram renderers"); otherwise it says so and skips it. |
 | `src/lesson.py` | The source file the showcase's file-backed code blocks read (a `#region` and a class method). |
 | `code-blocks.cmds` | A five-slide deck of code blocks: line numbers, a highlighted band, a dark window that starts at line 18 of a long listing, and C, Rust, Bash and YAML side by side. |
 | `build-demo.sh` | Builds both decks as `.deckcraft` and `.pptx`, renders every slide to PNG, and with `--open` starts the desktop app on the showcase. |

@@ -7,6 +7,8 @@
 //!   (`view.pane {pane: "edu.code"}`), to edit a block's code and style or insert a new one;
 //! - the code field over a code block ([`overlay`]), opened by a double-click or "Edit Code on
 //!   Slide", to change the code where it is shown;
+//! - the **Markdown Text** and **Diagram** task panes (`md_pane`, `diag_pane`), alike, and the same
+//!   on-slide field for their text and source;
 //! - in the slide show, the highlighted ranges of an `interactive` block one at a time ([`show`]);
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
@@ -30,6 +32,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+mod diag_pane;
 pub mod fit;
 mod md_pane;
 mod overlay;
@@ -42,6 +45,7 @@ static EXTENSION: Extension = Extension {
     panes: &[
         ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body },
         ExtensionPane { id: md_pane::ID, title: "Markdown Text", body: md_pane::body },
+        ExtensionPane { id: diag_pane::ID, title: "Diagram", body: diag_pane::body },
     ],
     shape_menu: Some(shape_menu),
     canvas: Some(overlay::canvas),
@@ -54,6 +58,7 @@ fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     overlay::menu(app, ui);
     pane::menu(app, ui);
     md_pane::menu(app, ui);
+    diag_pane::menu(app, ui);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {

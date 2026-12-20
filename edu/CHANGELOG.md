@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Diagrams from text** (`edu.insertDiagram`, `edu.updateDiagram`, `edu.renderers`): Graphviz,
+  Mermaid, PlantUML and more, drawn by a Kroki server (URLs tried in order) or a local program
+  from your `tools.toml`. The diagram is kept in the deck with its labels as outlines; edit its
+  source on the slide (double-click) or in the **Diagram** pane.
 - **Markdown on the slide**: double-click a Markdown text to edit its source (Esc applies); the
   **Markdown Text** pane sets font, size, code theme and preset; resizing reflows the text.
 - **Markdown text** (`edu.insertMarkdown`, `edu.updateMarkdown`): headings, emphasis, links, lists

@@ -31,7 +31,9 @@
 | `thiserror` | Error enums | Already used upstream, so stay consistent | ✔ | adopted (edu-core) |
 | `tiny_http` + `tungstenite` | `edu-runner` HTTP + WebSocket (F5c) | Small, synchronous, few dependencies. The alternative `axum` + `tokio` is more capable but heavy for a localhost helper. Check whether upstream's control channel already has a reusable server. | — | evaluate |
 | `wait-timeout` / std `Child` | Process timeouts and kill | Prefer std; add a crate only if needed | — | evaluate |
-| `ureq` | Kroki HTTP calls (F7b) | Blocking, small, rustls | — | evaluate |
+| `ureq` 3 (rustls, ring, platform verifier) | Kroki HTTP calls (F7b, P3.5) | Blocking, small, rustls; already in `Cargo.lock` through craft-libs with these features, so no new package; MIT OR Apache-2.0. | — (desktop only) | adopted (edu-tools) |
+| `toml` 1 | Read `tools.toml` (P3.5) | Already in `Cargo.lock` through craft-libs; MIT OR Apache-2.0. Editing with comments kept still needs `toml_edit` (P4.1). | ✔ | adopted (edu-tools) |
+| `roxmltree` 0.21 | Read a rendered SVG to outline its `<text>` (P3.5, D-048) | Read-only XML tree with byte ranges, DTDs refused; already in `Cargo.lock` through craft-svg; MIT OR Apache-2.0. | ✔ | adopted (edu-diagram) |
 
 Also used by `edu-core` from the workspace: `deckcraft-model`, `deckcraft-fonts` (shaping, glyph outlines), `deckcraft-render` (`rasterize_svg`), `image` (PNG), `kurbo` (paths). Tools: `cargo-nextest` (installed 2026-12-20; `cargo xtask ci` uses it to run tests in parallel).
 

@@ -20,6 +20,12 @@ cli="$root/target/release/deckcraft-cli"
 rm -rf "$out/src" && cp -r edu/examples/src "$out/src"
 "$cli" run --save "$out/showcase.deckcraft"
 "$cli" run --in "$out/showcase.deckcraft" --cmd-file edu/examples/showcase.cmds --save "$out/showcase.deckcraft"
+# Diagrams need a renderer from the user's tools.toml ([renderers.<name>]); without one, skip them.
+if "$cli" run --cmd edu.renderers --print | grep -q '"name"'; then
+  "$cli" run --in "$out/showcase.deckcraft" --cmd-file edu/examples/diagrams.cmds --save "$out/showcase.deckcraft"
+else
+  echo "No diagram renderer in tools.toml: the diagram slide is skipped (see edu/README.md)."
+fi
 "$cli" convert "$out/showcase.deckcraft" "$out/showcase.pptx"
 "$cli" render "$out/showcase.deckcraft" --all --scale 1 "$out/png/showcase/"
 echo "Example decks in $out"

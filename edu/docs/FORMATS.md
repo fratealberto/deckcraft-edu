@@ -101,7 +101,13 @@ chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
 The working directory is the file's folder.
 
 ### `edu.diagram` v1
-`{ "renderer": "kroki", "language": "plantuml", "source": "…", "svg": "<media id of the cached SVG>", "style": { … } }`
+`{ "renderer": "kroki", "language": "plantuml", "source": "…", "svg": "<svg …>…</svg>" }`
+
+- `renderer`: a `[renderers.<name>]` of the user's `tools.toml` (empty: the only one there).
+- `language`: the renderer's language name (`graphviz`, `mermaid`, `plantuml`…; letters, digits, `-`, `_`).
+- `source`: at most 64 KiB.
+- `svg`: the last render, as text (at most 2 MiB, no `<script>`), with every `<text>` already
+  turned into glyph outlines (D-048); the pictures are drawn from it. Opening a deck never renders.
 
 ## 2. Region markers (F2)
 
@@ -143,7 +149,9 @@ See [../templates/tools.example.toml](../templates/tools.example.toml).
   `timeout_s`, `stdin` (bool), `default_env`.
 - `[docs.providers.<name>]`: `label`, `platform`, `cmd`, `args[]`, `env_vars{}`.
 - `[renderers.<name>]` (diagrams): either `urls = ["http://local-kroki:8000", "https://kroki.io"]`
-  (tried in order) or `cmd`/`args[]` for a local CLI that reads stdin and writes SVG to stdout.
+  (tried in order; `POST {url}/{language}/svg`, `options{}` sent as `Kroki-Diagram-Options-*`
+  headers) or `cmd`/`args[]` for a local CLI that reads stdin and writes SVG to stdout;
+  `timeout_s` (default 20), `label`.
 - Placeholders: `{file}` (temp or real source file), `{dir}`, `{stem}`, `{deck_dir}`,
   `{module}`, `{outdir}`, `{python}`. `~` is expanded. Path placeholders are translated
   automatically when `platform` differs from the host (WSL ↔ Windows).

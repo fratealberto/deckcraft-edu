@@ -43,6 +43,7 @@ const SET_PRESET: &str = "edu.setPreset";
 pub fn register() -> Result<(), &'static str> {
     edu_code::register()?;
     edu_markdown::register()?;
+    edu_diagram::register()?;
     deckcraft_engine::register_specs(specs)
 }
 

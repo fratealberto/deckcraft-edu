@@ -47,7 +47,7 @@
 - [ ] P3.3 Math engine (pending the author, D-046): inline and display math, per-formula errors
 - [ ] P3.3b AsciiMath (F7a, D-043): translator to Typst math; markers `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|typst ````, element/preset `math` setting
 - [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
-- [ ] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG, editing overlay
+- [x] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG with labels as outlines, editing overlay, Diagram pane (D-048)
 
 ## Phase 4 — Tools and execution (F4, F5, C5)
 - [ ] P4.1 `edu-tools`: `tools.toml` model with `toml_edit`, user config path, placeholders, environments

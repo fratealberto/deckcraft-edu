@@ -1,0 +1,20 @@
+[package]
+name = "edu-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu tools: the user's tools.toml and the external diagram renderers it names"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+# Already in the graph through craft (MIT OR Apache-2.0): reads tools.toml.
+toml = "1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Already in the graph through craft-update, with the same features (MIT OR Apache-2.0): Kroki
+# requests over the OS's certificate checks, no extra TLS stack.
+ureq = { version = "3.4", default-features = false, features = ["rustls-no-provider", "_ring", "platform-verifier"] }

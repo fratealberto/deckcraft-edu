@@ -1,10 +1,11 @@
-//! # overlay — edit a code block's code or a Markdown text on the slide
+//! # overlay — edit a code block's code, a Markdown text or a diagram's source on the slide
 //!
 //! ## What it does
-//! A double-click on a code block or a Markdown text (or "Edit on Slide" in its context menu)
-//! opens a multi-line field over it, coloured with the block's language (Markdown for a Markdown
-//! text). As when editing a text box, **Esc** or a click elsewhere leaves the field and applies
-//! the text through `edu.updateCode` or `edu.updateMarkdown`, as one undo step, so **Undo** puts
+//! A double-click on a code block, a Markdown text or a diagram (or "Edit on Slide" in its context
+//! menu) opens a multi-line field over it, coloured with the block's language (Markdown for a
+//! Markdown text). As when editing a text box, **Esc** or a click elsewhere leaves the field and
+//! applies the text through `edu.updateCode`, `edu.updateMarkdown` or `edu.updateDiagram` (which
+//! renders the diagram again), as one undo step, so **Undo** puts
 //! the old text back. Enter breaks the line and Tab inserts a tab. Style and file settings stay in
 //! the element's pane.
 //!
@@ -52,8 +53,9 @@ use serde_json::json;
 /// The field open over an element.
 #[derive(Clone, Debug)]
 struct Editing {
-    /// The command that applies the text.
+    /// The command that applies the text, and its text parameter.
     command: &'static str,
+    param: &'static str,
     /// The document and block edited.
     uid: u64,
     id: u32,
@@ -71,19 +73,31 @@ fn editing() -> MutexGuard<'static, Option<Editing>> {
     EDITING.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The selected element's text, language and update command, when one is selected alone.
-fn target(app: &SlideApp) -> Option<(u32, String, String, &'static str)> {
+/// What the field edits: the element, its text and language, the update command and its text parameter.
+struct Target {
+    id: u32,
+    text: String,
+    language: String,
+    command: &'static str,
+    param: &'static str,
+}
+
+/// The selected element's target, when one is selected alone.
+fn target(app: &SlideApp) -> Option<Target> {
     if let Some((id, data)) = crate::pane::selected(app) {
-        return Some((id, data.text, data.language, "edu.updateCode"));
+        return Some(Target { id, text: data.text, language: data.language, command: "edu.updateCode", param: "text" });
+    }
+    if let Some((id, data)) = crate::diag_pane::selected(app) {
+        return Some(Target { id, text: data.source, language: data.language, command: "edu.updateDiagram", param: "source" });
     }
     let (id, data) = crate::md_pane::selected(app)?;
-    Some((id, data.text, "markdown".into(), "edu.updateMarkdown"))
+    Some(Target { id, text: data.text, language: "markdown".into(), command: "edu.updateMarkdown", param: "text" })
 }
 
 /// Open the field over the selected element, if one is selected alone.
 fn open(app: &SlideApp) -> bool {
-    let (Some((id, text, language, command)), Some(uid)) = (target(app), app.session.active().map(|d| d.uid)) else { return false };
-    *editing() = Some(Editing { command, uid, id, original: text.clone(), text, language, shown: false });
+    let (Some(Target { id, text, language, command, param }), Some(uid)) = (target(app), app.session.active().map(|d| d.uid)) else { return false };
+    *editing() = Some(Editing { command, param, uid, id, original: text.clone(), text, language, shown: false });
     true
 }
 
@@ -94,7 +108,7 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
     }
 }
 
-/// A double-click on a code block or Markdown text edits it instead of opening the Format pane.
+/// A double-click on a code block, Markdown text or diagram edits it instead of opening the Format pane.
 pub(crate) fn frame(app: &mut SlideApp) {
     let format = |r: &UiRequest| matches!(r, UiRequest::Pane { id } if id == "format");
     if app.session.ui_requests.iter().any(format) && open(app) {
@@ -115,7 +129,11 @@ pub(crate) fn canvas(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace)
     };
     let language = e.language.clone();
     let lines = e.text.lines().count().clamp(2, 60);
-    let label = if e.command == "edu.updateCode" { tl!("Code on Slide") } else { tl!("Markdown on Slide") };
+    let label = match e.command {
+        "edu.updateCode" => tl!("Code on Slide"),
+        "edu.updateDiagram" => tl!("Diagram Source on Slide"),
+        _ => tl!("Markdown on Slide"),
+    };
     let mut field = TextField::new(Word::plain(label), Bind::bound(&mut e.text))
         .mono()
         .lines(lines)
@@ -141,7 +159,7 @@ fn apply(app: &mut SlideApp, e: &Editing) {
     if e.text == e.original {
         return;
     }
-    match app.run(e.command, json!({"id": e.id, "text": e.text})) {
+    match app.run(e.command, json!({"id": e.id, e.param: e.text})) {
         // Formulas shown as source: say so (D-047).
         Ok(r) => crate::md_pane::warn_formulas(app, &r),
         Err(err) => app.set_status(err),

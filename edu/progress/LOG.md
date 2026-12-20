@@ -395,3 +395,16 @@ Entry format:
   Markdown too. Formula warning shown through the translated status line. Test: resize reflow.
 - GUI check on the showcase (release build, control channel): double-click → coloured source field,
   typed text applied on Esc with the formula warning, Undo restores; pane roles/names in the tree.
+
+## 2026-12-20 — P3.5 diagrams (D-048)
+- New crates `edu-tools` (`[renderers.*]` from `tools.toml`; Kroki URL list or local program,
+  timeout, 8 MiB limit, prolog/DOCTYPE stripped) and `edu-diagram` (`edu.diagram` kind,
+  `edu.renderers` / `insertDiagram` / `updateDiagram`). No new packages in `Cargo.lock`
+  (ureq, toml, roxmltree were already there).
+- Found with a real kroki.io render: craft-svg draws no `<text>`, so labels were missing.
+  `edu_diagram::outline` turns text into glyph paths (CSS sheet, tspans, anchors); Mermaid's
+  `.node path` stroke rule hit the new paths, so they carry `fill` and `stroke:none` inline.
+- `edu-ui`: `diag_pane.rs`, overlay edits diagram source. Showcase slide 7 (`diagrams.cmds`,
+  skipped without a renderer). GUI check: double-click → edit → Esc re-renders, Undo, tree.
+- Tests: edu-tools 6, edu-diagram 6 unit + 3 integration (stand-in renderer `cat`).
+

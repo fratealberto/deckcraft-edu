@@ -12,5 +12,6 @@ workspace = true
 deckcraft-engine = { workspace = true }
 edu-code = { path = "../edu-code" }
 edu-core = { path = "../edu-core" }
+edu-diagram = { path = "../edu-diagram" }
 edu-markdown = { path = "../edu-markdown" }
 serde_json = { workspace = true }

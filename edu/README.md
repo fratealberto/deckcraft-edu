@@ -13,6 +13,7 @@ elements that ordinary presentation software doesn't have:
 | **Run button + console** | Run the code with your configured interpreter or compiler (Python, Node, gcc…) and see the output | planned |
 | **Tools settings** | Configure interpreters and commands inside the app; decks carry a copy you can import on another PC | planned |
 | **Markdown text** | Headings, emphasis, links, lists with task boxes, quotes, highlighted code fences and tables, laid out in the element's width (resize to reflow). Double-click it to edit the Markdown on the slide (Esc applies), or use the **Markdown Text** pane (right-click ▸ Markdown Text…; with nothing selected the pane inserts a new one) for font, size, code theme and preset. Formulas (`$…$`) are shown as their source until a math engine is chosen | **partly usable** |
+| **Diagrams** | Graphviz, Mermaid, PlantUML, D2 and other text diagrams, drawn by a renderer you configure (a [Kroki](https://kroki.io) server or a local program, see below). The picture is kept in the deck, so it opens and exports offline; labels are real outlines, so they look the same everywhere. Double-click a diagram to edit its source on the slide (Esc renders it again), or use the **Diagram** pane (right-click ▸ Diagram…; with nothing selected the pane inserts one) | **usable** (needs a renderer) |
 | **Library docs** | Import and browse API documentation (e.g. OpenCV, NumPy, PyTorch) right inside a lesson | planned |
 | **Lesson export** | Export slides and notes-based chapters to interactive HTML and to PDF | planned |
 | **Styling** | Fonts, colours, syntax themes, line numbers, scrolling, all from the editor | planned |
@@ -31,6 +32,25 @@ runs are not available).
 ## Installing
 
 No release yet. Build from source: see [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
+
+## Diagram renderers
+
+Diagrams are drawn by a renderer listed in your `tools.toml` (Linux: `~/.config/deckcraft-edu/tools.toml`,
+Windows: `%APPDATA%\deckcraft-edu\tools.toml`, macOS: `~/Library/Application Support/deckcraft-edu/tools.toml`):
+
+```toml
+[renderers.kroki]
+label = "Kroki"
+urls = ["http://localhost:8000", "https://kroki.io"]   # tried in order
+
+[renderers.dot]
+label = "Graphviz (local)"
+cmd = "dot"
+args = ["-Tsvg"]                                        # reads the source on stdin, writes SVG
+```
+
+A render runs only when you insert or change a diagram, never when a deck opens. With a public
+server such as kroki.io, the diagram source is sent to that server.
 
 ## Safety
 

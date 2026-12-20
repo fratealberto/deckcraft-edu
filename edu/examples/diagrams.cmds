@@ -1,0 +1,6 @@
+# Phase 3: diagrams (P3.5). Added to the showcase only when tools.toml names a renderer
+# (build-demo.sh checks with edu.renderers); the SVG is kept in the deck, so it opens offline.
+slide.last
+slide.new={"layout": "titleOnly", "title": "Diagrams from text (P3.5)"}
+edu.insertDiagram={"language": "graphviz", "source": "digraph {\n  rankdir=LR;\n  node [shape=box, style=rounded];\n  source -> parser -> layout -> \"SVG picture\";\n}\n", "rect": [40, 200, 440, 70]}
+edu.insertDiagram={"language": "mermaid", "source": "graph TD\n  A[Markdown] --> B[Blocks]\n  B --> C[Layout]\n  C --> D[SVG picture]\n", "rect": [600, 130, 180, 380]}

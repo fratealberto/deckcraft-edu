@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-20 (4th session) · **Phase:** 3 (Markdown and math) in progress · **Branch:** `edu/main`
+**Updated:** 2026-12-20 (4th session) · **Phase:** 3 (Markdown and math) done except math (P3.3, P3.3b) · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -21,15 +21,21 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
   `stem:[…]`, `math` setting in element and presets.
 - [x] P3.4 Overlay generalised (code + Markdown, "Edit on Slide"), `edu-ui/src/md_pane.rs`, resize
   redraw for both kinds (`fit.rs`). GUI-checked (overlay, Esc, warning, Undo, pane access tree).
-- [ ] P3.5 `edu.diagram` with external renderers (tools.toml only, C5).
+- [x] P3.5 `crates/edu-tools` (renderers config + render) and `crates/edu-diagram` (kind, commands,
+  `outline` of SVG text, D-048); `edu-ui/src/diag_pane.rs` + overlay; showcase slide 7 from
+  `edu/examples/diagrams.cmds`, added only when `edu.renderers` lists one. GUI-checked
+  (double-click edit → re-render, Undo, pane access tree). Known limit: a render blocks the window
+  until the renderer answers (≤ its timeout per URL).
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. P3.5: `edu.diagram` with external renderers (needs `tools.toml` providers, C5); then close Phase 3
-   (math P3.3/P3.3b waits for the engine decision, D-046).
+1. Phase 3 is done except math: P3.3/P3.3b wait for the author's engine decision (D-046: own
+   engine on craft-math + an OFL math font from craft-fonts (recommended), an RFC, or a trimmed
+   Typst fork). The author's `~/.config/deckcraft-edu/tools.toml` has no `[renderers]` yet: ask
+   before adding one (README "Diagram renderers"). Then Phase 4 (P4.1 `tools.toml` model).
 2. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`); presenter-window
    buttons and the first slide bypass interactive highlights (D-040).
 3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and

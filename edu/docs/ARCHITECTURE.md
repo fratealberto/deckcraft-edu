@@ -428,6 +428,9 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.writeSource` | `id`, `confirm?` | `{path, changed, diff, written}`; writes only with `confirm` (D-038) |
 | `edu.insertMarkdown` | `text`, `font?`, `size?`, `theme?`, `preset?`, `rect?` | `{id, formulas, warning?}`; default size: the text's width (≤ 80 % of the slide) and height (D-047) |
 | `edu.updateMarkdown` | `id`, same fields | `{id, formulas, warning?}`; the height follows the text when it did |
+| `edu.renderers` | — | `{path, renderers: [{name, label, kind}]}` from the user's `tools.toml` (edu-diagram) |
+| `edu.insertDiagram` | `language`, `source`, `renderer?`, `rect?` | `{id, by}`; renders now (desktop); default: the diagram's aspect in 60 % of the slide (D-048) |
+| `edu.updateDiagram` | `id`, `source?`, `language?`, `renderer?`, `render?`, `rect?` | `{id, by?}`; renders again on change; keeps place and width, takes the new aspect |
 
 File-backed code (P2.1–P2.3, D-036): `source` (pure text: regions, Python symbols, line ranges,
 common indentation removed) and `file` (resolve the path from the deck's folder, relink by name,
@@ -451,6 +454,10 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
   Text…" in the context menu): Markdown source (coloured), style preset, font, size, code theme;
   **Apply** runs `edu.updateMarkdown`, or `edu.insertMarkdown` with nothing selected. The on-slide
   overlay and the resize redraw (`fit`) serve both element kinds (D-047).
+- **`diag_pane`** — the **Diagram** task pane (`view.pane {pane: "edu.diagram"}`, or "Diagram…"):
+  language, renderer (from `edu.renderers`), source; **Render** runs `edu.updateDiagram` with
+  `render: true`, or `edu.insertDiagram`. Without a renderer it says where to add one. The
+  overlay edits the source on the slide too (D-048).
 - **`pane`** — the **Code Block** task pane (`view.pane {pane: "edu.code"}`, or "Code Block…" in the
   canvas context menu of a block): code (monospace, Tab inserts), language, theme, font, size, line
   numbers, highlighted lines (`3, 5-7`), first line shown; **Apply** runs `edu.updateCode`,
@@ -474,7 +481,8 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
 |-------|----------------|----------------|--------------------|
 | `edu-markdown` | L6 (kind + commands) | `edu.markdown`: pulldown-cmark → blocks → own column layout → SVG glyph outlines (D-047); fenced code via `edu-code`'s highlighter; math engine pending (D-046) | — |
 | `edu-docs` | L6 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
-| `edu-tools` | L4 (logic) | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI); the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
+| `edu-diagram` | L6 (kind + commands) | **exists** (P3.5): `edu.diagram`, `edu.renderers`/`insertDiagram`/`updateDiagram`; `outline` turns SVG `<text>` into glyph paths (D-048) | rendering through `edu-tools` |
+| `edu-tools` | L4 (logic) | **exists in part** (P3.5): `config` (`tools.toml` `[renderers.*]`, read with `toml`) and `render` (Kroki URL list, local program, timeout, size limit). Still planned: `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI); the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |
 | `edu-export` | L6 | Lesson model → HTML site and Typst → PDF chapters; lesson-folder packaging (F11) | — |
 
