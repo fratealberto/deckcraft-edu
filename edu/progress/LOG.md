@@ -364,3 +364,7 @@ Entry format:
 - Checked craft-libs: `craft-math` parses LaTeX/UnicodeMath/OMML/MathML but nothing typesets math;
   DeckCraft draws equations in linear form. Author chose Typst + mitex for portability.
 - New requirement F7a (AsciiMath, Asciidoctor-style notation markers); ROADMAP P3.3b.
+
+## 2026-12-20 — Three complementary math notations (F7a, D-043)
+- Author: support Typst, LaTeX and AsciiMath side by side to ease editing. Added `typstmath:[…]`,
+  fenced display blocks per notation, `math` default per element/preset, per-formula errors.

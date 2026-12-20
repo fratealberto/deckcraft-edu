@@ -44,7 +44,7 @@
 - [ ] P3.1 O3 decided (Typst + mitex, D-042): confirm licences, add the math font to craft-fonts, measure WASM size (cargo feature if needed)
 - [ ] P3.2 `edu-markdown`: comrak AST → layout → SVG (headings, lists, code, tables)
 - [ ] P3.3 Inline and display math (LaTeX via mitex)
-- [ ] P3.3b AsciiMath (F7a): translator to Typst math, `latexmath:[…]` / `asciimath:[…]` / `stem:[…]`, element/preset `math` setting
+- [ ] P3.3b Three notations (F7a, D-043): native Typst math, AsciiMath translator; markers `latexmath:[…]` / `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```latex|asciimath|typst ````, element/preset `math` setting, per-formula errors
 - [ ] P3.4 Editing overlay (source/preview) + style
 - [ ] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG, editing overlay
 

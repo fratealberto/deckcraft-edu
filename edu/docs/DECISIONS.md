@@ -365,3 +365,12 @@ P3.1 measures the WASM size; if too heavy, math goes behind a cargo feature and 
 shows the stored SVG. The math font (New Computer Modern Math, OFL) goes to craft-fonts first.
 Instead of: our own typesetter on `craft-math` (weeks of work; better proposed to craft-libs),
 external tools (not portable, no web), lightly maintained crates.
+
+## D-043 — Typst math is a first-class notation alongside LaTeX and AsciiMath
+Date: 2026-12-20 · Refs: F7a, D-042
+Decided by the author: since Typst is the renderer, its own math syntax is offered directly
+(no translation), next to LaTeX (mitex) and AsciiMath (translator). The three are complementary:
+the author writes each formula in whichever notation is easiest, and they mix in one element.
+Marker for inline Typst: `typstmath:[…]`, matching Asciidoctor's `latexmath:`/`asciimath:` naming;
+display blocks use fenced code with the notation as info string. The default notation for
+`stem:[…]` and `$…$` comes from the element/preset `math` field. Errors stay local to a formula.
