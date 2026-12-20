@@ -49,7 +49,8 @@ confirm" and listed under **Deferred to the author** below.
   GUI-checked. Gaps: keyboard activation in the show; animated-hidden buttons still clickable.
 - [x] P4.2 Tools pane (D-055): list, edit, save (one table, comments kept), delete, Test `--version`.
   GUI-checked on the test config. Renderers/providers not editable in the pane yet.
-- [ ] P4.3 embedded copy in the deck (entries used) + import dialog (shows commands, confirm).
+- [x] P4.3 embedded copy (D-056): Embed in the Tools pane, notice on open, Import… → command shown
+  → Confirm. GUI-checked (embed, reopen with a config lacking the runner, import).
 - [ ] P4.5c interactive console in the show (REPL of a runner, overlay, stops with the show).
 
 ## Deferred to the author
@@ -61,6 +62,8 @@ confirm" and listed under **Deferred to the author** below.
   ignored; programs stop at show end; FORMATS `console`/`style` dropped); confirm.
 - D-055: Tools pane writes your real `tools.toml` (one table at a time, comments kept); agents
   need a write root around it; confirm.
+- D-056: the deck's copy of its tools is embedded on request (not at every save), lives in
+  `EDU_SETTINGS.tools`; import only after confirmation; confirm.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

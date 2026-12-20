@@ -94,7 +94,7 @@ fn name(cmd: &str, p: &Value) -> Result<String, EngineError> {
 }
 
 /// Write `text` as the user's file, if automation may write there.
-fn save(cmd: &str, text: &str) -> Result<String, EngineError> {
+pub(crate) fn save(cmd: &str, text: &str) -> Result<String, EngineError> {
     let path = config::user_path().ok_or_else(|| bad(cmd, "no configuration folder (HOME is not set)"))?;
     deckcraft_engine::file_access::check_write_path(&path).map_err(|e| bad(cmd, e))?;
     edit::save(text).map(|p| p.to_string_lossy().into_owned()).map_err(|e| bad(cmd, e))

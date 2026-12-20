@@ -1,0 +1,255 @@
+//! # deck_tools — a copy of the tools a deck uses, and importing it (F4, C5, D-056)
+//!
+//! ## What it does
+//! A deck that runs code names runners and environments of *someone's* `tools.toml`. So that it
+//! still runs on another computer, the deck can carry a copy of those entries:
+//! - `edu.embedTools` copies the entries the deck's consoles and launch buttons use (with the
+//!   environments their runners default to) from the user's file into the deck's Edu settings
+//!   (`EDU_SETTINGS` → `tools`), as one undo step.
+//! - `edu.deckTools` lists the copy, each entry marked `missing` (the user has no entry of that
+//!   name), `same` or `different`, with the command line it would run.
+//! - `edu.importTools {entries, confirm: true}` writes chosen entries of the copy into the user's
+//!   `tools.toml`. It refuses without `confirm` and does not replace a different entry of the
+//!   same name unless `replace` is set: the copy comes from the deck's author, and a runner is a
+//!   program that will run on this computer (C5).
+//!
+//! Nothing of the copy is ever run directly: runs read only the user's file.
+//!
+//! ## Libraries used and why
+//! `edu-core` settings (the deck-level tag), `edu-tools` (types, edit, save).
+//!
+//! ## Rust concepts used here
+//! - `BTreeSet` gathers names without duplicates, sorted, so the copy is written the same way
+//!   every time.
+
+use std::collections::BTreeSet;
+
+use deckcraft_engine::cmd::{CommandSpec, always, has_doc};
+use deckcraft_engine::model::Presentation;
+use deckcraft_engine::{EngineError, Session};
+use edu_core::element;
+use edu_core::settings::Settings;
+use edu_tools::config::{self, Env, Runner, Tools};
+use edu_tools::edit::{self, ToolsFile};
+use serde_json::{Map, Value, json};
+
+use crate::command::bad;
+use crate::kind::{self as console, ConsoleData};
+use crate::launch::{self, LaunchData};
+
+const EMBED: &str = "edu.embedTools";
+const LIST: &str = "edu.deckTools";
+const IMPORT: &str = "edu.importTools";
+/// The key of the copy in the deck's Edu settings.
+const KEY: &str = "tools";
+
+pub(crate) fn specs() -> Vec<CommandSpec> {
+    vec![
+        CommandSpec {
+            id: EMBED,
+            label: "Embed Tools in Presentation",
+            menu: &[],
+            shortcut: None,
+            params: "{} → {runners: [name], envs: [name], unknown: [name]} (copies the entries the deck uses from tools.toml into the deck)",
+            enabled: has_doc,
+            run: embed,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
+            id: LIST,
+            label: "Presentation Tools",
+            menu: &[],
+            shortcut: None,
+            params: "{} → {entries: [{section, name, state: missing|same|different, command, entry}]}",
+            enabled: has_doc,
+            run: list,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: IMPORT,
+            label: "Import Presentation Tools",
+            menu: &[],
+            shortcut: None,
+            params: "{entries: [{section: envs|runners, name}], confirm: true, replace?: bool} → {imported: [name], path} (writes them into tools.toml)",
+            enabled: always,
+            run: import,
+            journal: false,
+            undoable: false,
+        },
+    ]
+}
+
+/// The runner and environment names the deck's consoles and launch buttons use. A launch button
+/// without a runner uses the user's runner for its file's extension, when there is one.
+fn used(doc: &Presentation, tools: &Tools) -> (BTreeSet<String>, BTreeSet<String>) {
+    let (mut runners, mut envs) = (BTreeSet::new(), BTreeSet::new());
+    for shape in doc.slides.iter().flat_map(|s| s.shapes.iter()) {
+        let Ok(Some(e)) = element::read(shape) else { continue };
+        let (runner, env) = match e.kind.as_str() {
+            console::KIND => match serde_json::from_value::<ConsoleData>(e.data) {
+                Ok(d) => (d.runner, d.env),
+                Err(_) => continue,
+            },
+            launch::KIND => match serde_json::from_value::<LaunchData>(e.data) {
+                Ok(d) if d.runner.is_empty() => {
+                    let ext = std::path::Path::new(&d.file).extension().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
+                    (tools.runner_for(&[ext.as_str()]).map(|(n, _)| n.to_string()).unwrap_or_default(), d.env)
+                }
+                Ok(d) => (d.runner, d.env),
+                Err(_) => continue,
+            },
+            _ => continue,
+        };
+        if let Some(default) = tools.runners.get(&runner).and_then(|r| r.default_env.clone()) {
+            envs.insert(default);
+        }
+        if !runner.is_empty() {
+            runners.insert(runner);
+        }
+        envs.extend(env);
+    }
+    (runners, envs)
+}
+
+/// The deck's copy: `{envs: {…}, runners: {…}}`.
+fn copy(doc: &Presentation) -> Result<Map<String, Value>, String> {
+    let settings = Settings::read(doc).map_err(|e| e.to_string())?;
+    Ok(settings.other.get(KEY).and_then(Value::as_object).cloned().unwrap_or_default())
+}
+
+fn embed(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    let tools = config::parse(&edit::read_user().map_err(|e| bad(EMBED, e))?).map_err(|e| bad(EMBED, e))?;
+    let doc = &s.doc()?.doc;
+    let (runners, envs) = used(doc, &tools);
+    let mut unknown = Vec::new();
+    let mut section = |names: &BTreeSet<String>, have: &dyn Fn(&str) -> Option<Value>| -> Map<String, Value> {
+        names
+            .iter()
+            .filter_map(|n| {
+                let entry = have(n);
+                if entry.is_none() {
+                    unknown.push(n.clone());
+                }
+                entry.map(|e| (n.clone(), e))
+            })
+            .collect()
+    };
+    let runner_copy = section(&runners, &|n| tools.runners.get(n).and_then(|r| serde_json::to_value(r).ok()));
+    let env_copy = section(&envs, &|n| tools.envs.get(n).and_then(|e| serde_json::to_value(e).ok()));
+    let mut settings = Settings::read(doc).map_err(|e| bad(EMBED, e))?;
+    let answer = json!({"runners": runner_copy.keys().collect::<Vec<_>>(), "envs": env_copy.keys().collect::<Vec<_>>(), "unknown": unknown});
+    if runner_copy.is_empty() && env_copy.is_empty() {
+        settings.other.remove(KEY);
+    } else {
+        settings.other.insert(KEY.into(), json!({"envs": env_copy, "runners": runner_copy}));
+    }
+    s.edit(|doc, _| settings.write(doc).map_err(|e| bad(EMBED, e)))?;
+    Ok(answer)
+}
+
+/// The command line an entry stands for, to show before importing it.
+fn command_line(section: &str, entry: &Value) -> String {
+    let words = |key: &str| {
+        entry.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" ")).unwrap_or_default()
+    };
+    let text = |key: &str| entry.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+    let line = if section == "envs" { format!("{} {}", words("activate"), text("python")) } else { format!("{} {}", text("cmd"), words("args")) };
+    let vars = entry
+        .get("env_vars")
+        .and_then(Value::as_object)
+        .map(|m| m.iter().map(|(k, v)| format!("{k}={} ", v.as_str().unwrap_or_default())).collect::<String>())
+        .unwrap_or_default();
+    format!("{vars}{}", line.trim())
+}
+
+/// Each entry of the copy, with its state against the user's file.
+fn entries(doc: &Presentation, tools: &Tools) -> Result<Vec<Value>, String> {
+    let copy = copy(doc)?;
+    let mut out = Vec::new();
+    for section in edit::SECTIONS {
+        for (name, entry) in copy.get(section).and_then(Value::as_object).into_iter().flatten() {
+            let mine = if section == "envs" {
+                tools.envs.get(name).and_then(|e| serde_json::to_value(e).ok())
+            } else {
+                tools.runners.get(name).and_then(|r| serde_json::to_value(r).ok())
+            };
+            let state = match mine {
+                None => "missing",
+                Some(m) if same(section, &m, entry) => "same",
+                Some(_) => "different",
+            };
+            out.push(json!({"section": section, "name": name, "state": state, "command": command_line(section, entry), "entry": entry}));
+        }
+    }
+    Ok(out)
+}
+
+/// Whether two entries are equal once read into their type (so defaults compare equal).
+fn same(section: &str, a: &Value, b: &Value) -> bool {
+    if section == "envs" {
+        serde_json::from_value::<Env>(a.clone()).ok() == serde_json::from_value::<Env>(b.clone()).ok()
+    } else {
+        serde_json::from_value::<Runner>(a.clone()).ok() == serde_json::from_value::<Runner>(b.clone()).ok()
+    }
+}
+
+fn user_tools(cmd: &str) -> Result<(String, Tools), EngineError> {
+    let text = edit::read_user().map_err(|e| bad(cmd, e))?;
+    let tools = config::parse(&text).map_err(|e| bad(cmd, e))?;
+    Ok((text, tools))
+}
+
+fn list(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    let (_, tools) = user_tools(LIST)?;
+    Ok(json!({"entries": entries(&s.doc()?.doc, &tools).map_err(|e| bad(LIST, e))?}))
+}
+
+/// The deck's entries missing from the user's file, for a hint when a run can't find its runner.
+pub(crate) fn missing_hint(doc: &Presentation) -> Option<String> {
+    let tools = config::parse(&edit::read_user().ok()?).ok()?;
+    let names: Vec<String> =
+        entries(doc, &tools).ok()?.iter().filter(|e| e["state"] == "missing").filter_map(|e| e["name"].as_str().map(str::to_string)).collect();
+    (!names.is_empty()).then(|| format!(" (the presentation carries tools you don't have: {}; import them in the Tools pane)", names.join(", ")))
+}
+
+fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    if p.get("confirm").and_then(Value::as_bool) != Some(true) {
+        return Err(bad(IMPORT, "importing tools needs `confirm: true`, after showing the user their commands (edu.deckTools)"));
+    }
+    let replace = p.get("replace").and_then(Value::as_bool).unwrap_or(false);
+    let wanted = p.get("entries").and_then(Value::as_array).ok_or_else(|| bad(IMPORT, "`entries` must be a list of {section, name}"))?;
+    let (text, tools) = user_tools(IMPORT)?;
+    let listed = entries(&s.doc()?.doc, &tools).map_err(|e| bad(IMPORT, e))?;
+    let mut file = ToolsFile::parse(&text).map_err(|e| bad(IMPORT, e))?;
+    let mut imported = Vec::new();
+    for w in wanted {
+        let (section, name) = (w["section"].as_str().unwrap_or_default(), w["name"].as_str().unwrap_or_default());
+        let e = listed
+            .iter()
+            .find(|e| e["section"] == section && e["name"] == name)
+            .ok_or_else(|| bad(IMPORT, format!("the presentation carries no {section} entry `{name}`")))?;
+        match e["state"].as_str() {
+            Some("same") => continue,
+            Some("different") if !replace => {
+                return Err(bad(IMPORT, format!("you already have a different `{name}`: pass `replace: true` to overwrite it")));
+            }
+            _ => {}
+        }
+        let wrong = |e: serde_json::Error| bad(IMPORT, format!("`{name}` in the presentation is not valid: {e}"));
+        if section == "envs" {
+            file.set(section, name, &serde_json::from_value::<Env>(e["entry"].clone()).map_err(wrong)?)
+        } else {
+            file.set(section, name, &serde_json::from_value::<Runner>(e["entry"].clone()).map_err(wrong)?)
+        }
+        .map_err(|e| bad(IMPORT, e))?;
+        imported.push(name.to_string());
+    }
+    let path = if imported.is_empty() {
+        config::user_path().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
+    } else {
+        crate::tools::save(IMPORT, &file.text())?
+    };
+    Ok(json!({"imported": imported, "path": path}))
+}

@@ -532,3 +532,21 @@ Date: 2026-12-20 · Refs: F4, P4.2, C5 · **provisional, taken without the autho
   its error: the result is shown as it is, not judged.
 - Not done: renderers and docs providers are not editable in the pane yet (edit the file).
 
+## D-056 — The deck carries a copy of its tools; importing needs a confirmation
+Date: 2026-12-20 · Refs: F4, C5, P4.3 · **provisional, taken without the author (to confirm)**
+- The copy lives in the deck's Edu settings tag (`EDU_SETTINGS` → `tools`), so `.deckcraft` and
+  `.pptx` keep it like the presets. It holds only what the deck uses: the runners named by its
+  consoles and launch buttons (a button without a runner: the user's runner for its file's
+  extension), the environments they name, and the runners' default environments.
+- It is written on request (`edu.embedTools`, Tools pane ▸ Embed Tools in Presentation), as one
+  undo step, not on every save: an automatic copy would change the deck behind the author's back
+  and needs a save hook upstream does not offer.
+- Runs read only the user's `tools.toml`. On opening, a deck whose copy has entries the user lacks
+  (or that differ) is noted once in the status line; when a run or launch fails on a runner or
+  environment, the error says which entries the deck carries.
+- `edu.importTools` refuses without `confirm: true`; the pane shows the entry's command line
+  ("Importing lets Run start this on your computer: …") and asks Confirm Import / Cancel. A
+  different entry of the same name is replaced only with `replace` (the pane's "Replace Mine…").
+- Not done: path translation of an imported entry between platforms (a Windows path from the
+  author's PC stays as it is; the user edits it in the Tools pane).
+

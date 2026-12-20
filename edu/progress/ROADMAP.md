@@ -54,7 +54,7 @@
 ## Phase 4 — Tools and execution (F4, F5, C5)
 - [x] P4.1 `edu-tools`: `tools.toml` model with `toml_edit`, user config path, placeholders, environments
 - [x] P4.2 In-app tools editor panel (add/edit/test runners and environments; D-055; renderers still in the file)
-- [ ] P4.3 Embedded copy in deck + trust/import dialog
+- [x] P4.3 Embedded copy in deck + trust/import dialog (D-056)
 - [x] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026); keep a process registry owned by elements (F5d later)
 - [x] P4.5 `edu.console` element + Run button on `edu.code`
 - [x] P4.5b Run diagnostics on screen (F5e), first part: exit code/signal, command used, error line of the code, Run again (D-053); still to do: highlight the line in the block

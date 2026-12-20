@@ -58,6 +58,11 @@ PowerPoint; checked through a PPTX round trip):
 `{ "presets": { "code-small": { "size_pt": 11, "line_numbers": false } }, "env": "devel" }`.
 Unknown keys are kept. An element naming a preset the deck doesn't have is refused when drawn.
 
+`tools` (D-056): a copy of the `tools.toml` entries the deck's consoles and launch buttons use,
+`{ "envs": { "<name>": {…} }, "runners": { "<name>": {…} } }`, each entry as in `tools.toml`
+(§3). Written by `edu.embedTools`; never run directly: `edu.importTools` copies chosen entries
+into the user's file after confirmation.
+
 `symbol` selection (Python, v1): `def`/`class` with that name at any nesting level, including
 decorators and docstring, up to the next line with smaller or equal indentation. Blank and comment
 lines inside are kept, trailing blank lines are dropped. Dotted names select methods: `Class.method`.

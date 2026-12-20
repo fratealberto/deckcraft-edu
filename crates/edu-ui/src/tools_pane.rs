@@ -5,6 +5,10 @@
 //! new one), edit its fields and **Save** it (`edu.setTool`, which keeps the rest of the file and
 //! its comments), **Delete** it (`edu.removeTool`) or **Test** it (`edu.testTool`: the program
 //! with `--version`; its output shows under the buttons).
+//! - Under them, the presentation's own copy of its tools (`edu.deckTools`): **Embed Tools in
+//!   Presentation**, and each entry you lack or that differs, with **Import…**, which first shows
+//!   the command it would let Run start and asks to confirm (C5). [`frame`] says once per opened
+//!   presentation when it carries such entries.
 //!
 //! ## Libraries used and why
 //! `craft` widgets, as the other Edu panes.
@@ -57,6 +61,12 @@ struct Draft {
     env_vars: String,
     /// The last test's report.
     report: String,
+    /// `edu.deckTools` entries as last read (`None`: read again), and the one waiting for a confirmation.
+    deck: Option<Vec<Value>>,
+    confirming: Option<(String, String)>,
+    /// The presentation `deck` was read from, and its Edu settings then (an undo changes them).
+    uid: Option<u64>,
+    settings: Option<String>,
 }
 
 fn text(v: &Value, key: &str) -> String {
@@ -96,6 +106,10 @@ impl Draft {
             default_env: text(e, "default_env"),
             env_vars: vars.unwrap_or_default(),
             report: String::new(),
+            deck: self.deck.take(),
+            confirming: None,
+            uid: self.uid,
+            settings: self.settings.clone(),
         };
     }
 
@@ -145,12 +159,23 @@ fn field(ui: &mut Ui, label: &'static str, value: &mut String, mono: bool) {
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let key = egui::Id::unique(ID);
     let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(key).clone());
+    let uid = app.session.active().map(|d| d.uid);
+    let settings = app.session.active().and_then(|d| d.doc.tags.iter().find(|(k, _)| k == edu_core::settings::TAG).map(|(_, v)| v.clone()));
+    if draft.uid != uid || draft.settings != settings {
+        draft.uid = uid;
+        draft.settings = settings;
+        draft.deck = None;
+        draft.confirming = None;
+    }
     if draft.section.is_empty() {
         draft.section = "runners".into();
     }
     if draft.tools.is_none() {
         match app.run("edu.tools", json!({})) {
-            Ok(v) => draft.tools = Some(v),
+            Ok(v) => {
+                draft.tools = Some(v);
+                draft.deck = None;
+            }
             Err(e) => {
                 Text::new(e.to_string()).shade(Shade::Muted).show(ui);
                 draft.tools = Some(json!({}));
@@ -269,5 +294,95 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
                 .show(ui);
         });
     }
+    deck_section(app, ui, &mut draft);
     ui.data_mut(|d| d.insert_temp(key, draft));
+}
+
+/// The presentation's copy of its tools: embed it, see what you lack, import after confirming.
+fn deck_section(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
+    if app.session.active().is_none() {
+        return;
+    }
+    Text::new(tl!("This presentation's tools")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    if draft.deck.is_none() {
+        draft.deck = Some(app.run("edu.deckTools", json!({})).map(|v| v["entries"].as_array().cloned().unwrap_or_default()).unwrap_or_default());
+    }
+    if Button::new(tl!("Embed Tools in Presentation")).show(ui).clicked() {
+        match app.run("edu.embedTools", json!({})) {
+            Ok(r) => {
+                let names: Vec<String> = list(&r, "runners").into_iter().chain(list(&r, "envs")).collect();
+                let unknown = list(&r, "unknown");
+                let mut note = format!("{} {}", tl!("Embedded:"), if names.is_empty() { "-".to_string() } else { names.join(", ") });
+                if !unknown.is_empty() {
+                    note.push_str(&format!(" · {} {}", tl!("not in your tools.toml:"), unknown.join(", ")));
+                }
+                app.set_status(note);
+            }
+            Err(e) => app.set_status(e),
+        }
+        draft.deck = None;
+    }
+    let entries = draft.deck.clone().unwrap_or_default();
+    if entries.is_empty() {
+        Text::new(tl!("The presentation carries no tools. Embed them so it runs on another computer.")).shade(Shade::Muted).show(ui);
+    }
+    for e in &entries {
+        let (section, name, state) = (text(e, "section"), text(e, "name"), text(e, "state"));
+        let state_text = match state.as_str() {
+            "missing" => tl!("you don't have it"),
+            "different" => tl!("differs from yours"),
+            _ => tl!("same as yours"),
+        };
+        let kind = if section == "envs" { tl!("Environment") } else { tl!("Runner") };
+        Text::new(format!("{kind} {name}: {state_text}")).show(ui);
+        if state == "same" {
+            continue;
+        }
+        let here = Some((section.clone(), name.clone()));
+        if draft.confirming == here {
+            Text::new(format!("{} {}", tl!("Importing lets Run start this on your computer:"), text(e, "command"))).shade(Shade::Muted).show(ui);
+            let (mut yes, mut no) = (false, false);
+            Row::new().show(ui, |ui, _| {
+                yes = Button::new(tl!("Confirm Import")).show(ui).clicked();
+                no = Button::new(tl!("Cancel")).show(ui).clicked();
+            });
+            if yes {
+                let params = json!({"entries": [{"section": section, "name": name}], "confirm": true, "replace": state == "different"});
+                match app.run("edu.importTools", params) {
+                    Ok(r) => app.set_status(format!("{} {}", tl!("Imported into"), text(&r, "path"))),
+                    Err(e) => app.set_status(e),
+                }
+                draft.tools = None;
+                draft.deck = None;
+            }
+            if yes || no {
+                draft.confirming = None;
+            }
+        } else if Button::new(if state == "different" { tl!("Replace Mine…") } else { tl!("Import…") }).show(ui).clicked() {
+            draft.confirming = here;
+        }
+    }
+}
+
+/// Once per opened presentation: say so when it carries tools the user lacks.
+pub(crate) fn frame(app: &mut SlideApp) {
+    static SEEN: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+    let Some(uid) = app.session.active().map(|d| d.uid) else { return };
+    {
+        let mut seen = SEEN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if seen.contains(&uid) {
+            return;
+        }
+        seen.push(uid);
+    }
+    let Ok(r) = app.run("edu.deckTools", json!({})) else { return };
+    let missing: Vec<String> = r["entries"].as_array().into_iter().flatten().filter(|e| e["state"] != "same").map(|e| text(e, "name")).collect();
+    if !missing.is_empty() {
+        app.set_status(format!(
+            "{} {} ({})",
+            tl!("This presentation carries tools you don't have or that differ:"),
+            missing.join(", "),
+            tl!("Edu ▸ Tools Pane")
+        ));
+    }
 }

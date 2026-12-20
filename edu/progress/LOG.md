@@ -469,3 +469,16 @@ Entry format:
   Save rewrote only `[runners.python]` (renderers kept); config restored after the check.
 - Test: 1 integration (set, invalid entry refused, list, test, rename, remove, comments kept).
 
+## 2026-12-20 — P4.3 tools carried by the deck (D-056)
+- `edu-console/src/deck_tools.rs`: `edu.embedTools` (entries used by consoles and launch
+  buttons, with default envs), `edu.deckTools` (missing/same/different + command line),
+  `edu.importTools` (`confirm` required, `replace` for different ones). `edu.run`/`edu.launch`
+  errors about a runner or environment name the deck's entries the user lacks.
+- Tools pane: "This presentation's tools" section (Embed, Import… → command → Confirm/Cancel);
+  status notice once per opened deck; the pane reloads when the document or its settings change
+  (found in the GUI check: it showed the previous document's copy).
+- GUI check: embed `python` in the launch deck, reopen with a config lacking it → notice, pane
+  lists it, Import… shows `python3 -u {file}`, Confirm writes it (comment kept), state `same`.
+- Test: 1 integration (embed with default env, missing after switching file, no import without
+  confirm, import keeps the user's comment). Tools tests serialised (process-wide path).
+

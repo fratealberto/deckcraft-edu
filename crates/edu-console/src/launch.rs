@@ -436,7 +436,7 @@ fn launch(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let (_, data) = read(s, LAUNCH, id)?;
     let doc = s.doc()?;
     let deck_dir = edu_code::file::deck_dir(doc.path.as_deref());
-    let (run, command) = start(doc.uid, id, deck_dir.as_deref(), &data).map_err(|e| bad(LAUNCH, e))?;
+    let (run, command) = start(doc.uid, id, deck_dir.as_deref(), &data).map_err(|e| crate::command::with_hint(s, bad(LAUNCH, e)))?;
     Ok(json!({"run": run, "command": command}))
 }
 

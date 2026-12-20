@@ -127,6 +127,7 @@ fn a_launch_button_restarts_its_single_program_and_stops_it() {
 
 #[test]
 fn the_tools_commands_change_one_entry_keep_comments_and_test_it() {
+    let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut s = session();
     let dir = std::env::temp_dir().join(format!("edu-tools-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -146,6 +147,49 @@ fn the_tools_commands_change_one_entry_keep_comments_and_test_it() {
     assert_eq!(s.execute("edu.removeTool", &json!({"section": "envs", "name": "e2"})).unwrap()["removed"], true);
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("# kept") && text.contains("[runners.other]") && !text.contains("e1") && !text.contains("e2"), "{text}");
+    edu_tools::config::set_user_path(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Tests that point `tools.toml` somewhere else run one at a time (the path is process-wide).
+static USER_FILE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[test]
+fn a_deck_carries_the_tools_it_uses_and_imports_them_only_when_confirmed() {
+    let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-deck-tools-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (author, student) = (dir.join("author.toml"), dir.join("student.toml"));
+    std::fs::write(
+        &author,
+        "[envs.e]\npython = \"python3\"\n[runners.r]\ncmd = \"{python}\"\nargs = [\"{file}\"]\ndefault_env = \"e\"\n[runners.unused]\ncmd = \"x\"\n",
+    )
+    .unwrap();
+    std::fs::write(&student, "# mine\n").unwrap();
+    edu_tools::config::set_user_path(Some(author));
+    s.execute("edu.insertLaunch", &json!({"file": "/tmp/x.py", "runner": "r"})).unwrap();
+    let embedded = s.execute("edu.embedTools", &json!({})).unwrap();
+    assert_eq!(embedded["runners"], json!(["r"]));
+    assert_eq!(embedded["envs"], json!(["e"]), "the runner's default environment comes along");
+    let states = |s: &mut Session| {
+        s.execute("edu.deckTools", &json!({})).unwrap()["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["state"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(states(&mut s), ["same", "same"]);
+    edu_tools::config::set_user_path(Some(student.clone()));
+    assert_eq!(states(&mut s), ["missing", "missing"]);
+    let all = json!([{"section": "runners", "name": "r"}, {"section": "envs", "name": "e"}]);
+    assert!(s.execute("edu.importTools", &json!({"entries": all})).is_err(), "no import without confirmation");
+    assert_eq!(std::fs::read_to_string(&student).unwrap(), "# mine\n");
+    s.execute("edu.importTools", &json!({"entries": all, "confirm": true})).unwrap();
+    assert_eq!(states(&mut s), ["same", "same"]);
+    let text = std::fs::read_to_string(&student).unwrap();
+    assert!(text.contains("# mine"), "{text}");
     edu_tools::config::set_user_path(None);
     let _ = std::fs::remove_dir_all(&dir);
 }

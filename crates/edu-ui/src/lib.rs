@@ -86,6 +86,7 @@ fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     overlay::frame(app);
     console::frame(app);
     launch::frame(app);
+    tools_pane::frame(app);
     fit::frame(app);
 }
 

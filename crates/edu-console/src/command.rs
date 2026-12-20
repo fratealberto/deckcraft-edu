@@ -192,6 +192,21 @@ fn place(block: Xfrm, slide_w: f64, slide_h: f64) -> Xfrm {
 }
 
 fn run_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    run_code_here(s, p).map_err(|e| with_hint(s, e))
+}
+
+/// `e`, with a hint to import the deck's tools when it is about a runner or environment.
+pub(crate) fn with_hint(s: &Session, e: EngineError) -> EngineError {
+    match e {
+        EngineError::BadParams { cmd, msg } if msg.contains("runner") || msg.contains("environment") => {
+            let hint = s.doc().ok().and_then(|d| crate::deck_tools::missing_hint(&d.doc)).unwrap_or_default();
+            EngineError::BadParams { cmd, msg: format!("{msg}{hint}") }
+        }
+        e => e,
+    }
+}
+
+fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let id = id_param(RUN, p)?;
     let uid = s.doc()?.uid;
     // A console runs its block.
