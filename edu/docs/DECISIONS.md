@@ -395,3 +395,13 @@ complexity down. LaTeX (mitex) goes to the final to-do list. Found while probing
 needs the mitex Typst package (Apache-2.0, vendorable), which imports `xarrow` (GPL-3.0, not
 allowed: needs our own replacement). The downloaded mitex files were deleted.
 
+## D-046 — Typst blocked by licence rule 26 (pending the author's choice)
+Date: 2026-12-20 · Refs: O3, D-042, D-044, P3.1
+Found in P3.1, before adding the dependency: `cargo metadata` lists only crate licences (all
+allowlisted), but `typst-library` 0.15 always embeds data under licences that are not on the
+allowlist: hyphenation patterns in `hypher` (some LPPL, MPL), syntax grammars through `syntect` +
+`two-face` (the grammars D-031 rejected) and CSL styles in `hayagriva` (CC-BY-SA-3.0). None is
+behind a feature. Rule 26 (MUST): leave the dependency out until an RFC allows them. The probe
+also measured the cost: 33.6 MB of WASM, 9.0 MB gzipped. The `edu-typst` crate was not added;
+O3 is reopened and the author chooses between our own engine, an RFC, or a trimmed Typst fork.
+

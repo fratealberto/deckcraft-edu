@@ -377,3 +377,8 @@ Entry format:
 ## 2026-12-20 — P3.0 showcase deck
 - `edu/examples/showcase.cmds` + `src/lesson.py`; `build-demo.sh` builds both example decks with the
   release CLI, renders PNGs and `--open` starts the app on the showcase. Phase 3 plan in STATUS.
+
+## 2026-12-20 — P3.1 blocked: Typst's embedded data licences (D-046)
+- WASM probe: 33.6 MB (9.0 MB gzipped). `typst-library` always embeds hypher patterns (LPPL/MPL),
+  syntect/two-face grammars and hayagriva CSL styles (CC-BY-SA-3.0): not allowlisted (rule 26).
+  Crate not added; asked the author to choose the engine.

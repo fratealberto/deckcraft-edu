@@ -16,7 +16,7 @@
 | `two-face` | Extra syntaxes/themes for syntect | Grammars collected from many sources and licences; depends on syntect. | ✔ | rejected (D-031) |
 | `craft-markdown`, `craft-math`, `craft-latex` (craft-libs) | Markdown, equations (OMML/MathML/LaTeX math/UnicodeMath), LaTeX documents | Found in craft-libs during P1.6: **check these first** for F7/F10 (rule "reuse before writing", AGENTS.md rule 9) before `comrak`/`typst`. | ? | evaluate (Phase 2–3) |
 | `comrak` | Markdown + GFM tables (F7) | CommonMark-compliant, has a math (`$`) extension, gives an AST | ✔ | proposed |
-| `typst` + `typst-svg` | Math (and later PDF chapters, F10) | Best pure-Rust typesetting. Heavy, so evaluate the WASM size (O3). | ✔ | chosen (D-042), WASM size measured in P3.1 |
+| `typst` + `typst-svg` | Math (and later PDF chapters, F10) | Best pure-Rust typesetting. Crates all allowlisted, but `typst-library` embeds LPPL/MPL hyphenation patterns, the syntect/two-face grammars and CC-BY-SA-3.0 CSL styles (rule 26); 33.6 MB WASM, 9.0 MB gzipped. | ✔ | blocked (D-046) |
 | `mitex` | LaTeX math → Typst math | Lets authors keep writing LaTeX. Its output calls functions of the mitex Typst package (Apache-2.0, to vendor), which imports `xarrow` (GPL-3.0: must be replaced by our own code). | ✔ | deferred by the author (D-045): final to-do list |
 | AsciiMath → Typst | AsciiMath notation (F7a) | Existing crate if maintained and allowlisted, else our own small translator (D-042) | ✔ | to evaluate in P3.1 |
 | `craft-svg` (craft-libs, feature `draw`) | Draw SVG pictures in `render` (seam S2) | The craft-libs bounded entry point to usvg/resvg 0.48.1, already in `Cargo.lock` through the UI; its manifest asks apps to use it instead of usvg directly. MIT OR Apache-2.0. | ✔ | adopted (P1.3) |
