@@ -178,3 +178,19 @@ Entry format:
 - `check.sh --full`: all 8 steps pass (2528 tests, wasm included), 4m14s.
 - Refs: F1, C2, D-031, D-032. Next: P1.7 round trips.
 
+## 2026-12-20 — More highlighter languages; architecture diagrams
+- Author's request: the highlighter now covers Python, C, C++, Rust, JavaScript, TypeScript, Java, Go, Bash, PowerShell, MATLAB, JSON, YAML, TOML, INI, CSS, SCSS, HTML, XML, SVG, Markdown and AsciiDoc. New modes for markup (tags), Markdown and
+  AsciiDoc (by line) with embedded code coloured in its own language; CSS selectors vs properties.
+  `highlight.rs` split into `highlight/{lang,lexer,markup,tests}.rs`. 19 unit tests (one per
+  family, an input-preserving sweep of 50 broken samples × 22 languages, nesting limit, palette
+  contrast) + 4 integration tests. 64 KiB hostile inputs: 2.7 s for all 132 runs (dev profile),
+  measured, not asserted.
+- Checked by hand via `deckcraft-cli run --cmd-file`: AsciiDoc with a Python listing, PowerShell,
+  SVG with embedded CSS render as expected.
+- Open point: an explicit `rect` with another aspect ratio stretches the picture (seen in the check);
+  fit-inside-rect could be the better default (to decide with the author).
+- ARCHITECTURE.md §3b: four Mermaid diagrams (layers with new/modified/planned crates, class diagram
+  of new/derived/modified types, `edu.insertCode` sequence, where an element goes); validated with
+  the mermaid 11 parser (scratch install in /tmp, not in the repo).
+- Refs: F1, D-031 amendment.
+

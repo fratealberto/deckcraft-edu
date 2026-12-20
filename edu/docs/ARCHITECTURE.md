@@ -36,7 +36,7 @@
 | Theme tokens | craft facade roles (`draw.role(\|c\| c.accent.solid)`, `TypeRole`), `crates/ui-egui/src/sizes.json` via `theme::root_env()` | The `Tokens` struct in `ui-egui/src/theme.rs` is legacy (used only in `effect_presets.rs`); new code uses the craft roles. |
 | Layer rules | `xtask/src/layers.rs:35` `TABLE` | An unregistered crate is an error. Dependencies go strictly downwards; same-layer edges only through `INTRA_LAYER_ORDER` (empty). egui only at L6+. Apps are `Exempt`. |
 | Workspace | `Cargo.toml` | `members = ["crates/*", …]` (glob: `crates/edu-*` join automatically); `[workspace.dependencies]` holds the internal path crates; lints `[lints] workspace = true`. |
-| App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | One `edu::register()` at the top of each `main`, before the first `command_specs()`. |
+| App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | `edu_code::register()` at the top of each `main` (desktop, CLI) and of `start` (web), before the first `command_specs()` (S6, applied in P1.6). |
 
 **Finding that led to D-022**: a picture with Edu tags round-trips through `.deckcraft` and PPTX
 and opens in unmodified DeckCraft, while a new `ShapeKind` variant breaks opening in upstream builds
@@ -99,6 +99,277 @@ lives in `edu-core` (no duplication). Exact layer placement is checked against `
 A crate that defines engine commands depends on `engine` (L5), so it sits at L6 and registers its
 `CommandSpec`s through seam S4 from the apps; `edu-ui` depends on `ui-egui` through an
 `INTRA_LAYER_ORDER` entry (seam S6).
+
+## 3b. How Edu plugs into DeckCraft (diagrams)
+
+The diagrams use one colour code. **Upstream** (grey): DeckCraft code used as it is.
+**Modified** (orange): an upstream crate or type changed by a seam (`Sn`, see [SEAMS.md](SEAMS.md)).
+**New** (green): Edu code in `crates/edu-*`. **Planned** (dashed): designed, not written yet.
+Rust has no inheritance, so **derived** below means either a type that *implements* an upstream or
+Edu trait, or an upstream value *specialised by convention* (an Edu element is a `Shape` whose tags
+say what it is; `edu.insertCode` is a `CommandSpec` value registered from outside the engine).
+
+### Layers: new, modified and planned crates
+
+Arrows point from a crate to what it uses (always downwards, checked by `cargo xtask layers`).
+Only the edges that matter for Edu are drawn.
+
+```mermaid
+flowchart TB
+  classDef upstream fill:#eef1f5,stroke:#8a94a3,color:#1f2328
+  classDef seam fill:#ffe3b8,stroke:#c77700,color:#1f2328
+  classDef new fill:#cdeccd,stroke:#2e7d32,color:#1f2328
+  classDef planned fill:#ffffff,stroke:#2e7d32,stroke-dasharray:5 4,color:#1f2328
+  classDef lib fill:#e8e0f5,stroke:#6a4fa3,color:#1f2328
+
+  subgraph L7["L7 apps (S6: edu_code::register() first thing)"]
+    app["deckcraft (desktop)"]:::seam
+    cli["deckcraft-cli (run, mcp)"]:::seam
+    web["deckcraft-web (wasm)"]:::seam
+  end
+  subgraph L6["L6"]
+    uiegui["ui-egui<br/>S5 panes + overlays (planned)"]:::upstream
+    mcp["mcp"]:::upstream
+    educode["edu-code<br/>edu.code kind · lexer · edu.insertCode"]:::new
+    eduui["edu-ui<br/>overlays, panels"]:::planned
+  end
+  subgraph L5["L5"]
+    engine["engine<br/>S1 media refs, picture.change · S4 register_specs"]:::seam
+  end
+  subgraph L4["L4"]
+    pdf["pdf"]:::upstream
+    educore["edu-core<br/>envelope · tags · kind registry · fallback"]:::new
+  end
+  subgraph L3["L3"]
+    render["render<br/>S2 svg.rs, rasterize_svg"]:::seam
+    pptx["pptx<br/>S3 svg ↔ svgBlip"]:::seam
+    ppt["ppt"]:::upstream
+  end
+  subgraph L2["L2"]
+    format["format (.deckcraft)"]:::upstream
+    text["text"]:::upstream
+    media["media"]:::upstream
+    anim["anim"]:::upstream
+  end
+  subgraph L1["L1"]
+    model["model<br/>S1 PictureFill.svg"]:::seam
+    fonts["fonts"]:::upstream
+  end
+  subgraph L0["L0"]
+    geom["geom"]:::upstream
+    color["color"]:::upstream
+  end
+  craftsvg["craft-svg (craft-libs)"]:::lib
+
+  app --> educode
+  cli --> educode
+  web --> educode
+  app --> uiegui
+  cli --> mcp
+  eduui -.-> educode
+  eduui -.-> uiegui
+  educode --> educore
+  educode --> engine
+  engine --> pdf
+  engine --> pptx
+  engine --> format
+  educore --> render
+  educore --> fonts
+  educore --> model
+  render --> craftsvg
+  render --> model
+  pptx --> model
+  format --> model
+  model --> geom
+  model --> color
+```
+
+### Types: new, derived and modified
+
+```mermaid
+classDiagram
+  direction LR
+
+  class Shape {
+    <<upstream · model>>
+    +id: ShapeId
+    +name, descr: String
+    +xfrm: Option~Xfrm~
+    +kind: ShapeKind
+    +tags: Vec~(String, String)~
+  }
+  class PictureFill {
+    <<modified S1 · model>>
+    +media: MediaId
+    +svg: Option~MediaId~ (new)
+    +crop, artistic, …
+  }
+  class Presentation {
+    <<upstream · model>>
+    +media: Vec~MediaItem~
+    +add_media(name, type, bytes) MediaId
+    +alloc_id() u32
+  }
+  class Session {
+    <<upstream · engine>>
+    +execute(id, params) Value
+    +edit(f) T
+  }
+  class CommandSpec {
+    <<upstream · engine>>
+    +id, label, menu, params
+    +enabled: fn
+    +run: fn
+  }
+  class CommandRegistry {
+    <<modified S4 · engine::cmd>>
+    +command_specs() [CommandSpec]
+    +find_command(id) CommandSpec
+    +register_specs(SpecProvider) (new)
+  }
+  class SvgDrawing {
+    <<modified S2 · render>>
+    decode_at(): SVG branch (new)
+    paint::picture(): prefers svg (new)
+    +rasterize_svg(bytes, side) (new)
+  }
+  class PptxConvert {
+    <<modified S3 · pptx>>
+    picture_fill_to/from: svg ↔ svgBlip
+  }
+
+  class EduElement {
+    <<derived · a tagged picture Shape>>
+    kind = Picture(PictureFill: PNG + SVG)
+    tags EDU_KIND, EDU_VERSION, EDU_PAYLOAD
+  }
+  class EduInsertCode {
+    <<derived · CommandSpec value>>
+    id = "edu.insertCode"
+    run = insert_code()
+  }
+
+  class Envelope {
+    <<new · edu-core::element>>
+    +kind: String
+    +version: u32
+    +data: Value
+    +read(Shape) Option~Envelope~$
+    +write(Shape, Envelope)$
+    +repair_tags(Shape)$
+  }
+  class ExtensionKind {
+    <<interface · new · edu-core::registry>>
+    +kind() str
+    +version() u32
+    +migrate(Envelope) Envelope
+    +fallback(Envelope) Fallback
+  }
+  class KindRegistry {
+    <<new · edu-core::registry>>
+    +register(ExtensionKind)$
+    +get(kind) ExtensionKind$
+  }
+  class Fallback {
+    <<new · edu-core::fallback>>
+    +svg: bytes
+    +png: bytes
+    +width_pt, height_pt
+    +text_lines(lines, TextStyle) Fallback$
+  }
+  class Code {
+    <<derived · implements ExtensionKind · edu-code>>
+  }
+  class CodeData {
+    <<new · edu-code::kind>>
+    +language, text: String
+    +style: CodeStyle
+    +other: Map (unknown keys kept)
+  }
+  class Highlighter {
+    <<new · edu-code::highlight>>
+    +highlight(text, language, theme) Highlighted
+    Lang tables · Lexer (code, CSS, markup, Markdown, AsciiDoc)
+  }
+
+  Shape *-- PictureFill : kind = Picture
+  Shape <|-- EduElement : specialised by tags
+  CommandSpec <|-- EduInsertCode : a value of
+  CommandRegistry o-- CommandSpec
+  CommandRegistry o-- EduInsertCode : via register_specs (S4)
+  ExtensionKind <|.. Code : implements
+  KindRegistry o-- ExtensionKind
+  EduElement ..> Envelope : EDU_PAYLOAD
+  Code ..> CodeData : reads
+  Code ..> Highlighter : colours
+  Code ..> Fallback : builds
+  Fallback ..> SvgDrawing : rasterize_svg → PNG
+  EduInsertCode ..> Session : edit()
+  Session ..> Presentation : add_media, push shape
+  Presentation o-- Shape
+  PptxConvert ..> PictureFill : svg ↔ svgBlip
+  SvgDrawing ..> PictureFill : draws svg first
+```
+
+### Flow of `edu.insertCode` (P1.6)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as GUI · deckcraft-cli run · MCP run_command
+  participant S as engine::Session (upstream)
+  participant R as command registry (S4)
+  participant I as edu-code insert_code (new)
+  participant K as edu-code kind + highlight (new)
+  participant F as edu-core fallback (new)
+  participant RS as render::rasterize_svg (S2)
+  participant P as Presentation (upstream)
+  Note over R: at start-up each app calls edu_code::register() (S6):<br/>kind into the Edu registry, specs into the engine registry
+  C->>S: execute("edu.insertCode", params)
+  S->>R: find_command(id)
+  R-->>S: CommandSpec (built-ins, then extras)
+  S->>I: run(session, params)
+  I->>K: kind::fallback(CodeData)
+  K->>K: highlight: lexer → coloured spans
+  K->>F: text_lines(lines, style)
+  F->>F: glyph outlines (fonts) → SVG paths
+  F->>RS: rasterize_svg(svg, side)
+  RS-->>F: RGBA → PNG
+  F-->>I: Fallback {svg, png, size}
+  I->>S: edit(closure on doc and selection)
+  S->>P: add_media(PNG), add_media(SVG), alloc_id()
+  S->>P: push Picture {media, svg} with EDU_* tags
+  S-->>C: {id, syntax} — one undo step, rolled back on error
+```
+
+### Where an Edu element goes
+
+```mermaid
+flowchart LR
+  classDef upstream fill:#eef1f5,stroke:#8a94a3,color:#1f2328
+  classDef seam fill:#ffe3b8,stroke:#c77700,color:#1f2328
+  classDef new fill:#cdeccd,stroke:#2e7d32,color:#1f2328
+
+  el["Edu element<br/>picture: PNG + SVG<br/>tags: EDU_*"]:::new
+  dc[".deckcraft<br/>format: tags + svg field (no seam)"]:::upstream
+  px["PPTX<br/>S3: svgBlip · p:custDataLst tags"]:::seam
+  rd["render<br/>S2: SVG first, else PNG"]:::seam
+  pdf["PDF export<br/>raster picture"]:::upstream
+  view["editor · slideshow · PNG export"]:::upstream
+  pp["PowerPoint: draws the SVG<br/>LibreOffice: draws the PNG<br/>both keep the tags"]:::upstream
+  up["unmodified DeckCraft: draws the PNG,<br/>keeps the tags, drops svg on save"]:::upstream
+  rebuild["Edu: ExtensionKind::fallback<br/>rebuilds both pictures from the payload"]:::new
+
+  el --> dc
+  el --> px
+  el --> rd
+  el --> pdf
+  rd --> view
+  px --> pp
+  dc --> up
+  up -.-> rebuild
+  pp -.-> rebuild
+```
 
 ## 4. Key flows
 

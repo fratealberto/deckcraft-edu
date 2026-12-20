@@ -201,3 +201,15 @@ are refused. Commands from outside the engine join the registry through seam S4
 first thing in `main`/`start` (seam S6).
 Why: `insert.picture`'s helpers are crate-private, and going through it would base64 the PNG and
 still need a second edit for the SVG and tags.
+
+**D-031 amendment · 2026-12-20 · More languages, and markup read by structure.** At the author's
+request the lexer covers Python, C, C++, Rust, JavaScript, TypeScript, Java, Go, Bash, PowerShell, MATLAB, JSON, YAML, TOML, INI, CSS, SCSS, HTML, XML, SVG, Markdown and AsciiDoc. Shell-like languages add variables, options and here-strings
+(PowerShell: case-insensitive keywords, backtick escapes, `Verb-Noun` cmdlets); YAML, TOML and INI
+add keys and sections; CSS tells selectors from properties with a stack of open blocks (at-rule
+blocks hold rules). HTML, XML and SVG are read tag by tag; Markdown and AsciiDoc line by line.
+Code inside them is coloured in its own language: `<script>` as JavaScript, `<style>` as CSS,
+Markdown fences and AsciiDoc `[source,lang]` listings by their language (nesting at most 3 deep).
+Every language gives back its input exactly on broken input (tested); 64 KiB of hostile input
+lexes in milliseconds per language (measured once, not asserted: AGENTS.md rule 28).
+The code is split into `highlight/{lang,lexer,markup}.rs`.
+

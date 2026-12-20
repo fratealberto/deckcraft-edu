@@ -9,7 +9,9 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-_Nothing._ P1.6 done: seam S4, `edu-code` (own lexer D-031, command D-032), seam S6 in the 3 apps.
+_Nothing._ P1.6 done: seam S4, `edu-code` (own lexer D-031 + amendment: 22 languages incl. markup,
+Markdown, AsciiDoc), command D-032, seam S6 in the 3 apps. ARCHITECTURE.md §3b has Mermaid diagrams.
+Open question for the author: should an explicit `rect` keep the code's aspect ratio (fit inside)?
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
