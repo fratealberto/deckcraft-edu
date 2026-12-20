@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-20 (4th session, autonomous) · **Phase:** 4 (tools and execution) done except P4.7 · **Branch:** `edu/main`
+**Updated:** 2026-12-21 (night, autonomous) · **Phase:** 4 done except P4.7; Phase 5 started (P5.1, P5.3 part) · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -89,16 +89,18 @@ morning". Small gaps, no decisions needed:
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. Author review of the "Deferred to the author" list (D-051…D-057), then mark them final or
-   change them. Try the preview binary: `~/edu-preview/deckcraft` (Edu tab: Launch Button, Tools
-   Pane; in the show Ctrl+J).
-2. Phase 4 left: P4.7 `edu-runner` (needs the security model agreed first). Small gaps: launch
-   buttons can't be pressed by keyboard in the show; show console has no
-   context-menu entry (needs an upstream seam); docs providers not editable in the Tools pane.
-3. Phase 3 math (P3.3/P3.3b) still waits for the engine decision (D-046). The author's
-   `tools.toml` has no `[renderers]`: ask before adding one.
+1. Author (morning): review "Deferred to the author" (D-051…D-058) and the Edu-tab overflow
+   proposal. Try `~/edu-preview/deckcraft`: Edu tab ▸ Documentation Pane with folder
+   `edu/examples/docs-sample`; Tools Pane ▸ Show: Diagram renderers; in the show Tab/Enter on a
+   launch button, Ctrl+J then Up/Down for history.
+2. Phase 5 next, once D-058's open points are decided: where imported bundles live, running a
+   `[docs.providers.*]` provider (with confirmation, C5), rendered pages (needs `edu-markdown`
+   layout in the pane), then the `edu.docs` slide element (P5.4; large data → Phase 4b carrier).
+3. Still waiting: P4.7 security model; P3.3 math engine (D-046); `[renderers]` in your real
+   `tools.toml` only if you ask.
 4. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`; `gh` is not
-   installed); presenter-window buttons bypass interactive highlights (D-040).
+   installed); presenter-window buttons bypass interactive highlights (D-040); show console has
+   no context-menu entry (needs an upstream seam); docs providers not editable in the Tools pane.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
 --control-token-file /tmp/educheck/tok > app.log 2>&1 & echo $! > app.pid)`, then
 `deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`
