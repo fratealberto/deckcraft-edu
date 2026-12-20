@@ -28,9 +28,9 @@ pub mod canvas;
 pub mod confined_files;
 pub mod control;
 pub mod dialogs;
-// EDU-SEAM(S5a): repair offer for DeckCraft Edu elements (edu/docs/SEAMS.md).
 pub mod doc_window;
-mod edu_repair;
+mod edu_repair; // EDU-SEAM(S5a): Edu repair offer (edu/docs/SEAMS.md)
+pub mod extensions; // EDU-SEAM(S5): panes, menu items and frame hooks of crates above
 pub mod eyedropper;
 pub mod flavor;
 pub mod i18n;

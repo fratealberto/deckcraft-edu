@@ -309,7 +309,7 @@ pub(crate) const LOG_DIR: &str = "logs";
 
 fn main() -> eframe::Result {
     // EDU-SEAM(S6): Edu commands join the registry before anything builds it (edu/docs/SEAMS.md).
-    if let Err(e) = edu_app::register() {
+    if let Err(e) = edu_ui::register() {
         eprintln!("DeckCraft Edu: {e}");
     }
     let Some(arguments) = prepare_launch() else { return Ok(()) };

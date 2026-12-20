@@ -1,0 +1,19 @@
+[package]
+name = "edu-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu in the window: the Code Block pane, context-menu items and redraw after a resize"
+
+[lints]
+workspace = true
+
+[dependencies]
+craft = { workspace = true, features = ["ui"] }
+deckcraft-engine = { workspace = true }
+deckcraft-ui-egui = { workspace = true }
+edu-app = { path = "../edu-app" }
+edu-code = { path = "../edu-code" }
+edu-core = { path = "../edu-core" }
+egui = { workspace = true }
+serde_json = { workspace = true }

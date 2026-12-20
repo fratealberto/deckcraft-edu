@@ -45,6 +45,7 @@ deckcraft-ui-egui = { path = "crates/ui-egui" }
 # EDU-SEAM(S6): DeckCraft Edu crates the apps use (edu/docs/SEAMS.md).
 edu-app = { path = "crates/edu-app" }
 edu-code = { path = "crates/edu-code" }
+edu-ui = { path = "crates/edu-ui" }
 deckcraft-media = { path = "crates/media" }
 
 # foundation

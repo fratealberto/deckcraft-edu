@@ -24,7 +24,7 @@
 - [x] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint (LibreOffice skipped: not installed on the author's machine); open an Edu deck in unmodified upstream DeckCraft
 - [x] P1.8a Repair on request (D-034): `edu-core::repair`, crate `edu-app` with `edu.check` / `edu.refresh {ids?}`, GUI notice with a Repair action (seam S5a); repairs decks saved by upstream DeckCraft (lost SVG) and by PowerPoint (SVG-only pictures DeckCraft can't read)
 - [ ] P1.8c Report upstream (with the author's OK): craft-drawingml `blip_fill` drops a picture whose `a:blip` has only an `asvg:svgBlip` (no raster `r:embed`), as PowerPoint saves it; fix belongs in storytold/craft-libs
-- [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers, highlighted lines); resizing with the handles re-renders the element (`edu.updateCode` at drag end); locate the slideshow overlay hook (needed by F12 and F1b)
+- [x] P1.8 Seam S5 (D-035): Code Block pane (code, language, theme, font, size, line numbers, highlighted lines, first line; Apply/Insert) in crate `edu-ui`; context-menu item; redraw after any resize in the same undo step; slide-show overlay hook located (`show/ui.rs:208-223`). Scrollable overlay deferred to the overlay hooks (F1b/O7, F12)
 - [ ] P1.8b Decide O7 and plan code walkthrough steps (F1b)
 - [ ] P1.9 Demo deck in `edu/examples/`; screenshots; draft upstream proposal for S1–S5 (DEVELOPER_GUIDE §E)
 

@@ -90,7 +90,11 @@ impl Content<'_, '_> {
                 "smartart" => &words.smartart,
                 "thesaurus" => &words.thesaurus,
                 "revisions" => &words.revisions,
-                _ => &words.pane,
+                // EDU-SEAM(S5): panes of registered extensions (edu/docs/SEAMS.md).
+                other => match crate::extensions::pane(other) {
+                    Some(extension) => return Label::from(tl!(extension.title)),
+                    None => &words.pane,
+                },
             },
         }
         .clone()
@@ -163,7 +167,12 @@ impl PaneContent<Pane> for Content<'_, '_> {
                 "smartart" => smartart(&mut app, ui),
                 "thesaurus" => thesaurus(&mut app, ui),
                 "revisions" => revisions(&mut app, ui),
-                _ => {}
+                // EDU-SEAM(S5): panes of registered extensions (edu/docs/SEAMS.md).
+                other => {
+                    if let Some(extension) = crate::extensions::pane(other) {
+                        (extension.body)(&mut app, ui);
+                    }
+                }
             },
         }
     }

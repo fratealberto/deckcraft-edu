@@ -13,7 +13,7 @@ workspace = true
 [dependencies]
 craft-nightly = { workspace = true }
 deckcraft-engine = { workspace = true }
-edu-app = { workspace = true } # EDU-SEAM(S6)
+edu-ui = { workspace = true } # EDU-SEAM(S6)
 deckcraft-ui-egui = { workspace = true }
 deckcraft-media = { workspace = true }
 craft = { workspace = true, features = ["ui-app", "window", "gpu-startup", "quit", "dialogs", "platform", "platform-clipboard-system", "automation", "settings", "font-catalog"] }

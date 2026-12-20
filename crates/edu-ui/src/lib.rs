@@ -1,0 +1,46 @@
+//! # edu-ui — DeckCraft Edu in the window
+//!
+//! ## What it does
+//! The desktop and web apps call [`register`] at start-up: it registers every Edu kind and command
+//! (`edu_app::register`) and adds Edu's parts of the window through seam S5:
+//! - the **Code Block** task pane ([`pane`]), opened from the canvas context menu of a code block
+//!   (`view.pane {pane: "edu.code"}`), to edit a block's code and style or insert a new one;
+//! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
+//!   more or fewer lines and columns instead of stretching the picture (D-033).
+//!
+//! Everything changes the presentation through commands (`edu.insertCode`, `edu.updateCode`), so
+//! the pane does nothing the automation interface can't do.
+//!
+//! ## Libraries used and why
+//! - `deckcraft-ui-egui`: `SlideApp` and the extension registry (seam S5).
+//! - `craft` (`ui` feature): the same widgets, theme tokens and translation as upstream's panes.
+//! - `egui`: the `Ui` the widgets draw into, and its memory for the pane's draft.
+//!
+//! ## Rust concepts used here
+//! - A `static` holding a struct of `fn` pointers and `&'static` slices (`static EXTENSION`) is a
+//!   value built at compile time, so the registry can keep a `&'static` reference to it.
+//!
+//! ## Upstream touch points
+//! - `deckcraft_ui_egui::extensions::register_extension` (seam S5); the desktop and web entry
+//!   points call [`register`] (seam S6).
+//! - `xtask/src/layers.rs` (seam S6): layer L6, after `ui-egui` and `edu-app` in `INTRA_LAYER_ORDER`.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+#![forbid(unsafe_code)]
+
+pub mod fit;
+mod pane;
+
+use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, register_extension};
+
+static EXTENSION: Extension = Extension {
+    panes: &[ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body }],
+    shape_menu: Some(pane::menu),
+    frame: Some(fit::frame),
+};
+
+/// Make every Edu kind, command and window part known. Call it once, before the app starts.
+pub fn register() -> Result<(), &'static str> {
+    edu_app::register()?;
+    register_extension(&EXTENSION);
+    Ok(())
+}

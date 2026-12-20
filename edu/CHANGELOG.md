@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Code Block pane** (right-click a code block ▸ Code Block…): edit the code, language, theme,
+  font, size, line numbers, highlighted lines (`3, 5-7`) and first line shown, then Apply; with no
+  block selected it inserts a new one. Resizing a code block (handles or Size and Position) redraws
+  it at the new size instead of stretching it; one Undo restores both.
 - Repair of out-of-date Edu pictures (D-034): opening a presentation whose code blocks lost their
   SVG (saved by DeckCraft without Edu) or their picture (saved by PowerPoint) shows a notice with a
   **Repair** button; nothing changes unless you press it, and Undo reverts it. Headless:

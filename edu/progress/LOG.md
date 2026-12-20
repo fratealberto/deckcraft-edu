@@ -258,3 +258,24 @@ Entry format:
   ROADMAP P4.5b, P4.5c.
 - Open: P1.8c report the SVG-only picture issue to craft-libs (needs the author's OK).
 - Refs: F9, F1, F5e, F5f, D-022, D-034.
+
+## 2026-12-20 — P1.8 Code Block pane and redraw after resize (D-035)
+- Seam S5 in `ui-egui` (`extensions.rs` + three one-line hooks): task panes by id, items at the
+  end of the selection's context menu, a per-frame hook. New crate `edu-ui` (L6; desktop and web
+  call `edu_ui::register()`, CLI `edu_app::register()`).
+- Code Block pane: code (monospace, Tab inserts), language, theme, font, size, line numbers,
+  highlighted lines (`3, 5-7`), first line; Apply → `edu.updateCode`, Revert, Insert when nothing
+  is selected. Context menu "Code Block…".
+- Redraw after resize: first by watching the pointer gesture; the GUI check showed a drag sent in
+  one frame (control channel batch) was missed, so the trigger is now "a new undo step appeared,
+  no gesture running, redo empty" → catches handles, Size and Position, `shape.resize`; the redraw
+  step is folded into the edit's step (one Undo restores both). Undo/Redo never trigger it.
+- Slide-show overlay hook located: `show/ui.rs:208-223` (after `show_at(ui, pass.rect)`).
+- Checked: unit test (highlight ranges), 2 integration tests (drag across frames with undo/redo;
+  resize by command; stretched block in another document untouched). GUI (release, control
+  channel): pane screenshot looks native; access tree has a Group "Code Block", MultilineTextInput
+  "Code", ComboBox Language/Theme, CheckBox "Line numbers", SpinButtons, Buttons Apply/Revert;
+  unchecking Line numbers + Apply updated the payload; a 3-frame drag redrew at 682×228 pt.
+- Author's question: blocks are pictures for now (no scroll/run/interaction in the slide): normal
+  in Phase 1; scrolling via "first line shown", run in Phase 4, live overlays with F1b/F12.
+- Refs: F1, F8, D-033, D-035.

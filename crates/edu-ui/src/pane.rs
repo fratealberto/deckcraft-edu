@@ -1,0 +1,239 @@
+//! # pane — the Code Block task pane
+//!
+//! ## What it does
+//! With one code block selected, the pane shows its code and settings in a draft; **Apply** sends
+//! the draft to `edu.updateCode`. With no code block selected, the same form inserts a new block
+//! (`edu.insertCode`). The canvas context menu of a code block gets a "Code Block…" item that opens
+//! the pane.
+//!
+//! ## Libraries used and why
+//! `craft` widgets (text and number fields, select, checkbox, buttons) as in upstream's panes, so
+//! the pane looks native, follows the theme and is keyboard and screen-reader accessible.
+//!
+//! ## Rust concepts used here
+//! - `ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(id))` keeps the draft in egui's memory
+//!   between frames; the type must be `Clone + Send + Sync + Default`.
+//!
+//! ## Upstream touch points
+//! - `SlideApp::run` (commands), `SlideApp::session` (the selection), `view.pane`.
+
+use craft::i18n::Word;
+use craft::ui::buttons::Button;
+use craft::ui::choice::Checkbox;
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::display::{Shade, Text};
+use craft::ui::form::Field;
+use craft::ui::layout_components::Row;
+use craft::ui::menu::MenuItem;
+use craft::ui::pickers::Select;
+use craft::ui::runtime::commands::CommandRef;
+use craft::ui::text::{NumberField, TextField};
+use deckcraft_engine::model::Shape;
+use deckcraft_ui_egui::{SlideApp, tl};
+use edu_code::highlight;
+use edu_code::kind::{self, CodeData};
+use edu_core::element;
+use egui::Ui;
+use serde_json::{Value, json};
+
+/// The pane's `view.pane` id.
+pub(crate) const ID: &str = "edu.code";
+
+/// The form's values, kept between frames.
+#[derive(Clone, Debug, Default)]
+struct Draft {
+    /// The block the draft was read from (`None`: a new block), and whether it was read at all.
+    loaded: Option<Option<u32>>,
+    text: String,
+    language: String,
+    font: String,
+    size: f64,
+    theme: String,
+    line_numbers: bool,
+    highlight: String,
+    first_line: f64,
+}
+
+impl Draft {
+    fn from_block(id: Option<u32>, data: &CodeData) -> Self {
+        Draft {
+            loaded: Some(id),
+            text: data.text.clone(),
+            language: highlight_name(&data.language),
+            font: data.style.font.clone().unwrap_or_else(|| kind::DEFAULT_FONT.into()),
+            size: data.style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
+            theme: data.style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
+            line_numbers: data.style.line_numbers.unwrap_or(false),
+            highlight: ranges_text(&data.highlight),
+            first_line: data.view.map_or(1, |v| v.first_line) as f64,
+        }
+    }
+
+    /// The command parameters for these values; an error names a field the user must fix.
+    fn params(&self) -> Result<Value, &'static str> {
+        let highlight = parse_ranges(&self.highlight).ok_or("Highlighted lines must look like 3, 5-7")?;
+        Ok(json!({
+            "text": self.text,
+            "language": self.language,
+            "font": self.font,
+            "size": self.size,
+            "theme": self.theme,
+            "line_numbers": self.line_numbers,
+            "highlight": highlight,
+            "first_line": self.first_line.max(1.0).round() as u64,
+        }))
+    }
+}
+
+/// The selected code block: its id and data, when exactly one is selected on the current slide.
+fn selected(app: &SlideApp) -> Option<(u32, CodeData)> {
+    let d = app.session.active()?;
+    let [shape] = d.selected_shapes()[..] else { return None };
+    block(shape).map(|data| (shape.id.0, data))
+}
+
+fn block(shape: &Shape) -> Option<CodeData> {
+    let envelope = element::read(shape).ok()??;
+    (envelope.kind == kind::KIND).then(|| serde_json::from_value(envelope.data).ok())?
+}
+
+/// The grammar's display name for a stored language (`py` → `Python`); unknown names stay.
+fn highlight_name(language: &str) -> String {
+    highlight::highlight("", language, highlight::DEFAULT_THEME).map(|h| h.syntax).unwrap_or_else(|_| language.to_string())
+}
+
+/// `[[3, 3], [5, 7]]` → `3, 5-7`.
+fn ranges_text(ranges: &[[usize; 2]]) -> String {
+    ranges.iter().map(|[a, b]| if a == b { a.to_string() } else { format!("{a}-{b}") }).collect::<Vec<_>>().join(", ")
+}
+
+/// `3, 5-7` → `[3, [5, 7]]` for the commands; `None` when a part isn't a line or a range.
+fn parse_ranges(text: &str) -> Option<Vec<Value>> {
+    let line = |s: &str| s.trim().parse::<u64>().ok().filter(|n| *n > 0);
+    text.split([',', ';'])
+        .filter(|part| !part.trim().is_empty())
+        .map(|part| match part.split_once('-') {
+            Some((a, b)) => Some(json!([line(a)?, line(b)?])),
+            None => line(part).map(|n| json!(n)),
+        })
+        .collect()
+}
+
+pub(crate) fn menu(app: &mut SlideApp, ui: &mut Ui) {
+    if selected(app).is_some() {
+        MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": ID}))).label(tl!("Code Block…")).show(ui);
+    }
+}
+
+pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
+    let current = selected(app);
+    let id = egui::Id::unique(ID);
+    let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(id).clone());
+    let target = current.as_ref().map(|(id, _)| *id);
+    if draft.loaded != Some(target) {
+        draft = match &current {
+            Some((id, data)) => Draft::from_block(Some(*id), data),
+            None => Draft::from_block(None, &CodeData::default()),
+        };
+    }
+    if target.is_none() {
+        Text::new(Word::plain(tl!("No code block is selected: these settings insert a new one."))).shade(Shade::Muted).show(ui);
+    }
+    form(ui, &mut draft);
+    let label = if target.is_some() { tl!("Apply") } else { tl!("Insert Code Block") };
+    let mut submit = false;
+    Row::new().show(ui, |ui, _| {
+        submit = Button::new(label).show(ui).clicked();
+        if target.is_some() && Button::new(tl!("Revert")).show(ui).clicked() {
+            draft.loaded = None;
+        }
+    });
+    if submit {
+        match draft.params() {
+            Err(problem) => app.set_status(tl!(problem)),
+            Ok(mut params) => {
+                let command = match target {
+                    Some(block) => {
+                        params["id"] = json!(block);
+                        "edu.updateCode"
+                    }
+                    None => "edu.insertCode",
+                };
+                match app.run(command, params) {
+                    // Read the block back: the command may have normalised a value.
+                    Ok(_) => draft.loaded = None,
+                    Err(e) => app.set_status(e),
+                }
+            }
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(id, draft));
+}
+
+fn form(ui: &mut Ui, draft: &mut Draft) {
+    Field::new(Word::plain(tl!("Code"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Code")), Bind::bound(&mut draft.text)).mono().lines(12).tab_inserts(true).sizing(Sizing::FillWidth).show(ui);
+    });
+    let languages: Vec<Entry<String>> = std::iter::once(("", tl!("Plain text")))
+        .chain(highlight::language_names().into_iter().map(|name| (name, name)))
+        .map(|(value, label)| Entry::new(value.to_string(), Word::plain(label)))
+        .collect();
+    select(ui, tl!("Language"), &mut draft.language, &languages);
+    let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
+    select(ui, tl!("Theme"), &mut draft.theme, &themes);
+    Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.font)).sizing(Sizing::FillWidth).show(ui);
+    });
+    number(ui, tl!("Size (pt)"), &mut draft.size);
+    if let Some(on) = Checkbox::new(Bind::given(draft.line_numbers)).label(Word::plain(tl!("Line numbers"))).show(ui).events.committed() {
+        draft.line_numbers = *on;
+    }
+    Field::new(Word::plain(tl!("Highlighted lines"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Highlighted lines")), Bind::bound(&mut draft.highlight))
+            .placeholder(Word::plain("3, 5-7"))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
+    number(ui, tl!("First line shown"), &mut draft.first_line);
+}
+
+fn select(ui: &mut Ui, label: &'static str, value: &mut String, entries: &[Entry<String>]) {
+    let current = entries.iter().find(|e| e.value() == Some(&*value)).or(entries.first()).and_then(|e| e.value().cloned()).unwrap_or_default();
+    let mut field = Field::new(Word::plain(label))
+        .show(ui, |ui, _| Select::new(Word::plain(label), Bind::given(current.clone()), entries).show(ui).events.committed().cloned());
+    if let Some(chosen) = field.settle(|_, v| v.take()).flatten() {
+        *value = chosen;
+    }
+}
+
+fn number(ui: &mut Ui, label: &'static str, value: &mut f64) {
+    let mut field = Field::new(Word::plain(label))
+        .show(ui, |ui, _| NumberField::new(Word::plain(label), Bind::given(Some(*value))).show(ui).events.committed().copied().flatten());
+    if let Some(v) = field.settle(|_, v| v.take()).flatten() {
+        *value = v;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn highlighted_lines_read_back_as_written() {
+        for text in ["3", "3, 5-7", "1-2, 10"] {
+            let parsed = parse_ranges(text).unwrap();
+            let ranges: Vec<[usize; 2]> = parsed
+                .iter()
+                .map(|v| match v {
+                    Value::Array(pair) => [pair[0].as_u64().unwrap() as usize, pair[1].as_u64().unwrap() as usize],
+                    n => [n.as_u64().unwrap() as usize; 2],
+                })
+                .collect();
+            assert_eq!(ranges_text(&ranges), text);
+        }
+        assert_eq!(parse_ranges(" ").unwrap(), Vec::<Value>::new(), "empty clears");
+        for bad in ["x", "0", "3-", "-4", "2-a"] {
+            assert!(parse_ranges(bad).is_none(), "{bad}");
+        }
+    }
+}

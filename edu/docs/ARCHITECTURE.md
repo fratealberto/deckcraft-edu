@@ -339,9 +339,17 @@ Upstream's `CLAUDE.md` imports `AGENTS.md` for AI assistants. We append one line
   MCP all see them; undo and rollback work as for built-ins.
 - **Tests.** Extras follow built-ins; a late registration is refused.
 
-### S5 — UI hooks for panes and overlays (planned, P1.8)
-Registries for extra side panes and canvas/slide-show overlays in `ui-egui`, so Edu UI lives in an
-Edu crate.
+### S5 — UI extensions: panes, menu items, frame hook (applied, P1.8, D-035)
+- **Change.** New file `crates/ui-egui/src/extensions.rs`: `Extension {panes, shape_menu, frame}`
+  and `register_extension`. Three one-line hooks: `panels.rs` asks it for the title and body of a
+  `Pane::Task` id upstream doesn't know; `canvas/context_menu.rs` calls `shape_menu` at the end of
+  the selection's items; `app.rs` calls `frame` once per frame next to the repair offer.
+- **Effect.** All Edu window code lives in `edu-ui`; `ui-egui` knows nothing of Edu. An extension
+  changes the deck only through commands, like upstream's panes.
+- **Next (F1b, F12).** Slide-show overlays: the slide is drawn in `show/ui.rs:208-223`
+  (`with_canvas_space` → `RasterDisplay::…show_at(ui, pass.rect)`); an `overlay` entry in
+  `Extension` would be called right after, with `pass.rect` and the slide index. Editor overlays
+  would go after `handles::show` in `canvas.rs`.
 
 ### S5a — Repair offer when a document opens (applied, P1.8a, D-034)
 - **Change.** New file `crates/ui-egui/src/edu_repair.rs`; in `lib.rs` the module and a
@@ -420,7 +428,19 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.check` | — | `{elements, repairable, findings: [{slide, id, kind, problems, error?}]}` |
 | `edu.refresh` | `ids?` (default: every repairable element) | `{repaired: [id]}`, one undo step; nothing changes when nothing needs it |
 
-### 5.4 Planned crates
+### 5.4 `edu-ui` (L6): Edu in the window
+- **`register()`** — `edu_app::register()` plus the S5 extension; desktop and web call it (S6),
+  the CLI calls `edu_app::register()`.
+- **`pane`** — the **Code Block** task pane (`view.pane {pane: "edu.code"}`, or "Code Block…" in the
+  canvas context menu of a block): code (monospace, Tab inserts), language, theme, font, size, line
+  numbers, highlighted lines (`3, 5-7`), first line shown; **Apply** runs `edu.updateCode`,
+  **Revert** reloads the block. With no block selected the same form inserts one
+  (`edu.insertCode`). The draft lives in egui memory, so typing changes nothing until Apply.
+- **`fit`** — after each new undo step (not Undo/Redo), selected code blocks whose size no longer
+  matches their window are redrawn (`edu.updateCode`) and that step is folded into the edit's step:
+  one Undo restores size and picture together (D-035).
+
+### 5.5 Planned crates
 
 | Crate | Layer (target) | Responsibility | Desktop-only parts |
 |-------|----------------|----------------|--------------------|
@@ -429,10 +449,9 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu-tools` | L4 (logic) | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI); the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |
 | `edu-export` | L6 | Lesson model → HTML site and Typst → PDF chapters; lesson-folder packaging (F11) | — |
-| `edu-ui` | L6 | egui overlays, property panels, style presets, tools editor, console, docs browser (through S5) | — |
 
-Layers are checked against `xtask/src/layers.rs` when each crate is created; `edu-ui` will need an
-`INTRA_LAYER_ORDER` entry to use `ui-egui` (same layer).
+Layers are checked against `xtask/src/layers.rs` when each crate is created. Later UI (style
+presets, tools editor, console, docs browser, overlays) goes into `edu-ui`.
 
 ---
 
@@ -464,11 +483,11 @@ flowchart TB
     web["deckcraft-web (wasm)"]:::seam
   end
   subgraph L6["L6"]
-    uiegui["ui-egui<br/>S5a repair notice · S5 panes + overlays (planned)"]:::seam
+    uiegui["ui-egui<br/>S5 extensions · S5a repair notice"]:::seam
     eduapp["edu-app<br/>register() · edu.check · edu.refresh"]:::new
     mcp["mcp"]:::upstream
     educode["edu-code<br/>edu.code kind · lexer · edu.insertCode"]:::new
-    eduui["edu-ui<br/>overlays, panels"]:::planned
+    eduui["edu-ui<br/>Code Block pane · redraw after resize"]:::new
   end
   subgraph L5["L5"]
     engine["engine<br/>S1 media refs, picture.change · S4 register_specs"]:::seam
@@ -498,17 +517,18 @@ flowchart TB
   end
   craftsvg["craft-svg (craft-libs)"]:::lib
 
-  app --> eduapp
+  app --> eduui
   cli --> eduapp
-  web --> eduapp
+  web --> eduui
   eduapp --> educode
   eduapp --> educore
   eduapp --> engine
   uiegui -. "edu.check / edu.refresh by id" .-> eduapp
   app --> uiegui
   cli --> mcp
-  eduui -.-> educode
-  eduui -.-> uiegui
+  eduui --> eduapp
+  eduui --> uiegui
+  eduui --> educode
   educode --> educore
   educode --> engine
   engine --> pdf
@@ -805,7 +825,7 @@ something to reuse, and finish with a checkpoint (`edu/scripts/check.sh`, docs, 
 3. Implement `ExtensionKind` (kind id, version, `fallback` from the payload, reusing
    `edu_core::fallback` or adding shared helpers there).
 4. Write its commands like `edu-code/src/command.rs`; expose `register()`.
-5. Call `register()` from the apps (S6) or, once it exists, from the single `edu-ui` registration.
+5. Call its `register()` from `edu_app::register()` (the apps don't change).
 6. Integration tests in `tests/it/main.rs`: insert, update, undo, hostile parameters, picture size.
 7. Check headless reach: `deckcraft-cli describe <id>`, `run --cmd`, MCP `run_command`.
 

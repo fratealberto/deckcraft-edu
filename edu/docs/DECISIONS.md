@@ -213,6 +213,25 @@ Every language gives back its input exactly on broken input (tested); 64 KiB of 
 lexes in milliseconds per language (measured once, not asserted: AGENTS.md rule 28).
 The code is split into `highlight/{lang,lexer,markup}.rs`.
 
+**D-035 · 2026-12-20 · Code blocks are edited in a task pane and redrawn after every resize.**
+UI extensions plug into `ui-egui` through one small registry (seam S5: extra task panes by
+`view.pane` id, items at the end of the selection's context menu, a per-frame hook), so all Edu
+window code lives in the new crate `edu-ui`. The **Code Block** pane edits a draft (code, language,
+theme, font, size, line numbers, highlighted lines, first line) and **Apply** runs
+`edu.updateCode`; without a selected block it inserts one. After every *new* undo step (no gesture
+running, redo stack empty, so never after Undo/Redo) the selected code blocks whose size no longer
+matches their window are redrawn and the redraw's undo step is folded into the edit's step, so one
+Undo restores size and picture together, whatever made the resize (handles, Size and Position,
+`shape.resize`). A block left stretched on purpose (repair declined) is not redrawn behind the
+user's back. Scrolling is the *first line shown* field for now; a scrollable editor overlay waits
+for the overlay hooks (F1b/O7, F12).
+Why: the pane gives the author a GUI for every option without new engine code; watching undo steps
+instead of the pointer also catches gestures that start and end within one frame and resizes made
+by commands, and folding the step keeps Undo honest.
+Instead of: an overlay editor on the canvas now (needs editor overlay hooks and text editing on the
+slide); a redraw on every frame (would loop with Undo on a stretched block); a hook inside the
+engine's gesture commit (a seam in `engine` for a UI concern).
+
 **D-034 · 2026-12-20 · Out-of-date Edu pictures are repaired on request, never on open.**
 `edu-core::repair` finds Edu elements whose pictures no longer match their payload: SVG lost
 (unmodified DeckCraft drops it on save), PNG lost or the picture unreadable (PowerPoint saved

@@ -519,6 +519,7 @@ impl SlideApp {
         doc_window::show(self, ui);
         toast::note_missing_fonts(self);
         crate::edu_repair::offer(self, &ctx); // EDU-SEAM(S5a)
+        crate::extensions::frame(self); // EDU-SEAM(S5)
         if self.palette_open {
             let entries = menus::palette_entries(&self.session);
             let env = craft::ui::runtime::env::Env::of(ui);

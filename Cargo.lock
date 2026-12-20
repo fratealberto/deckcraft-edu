@@ -2432,7 +2432,7 @@ dependencies = [
  "deckcraft-engine",
  "deckcraft-media",
  "deckcraft-ui-egui",
- "edu-app",
+ "edu-ui",
  "eframe",
  "egui",
  "image",
@@ -2703,7 +2703,7 @@ dependencies = [
  "craft",
  "deckcraft-engine",
  "deckcraft-ui-egui",
- "edu-app",
+ "edu-ui",
  "eframe",
  "egui",
  "js-sys",
@@ -2986,6 +2986,20 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "edu-ui"
+version = "0.20.0"
+dependencies = [
+ "craft",
+ "deckcraft-engine",
+ "deckcraft-ui-egui",
+ "edu-app",
+ "edu-code",
+ "edu-core",
+ "egui",
+ "serde_json",
 ]
 
 [[package]]

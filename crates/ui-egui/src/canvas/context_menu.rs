@@ -193,6 +193,7 @@ fn shape_items(app: &mut SlideApp, ui: &mut Ui) {
         MenuItem::command(id).label(tl!(label)).show(ui);
     }
     MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": "format"}))).label(tl!("Format Shape…")).show(ui);
+    crate::extensions::shape_menu(app, ui); // EDU-SEAM(S5)
 }
 
 fn slide_items(app: &mut SlideApp, ui: &mut Ui) {
