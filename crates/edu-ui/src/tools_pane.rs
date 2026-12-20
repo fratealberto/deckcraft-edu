@@ -1,10 +1,11 @@
-//! # tools_pane — the Tools pane: environments and runners of `tools.toml` (F4, P4.2)
+//! # tools_pane — the Tools pane: environments, runners and renderers of `tools.toml` (F4, P4.2)
 //!
 //! ## What it does
-//! Shows where the user's `tools.toml` is, lets the user pick an environment or a runner (or a
-//! new one), edit its fields and **Save** it (`edu.setTool`, which keeps the rest of the file and
+//! Shows where the user's `tools.toml` is, lets the user pick an environment, a runner or a
+//! diagram renderer (or a new one), edit its fields and **Save** it (`edu.setTool`, which keeps the rest of the file and
 //! its comments), **Delete** it (`edu.removeTool`) or **Test** it (`edu.testTool`: the program
-//! with `--version`; its output shows under the buttons).
+//! with `--version`, or for a renderer a small diagram; the result shows under the buttons).
+//! The pane reads the file again when it changes on disk (an agent or an editor may change it).
 //! - Under them, the presentation's own copy of its tools (`edu.deckTools`): **Embed Tools in
 //!   Presentation**, and each entry you lack or that differs, with **Import…**, which first shows
 //!   the command it would let Run start and asks to confirm (C5). [`frame`] says once per opened
@@ -59,6 +60,9 @@ struct Draft {
     stdin: bool,
     default_env: String,
     env_vars: String,
+    /// A renderer's Kroki URLs (one per line) and diagram options (NAME=value per line).
+    urls: String,
+    options: String,
     /// The last test's report.
     report: String,
     /// `edu.deckTools` entries as last read (`None`: read again), and the one waiting for a confirmation.
@@ -67,6 +71,8 @@ struct Draft {
     /// The presentation `deck` was read from, and its Edu settings then (an undo changes them).
     uid: Option<u64>,
     settings: Option<String>,
+    /// When `tools.toml` was last changed, as read with `tools` (another program may change it).
+    stamp: Option<std::time::SystemTime>,
 }
 
 fn text(v: &Value, key: &str) -> String {
@@ -83,10 +89,7 @@ impl Draft {
         let empty = Value::Null;
         let tools = self.tools.clone().unwrap_or_default();
         let e = tools.get(&self.section).and_then(|s| s.get(&self.entry)).unwrap_or(&empty);
-        let vars = e
-            .get("env_vars")
-            .and_then(Value::as_object)
-            .map(|m| m.iter().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or_default())).collect::<Vec<_>>().join("\n"));
+        let vars = pairs(e, "env_vars");
         *self = Draft {
             tools: self.tools.take(),
             section: self.section.clone(),
@@ -104,23 +107,40 @@ impl Draft {
             timeout: e.get("timeout_s").and_then(Value::as_u64).map(|t| t.to_string()).unwrap_or_default(),
             stdin: e.get("stdin").and_then(Value::as_bool).unwrap_or(false),
             default_env: text(e, "default_env"),
-            env_vars: vars.unwrap_or_default(),
+            env_vars: vars,
+            urls: list(e, "urls").join("\n"),
+            options: pairs(e, "options"),
             report: String::new(),
             deck: self.deck.take(),
             confirming: None,
             uid: self.uid,
             settings: self.settings.clone(),
+            stamp: self.stamp,
         };
     }
 
     /// The entry as `tools.toml` stores it.
     fn entry_json(&self) -> Result<Value, String> {
-        let mut vars = Map::new();
-        for line in self.env_vars.lines().map(str::trim).filter(|l| !l.is_empty()) {
-            let (k, v) = line.split_once('=').ok_or_else(|| format!("{} {line}", tl!("Write each variable as NAME=value:")))?;
-            vars.insert(k.trim().to_string(), json!(v.trim()));
+        let timeout = || -> Result<Option<u64>, String> {
+            let t = self.timeout.trim();
+            if t.is_empty() { Ok(None) } else { t.parse().map(Some).map_err(|_| tl!("The timeout must be a whole number of seconds").to_string()) }
+        };
+        if self.section == "renderers" {
+            let mut e = json!({
+                "label": self.label,
+                "urls": self.urls.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>(),
+                "args": split_args(&self.args),
+                "options": parse_pairs(&self.options)?,
+            });
+            if !self.cmd.trim().is_empty() {
+                e["cmd"] = json!(self.cmd.trim());
+            }
+            if let Some(t) = timeout()? {
+                e["timeout_s"] = json!(t);
+            }
+            return Ok(e);
         }
-        let mut e = json!({"label": self.label, "platform": self.platform, "env_vars": vars});
+        let mut e = json!({"label": self.label, "platform": self.platform, "env_vars": parse_pairs(&self.env_vars)?});
         if self.section == "envs" {
             e["python"] = json!(self.python.trim());
             e["activate"] = json!(split_args(&self.activate));
@@ -136,13 +156,30 @@ impl Draft {
             if !self.default_env.is_empty() {
                 e["default_env"] = json!(self.default_env);
             }
-            if !self.timeout.trim().is_empty() {
-                let t: u64 = self.timeout.trim().parse().map_err(|_| tl!("The timeout must be a whole number of seconds").to_string())?;
+            if let Some(t) = timeout()? {
                 e["timeout_s"] = json!(t);
             }
         }
         Ok(e)
     }
+}
+
+/// A table of strings (`env_vars`, `options`) as NAME=value lines.
+fn pairs(v: &Value, key: &str) -> String {
+    v.get(key)
+        .and_then(Value::as_object)
+        .map(|m| m.iter().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or_default())).collect::<Vec<_>>().join("\n"))
+        .unwrap_or_default()
+}
+
+/// NAME=value lines back into a table; a line without `=` is refused.
+fn parse_pairs(text: &str) -> Result<Map<String, Value>, String> {
+    let mut out = Map::new();
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let (k, v) = line.split_once('=').ok_or_else(|| format!("{} {line}", tl!("Write each variable as NAME=value:")))?;
+        out.insert(k.trim().to_string(), json!(v.trim()));
+    }
+    Ok(out)
 }
 
 fn field(ui: &mut Ui, label: &'static str, value: &mut String, mono: bool) {
@@ -156,6 +193,12 @@ fn field(ui: &mut Ui, label: &'static str, value: &mut String, mono: bool) {
     });
 }
 
+fn lines_field(ui: &mut Ui, label: &'static str, value: &mut String) {
+    Field::new(Word::plain(label)).show(ui, |ui, _| {
+        TextField::new(Word::plain(label), Bind::bound(value)).mono().lines(3).sizing(Sizing::FillWidth).show(ui);
+    });
+}
+
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let key = egui::Id::unique(ID);
     let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(key).clone());
@@ -166,6 +209,11 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         draft.settings = settings;
         draft.deck = None;
         draft.confirming = None;
+    }
+    let stamp = edu_tools::config::user_path().and_then(|p| std::fs::metadata(p).ok()).and_then(|m| m.modified().ok());
+    if draft.stamp != stamp {
+        draft.stamp = stamp;
+        draft.tools = None;
     }
     if draft.section.is_empty() {
         draft.section = "runners".into();
@@ -190,7 +238,11 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         ui,
         tl!("Show"),
         &mut draft.section,
-        &[Entry::new("runners".to_string(), tl!("Runners")), Entry::new("envs".to_string(), tl!("Environments"))],
+        &[
+            Entry::new("runners".to_string(), tl!("Runners")),
+            Entry::new("envs".to_string(), tl!("Environments")),
+            Entry::new("renderers".to_string(), tl!("Diagram renderers")),
+        ],
     );
     let names: Vec<String> = tools.get(&draft.section).and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default();
     if !draft.entry.is_empty() && !names.contains(&draft.entry) {
@@ -204,13 +256,27 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     }
     field(ui, tl!("Name"), &mut draft.name, false);
     field(ui, tl!("Label"), &mut draft.label, false);
-    crate::pane::select(
-        ui,
-        tl!("Platform"),
-        &mut draft.platform,
-        &[Entry::new("linux".to_string(), "Linux / macOS"), Entry::new("windows".to_string(), "Windows")],
-    );
-    if draft.section == "envs" {
+    let renderer = draft.section == "renderers";
+    if !renderer {
+        crate::pane::select(
+            ui,
+            tl!("Platform"),
+            &mut draft.platform,
+            &[Entry::new("linux".to_string(), "Linux / macOS"), Entry::new("windows".to_string(), "Windows")],
+        );
+    }
+    if renderer {
+        lines_field(ui, tl!("Kroki URLs (one per line)"), &mut draft.urls);
+        field(ui, tl!("Program"), &mut draft.cmd, true);
+        field(ui, tl!("Arguments"), &mut draft.args, true);
+        field(ui, tl!("Timeout (seconds)"), &mut draft.timeout, false);
+        lines_field(ui, tl!("Options (NAME=value)"), &mut draft.options);
+        Text::new(Word::plain(tl!(
+            "Give Kroki URLs, tried in order, or a program that reads the diagram on stdin and prints SVG ({language} in its arguments)."
+        )))
+        .shade(Shade::Muted)
+        .show(ui);
+    } else if draft.section == "envs" {
         field(ui, tl!("Interpreter"), &mut draft.python, true);
         field(ui, tl!("Command prefix (activation)"), &mut draft.activate, true);
     } else {
@@ -229,13 +295,9 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             draft.stdin = *on;
         }
     }
-    Field::new(Word::plain(tl!("Environment variables (NAME=value per line)"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Environment variables (NAME=value per line)")), Bind::bound(&mut draft.env_vars))
-            .mono()
-            .lines(3)
-            .sizing(Sizing::FillWidth)
-            .show(ui);
-    });
+    if !renderer {
+        lines_field(ui, tl!("Environment variables (NAME=value per line)"), &mut draft.env_vars);
+    }
     let existing = !draft.entry.is_empty();
     let (mut save, mut delete, mut test, mut reload) = (false, false, false, false);
     Row::new().show(ui, |ui, _| {

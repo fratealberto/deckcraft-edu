@@ -151,6 +151,31 @@ fn the_tools_commands_change_one_entry_keep_comments_and_test_it() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn a_renderer_is_saved_as_its_own_table_and_its_test_draws_or_says_why_not() {
+    let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-renderers-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("tools.toml");
+    std::fs::write(&path, "version = 1\n# my runner\n[runners.py]\ncmd = \"python3\"\n").unwrap();
+    edu_tools::config::set_user_path(Some(path.clone()));
+    // A "renderer" that echoes an SVG for any input, and one that always fails.
+    let good = json!({"label": "Echo", "cmd": "sh", "args": ["-c", "cat >/dev/null; printf '<svg xmlns=\"http://www.w3.org/2000/svg\"/>'"], "options": {"theme": "dark"}});
+    s.execute("edu.setTool", &json!({"section": "renderers", "name": "echo", "entry": good})).unwrap();
+    s.execute("edu.setTool", &json!({"section": "renderers", "name": "broken", "entry": {"cmd": "false"}})).unwrap();
+    let listed = s.execute("edu.tools", &json!({})).unwrap();
+    assert_eq!(listed["renderers"]["echo"]["options"]["theme"], "dark", "{listed}");
+    assert_eq!(s.execute("edu.testTool", &json!({"section": "renderers", "name": "echo"})).unwrap()["ok"], true);
+    let failed = s.execute("edu.testTool", &json!({"section": "renderers", "name": "broken"})).unwrap();
+    assert!(failed["ok"] == false && !failed["status"].as_str().unwrap().is_empty(), "{failed}");
+    assert_eq!(s.execute("edu.removeTool", &json!({"section": "renderers", "name": "broken"})).unwrap()["removed"], true);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("# my runner") && text.contains("[renderers.echo]") && !text.contains("broken"), "{text}");
+    edu_tools::config::set_user_path(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Tests that point `tools.toml` somewhere else run one at a time (the path is process-wide).
 static USER_FILE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

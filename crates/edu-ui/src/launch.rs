@@ -211,11 +211,17 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     }
 }
 
-/// `text` split into arguments at spaces; `"…"` keeps spaces inside one.
+/// `text` split into arguments at spaces; `"…"` keeps spaces inside one, and inside it `\"` is a
+/// quote character (other backslashes stay, so Windows paths need no doubling).
 pub(crate) fn split_args(text: &str) -> Vec<String> {
     let (mut out, mut cur, mut quoted, mut any) = (Vec::new(), String::new(), false, false);
-    for c in text.chars() {
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
+            '\\' if quoted && chars.peek() == Some(&'"') => {
+                cur.push('"');
+                chars.next();
+            }
             '"' => {
                 quoted = !quoted;
                 any = true;
@@ -238,8 +244,16 @@ pub(crate) fn split_args(text: &str) -> Vec<String> {
     out
 }
 
+/// `args` as one line that [`split_args`] reads back.
 pub(crate) fn join_args(args: &[String]) -> String {
-    args.iter().map(|a| if a.is_empty() || a.contains(char::is_whitespace) { format!("\"{a}\"") } else { a.clone() }).collect::<Vec<_>>().join(" ")
+    args.iter()
+        .map(
+            |a| {
+                if a.is_empty() || a.contains(char::is_whitespace) || a.contains('"') { format!("\"{}\"", a.replace('"', "\\\"")) } else { a.clone() }
+            },
+        )
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The form's values, kept between frames.
@@ -365,6 +379,10 @@ mod tests {
     fn arguments_split_at_spaces_and_quotes_keep_them_together() {
         let args = split_args(r#"--camera 0  "my file.png" """#);
         assert_eq!(args, ["--camera", "0", "my file.png", ""]);
+        assert_eq!(split_args(&join_args(&args)), args);
+        // Quotes inside an argument survive the round trip (a shell script given to `sh -c`), and
+        // a Windows path keeps its backslashes.
+        let args = vec!["-c".to_string(), r#"printf "<svg/>""#.to_string(), r"C:\Program Files\x.exe".to_string()];
         assert_eq!(split_args(&join_args(&args)), args);
     }
 }

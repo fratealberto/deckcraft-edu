@@ -438,9 +438,9 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.launch` / `edu.stopLaunch` | `id` | `{run, command}` / `{stopped}`; runtime only (single instance: stops the running one first) |
 | `edu.launchStatus` | `id` | `{running, run?, state?, status?, lines?}` (last 50 lines) |
 | `edu.runners` | — | `{runners: [{name, label, platform, extensions, default_env}], envs: [{name, label, platform}]}` |
-| `edu.tools` | — | `{path, exists, envs: {name: entry}, runners: {name: entry}, renderers: [name]}` read from the file |
-| `edu.setTool` / `edu.removeTool` | `section` (`envs`\|`runners`), `name`, `entry` (set), `rename_from?` | `{path}` / `{removed, path}`; one table changed, comments kept; needs a write root under automation (D-055) |
-| `edu.testTool` | `section`, `name` | `{ok, command, state, status, lines}`: the program with `--version` |
+| `edu.tools` | — | `{path, exists, envs: {name: entry}, runners: {name: entry}, renderers: {name: entry}}` read from the file |
+| `edu.setTool` / `edu.removeTool` | `section` (`envs`\|`runners`\|`renderers`), `name`, `entry` (set), `rename_from?` | `{path}` / `{removed, path}`; one table changed, comments kept; needs a write root under automation (D-055) |
+| `edu.testTool` | `section`, `name`, `language?`, `text?` | `{ok, command, state, status, lines}`: the program with `--version`; a renderer draws a small Graphviz graph (or `text`) |
 | `edu.embedTools` | — | `{runners, envs, unknown}`: copies the entries the deck uses into `EDU_SETTINGS.tools` (one undo step, D-056) |
 | `edu.deckTools` | — | `{entries: [{section, name, state: missing\|same\|different, command, entry}]}` |
 | `edu.importTools` | `entries: [{section, name}]`, `confirm: true`, `replace?` | `{imported, path}`; writes the user's file (write root under automation) |

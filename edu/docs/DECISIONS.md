@@ -530,7 +530,13 @@ Date: 2026-12-20 · Refs: F4, P4.2, C5 · **provisional, taken without the autho
 - Test runs the environment's interpreter (or the runner's program) with `--version`, at most
   15 s, and shows its output in the pane. Runners whose program does not know `--version` show
   its error: the result is shown as it is, not judged.
-- Not done: renderers and docs providers are not editable in the pane yet (edit the file).
+- Renderers are editable too (2026-12-20, G3): `section: renderers`; Test draws
+  `digraph { a -> b }` in Graphviz (or the `language`/`text` given) and reports what drew it or
+  why not. A Kroki renderer's test sends that tiny graph to its URLs.
+- The pane reads the file again when its modification time changes (an agent or an editor may
+  change it while the pane is open).
+- Arguments typed in a field: spaces split them, `"…"` keeps one together, `\"` inside is a quote.
+- Not done: docs providers are not editable in the pane yet (edit the file).
 
 ## D-056 — The deck carries a copy of its tools; importing needs a confirmation
 Date: 2026-12-20 · Refs: F4, C5, P4.3 · **provisional, taken without the author (to confirm)**

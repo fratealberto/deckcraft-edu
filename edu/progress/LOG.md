@@ -519,3 +519,19 @@ Entry format:
 - GUI check: Tab reaches the button (after the slide canvas; the runtime's Tab order visits the
   canvas twice first), Enter → `hello.py --camera 0` in `demo/`, name "Run the demo, running",
   Enter again stops it; show end stops it.
+
+## 2026-12-20 — G3 renderers in the Tools pane
+- `edu-tools`: `Renderer` serialisable (empty keys skipped), `renderers` in `edit::SECTIONS`.
+- `edu-console/src/tools.rs`: `edu.tools` lists renderers as entries; set/remove accept
+  `renderers`; `edu.testTool` on a renderer draws a small Graphviz graph (`language`/`text`
+  optional) and reports `ok` with what drew it, or the error.
+- `edu-ui/src/tools_pane.rs`: "Diagram renderers" section (label, Kroki URLs, program,
+  arguments, timeout, options); reload when the file's mtime changes (the first GUI try showed a
+  stale list after an `edu.setTool` from the control channel).
+- Bug found in the GUI check: Save split an argument containing `"` (`sh -c '… "<svg …>"'`).
+  `split_args`/`join_args` (launch.rs, used by Tools and Launch panes) now escape `"` as `\"`
+  inside quotes; backslashes otherwise stay (Windows paths).
+- GUI check: echo renderer listed, Test → "drew graphviz … with sh", Save keeps the argument.
+- Tests: edu-console integration (renderer set/list/test ok and failing/remove, comment kept),
+  edu-tools unit adapted (`docs` is the section refused now), edu-ui unit (quote round trip).
+- `check.sh --full`: all 8 steps pass.

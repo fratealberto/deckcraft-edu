@@ -48,7 +48,7 @@ confirm" and listed under **Deferred to the author** below.
 - [x] P4.6 `edu.launch` button (D-054): pane, click in the show to start/stop, stop at show end.
   GUI-checked. Gap: animated-hidden buttons still clickable.
 - [x] P4.2 Tools pane (D-055): list, edit, save (one table, comments kept), delete, Test `--version`.
-  GUI-checked on the test config. Renderers/providers not editable in the pane yet.
+  GUI-checked on the test config. Renderers editable since G3; providers not yet.
 - [x] P4.3 embedded copy (D-056): Embed in the Tools pane, notice on open, Import… → command shown
   → Confirm. GUI-checked (embed, reopen with a config lacking the runner, import).
 - [x] P4.5c interactive console in the show (D-057): Ctrl+J, Python `-i -q -u` or runner `repl`,
@@ -58,7 +58,7 @@ Author 2026-12-20 night: "finish as much as possible without me; leave the quest
 morning". Small gaps, no decisions needed:
 - [x] G1 show console history (Up/Down while the field has focus).
 - [x] G2 launch buttons pressed by keyboard in the show (Tab, Enter; named in the access tree).
-- [ ] G3 renderers editable in the Tools pane.
+- [x] G3 renderers editable in the Tools pane (+ reload on file change, quote fix in argument fields).
 
 ## Deferred to the author
 - D-051: Windows PID by command-line marker (works, ~2 s Stop); confirm, or prefer the D-027 shim.
@@ -87,7 +87,7 @@ morning". Small gaps, no decisions needed:
    Pane; in the show Ctrl+J).
 2. Phase 4 left: P4.7 `edu-runner` (needs the security model agreed first). Small gaps: launch
    buttons can't be pressed by keyboard in the show; show console has no
-   context-menu entry (needs an upstream seam); renderers not editable in the Tools pane.
+   context-menu entry (needs an upstream seam); docs providers not editable in the Tools pane.
 3. Phase 3 math (P3.3/P3.3b) still waits for the engine decision (D-046). The author's
    `tools.toml` has no `[renderers]`: ask before adding one.
 4. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`; `gh` is not

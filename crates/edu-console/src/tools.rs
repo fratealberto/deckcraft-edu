@@ -2,12 +2,13 @@
 //!
 //! ## What it does
 //! The commands behind the **Tools** pane, so the automation interface can do the same:
-//! - `edu.tools`: the file's path, its environments and runners (as JSON), renderer names;
-//! - `edu.setTool` / `edu.removeTool`: add, replace or remove one `[envs.<name>]` or
-//!   `[runners.<name>]` table; the rest of the file, comments included, stays as it is
+//! - `edu.tools`: the file's path, its environments, runners and diagram renderers (as JSON);
+//! - `edu.setTool` / `edu.removeTool`: add, replace or remove one `[envs.<name>]`,
+//!   `[runners.<name>]` or `[renderers.<name>]` table; the rest of the file, comments included, stays as it is
 //!   (`edu_tools::edit`), and the file is written only when the result parses;
 //! - `edu.testTool`: run an environment's interpreter, or a runner's program, with `--version` and
-//!   report what it printed, so a wrong path shows at once.
+//!   report what it printed, so a wrong path shows at once; a renderer draws a two-node Graphviz
+//!   graph (or the `language`/`text` given), so a wrong URL or program shows the same way.
 //!
 //! They work on the file itself, not on a process override, so the pane shows what is saved.
 //! While automation roots are in force, writing the file needs a write root around it: an agent
@@ -25,7 +26,7 @@ use std::time::Duration;
 
 use deckcraft_engine::cmd::{CommandSpec, always};
 use deckcraft_engine::{EngineError, Session};
-use edu_tools::config::{self, Env, Runner, Tools};
+use edu_tools::config::{self, Env, Renderer, Runner, Tools};
 use edu_tools::edit::{self, ToolsFile};
 use edu_tools::plan::{Vars, plan};
 use edu_tools::{platform, run};
@@ -44,18 +45,18 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
     let spec =
         |id, label, params, run| CommandSpec { id, label, menu: &[], shortcut: None, params, enabled: always, run, journal: false, undoable: false };
     vec![
-        spec(LIST, "Tools Settings", "{} → {path, exists, envs: {name: entry}, runners: {name: entry}, renderers: [name]}", list),
+        spec(LIST, "Tools Settings", "{} → {path, exists, envs: {name: entry}, runners: {name: entry}, renderers: {name: entry}}", list),
         spec(
             SET,
             "Set Tool",
-            "{section: envs|runners, name, entry: {…as in tools.toml}, rename_from?: name} → {path} (writes tools.toml, keeps its comments)",
+            "{section: envs|runners|renderers, name, entry: {…as in tools.toml}, rename_from?: name} → {path} (writes tools.toml, keeps its comments)",
             set,
         ),
-        spec(REMOVE, "Remove Tool", "{section: envs|runners, name} → {removed: bool, path}", remove),
+        spec(REMOVE, "Remove Tool", "{section: envs|runners|renderers, name} → {removed: bool, path}", remove),
         spec(
             TEST,
             "Test Tool",
-            "{section: envs|runners, name} → {ok, command, state, status, lines: [string]} (runs it with --version, at most 15 s)",
+            "{section: envs|runners|renderers, name, language?, text?} → {ok, command, state, status, lines: [string]} (a program runs with --version, at most 15 s; a renderer draws a small Graphviz graph, or `text` in `language`)",
             test,
         ),
     ]
@@ -75,7 +76,7 @@ fn list(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
     let (_, tools) = file(LIST)?;
     let exists = config::user_path().is_some_and(|p| p.is_file());
     Ok(
-        json!({"path": path_text(), "exists": exists, "envs": entries(&tools.envs), "runners": entries(&tools.runners), "renderers": tools.renderers.keys().collect::<Vec<_>>()}),
+        json!({"path": path_text(), "exists": exists, "envs": entries(&tools.envs), "runners": entries(&tools.runners), "renderers": entries(&tools.renderers)}),
     )
 }
 
@@ -86,7 +87,7 @@ fn entries<T: serde::Serialize>(section: &std::collections::BTreeMap<String, T>)
 
 fn section(cmd: &str, p: &Value) -> Result<&'static str, EngineError> {
     let s = string(cmd, p, "section")?.unwrap_or_default();
-    edit::SECTIONS.iter().copied().find(|x| *x == s).ok_or_else(|| bad(cmd, "`section` must be `envs` or `runners`"))
+    edit::SECTIONS.iter().copied().find(|x| *x == s).ok_or_else(|| bad(cmd, "`section` must be `envs`, `runners` or `renderers`"))
 }
 
 fn name(cmd: &str, p: &Value) -> Result<String, EngineError> {
@@ -112,6 +113,7 @@ fn set(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let wrong = |e: serde_json::Error| bad(SET, format!("the entry is not valid: {e}"));
     match section {
         "envs" => doc.set(section, &name, &serde_json::from_value::<Env>(entry).map_err(wrong)?),
+        "renderers" => doc.set(section, &name, &serde_json::from_value::<Renderer>(entry).map_err(wrong)?),
         _ => doc.set(section, &name, &serde_json::from_value::<Runner>(entry).map_err(wrong)?),
     }
     .map_err(|e| bad(SET, e))?;
@@ -132,6 +134,9 @@ fn test(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let section = section(TEST, p)?;
     let name = name(TEST, p)?;
     let (_, tools) = file(TEST)?;
+    if section == "renderers" {
+        return test_renderer(&tools, &name, p);
+    }
     let (runner, env) = if section == "envs" {
         let env = tools.env(&name).map_err(|e| bad(TEST, e))?.clone();
         let runner = Runner { platform: env.platform, cmd: Some("{python}".into()), args: vec!["--version".into()], ..Runner::default() };
@@ -152,4 +157,21 @@ fn test(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     Ok(
         json!({"ok": snap.state.ok(), "command": command, "state": state_name(&snap.state), "status": crate::command::status(&snap, None), "lines": lines}),
     )
+}
+
+/// Draw a small diagram with renderer `name`: `ok` with the server or program that drew it.
+fn test_renderer(tools: &Tools, name: &str, p: &Value) -> deckcraft_engine::Result<Value> {
+    let renderer = tools.renderers.get(name).ok_or_else(|| bad(TEST, format!("no renderer `{name}` in tools.toml")))?;
+    let language = string(TEST, p, "language")?.unwrap_or_else(|| "graphviz".into());
+    let text = string(TEST, p, "text")?.unwrap_or_else(|| "digraph { a -> b }".into());
+    let command = match &renderer.cmd {
+        Some(cmd) => std::iter::once(cmd.clone()).chain(renderer.args.iter().cloned()).collect::<Vec<_>>().join(" "),
+        None => renderer.urls.join(" "),
+    };
+    Ok(match edu_tools::render::render(renderer, &language, &text) {
+        Ok(r) => {
+            json!({"ok": true, "command": command, "state": "done", "status": format!("drew {language} ({} bytes of SVG) with {}", r.svg.len(), r.by), "lines": []})
+        }
+        Err(e) => json!({"ok": false, "command": command, "state": "failed", "status": e.to_string(), "lines": []}),
+    })
 }

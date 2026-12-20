@@ -2,7 +2,7 @@
 //!
 //! ## What it does
 //! [`ToolsFile`] holds the file's text as a `toml_edit` document: [`ToolsFile::set`] writes one
-//! `[envs.x]` / `[runners.x]` table (its own comments and the rest of the file stay as they
+//! `[envs.x]` / `[runners.x]` / `[renderers.x]` table (its own comments and the rest of the file stay as they
 //! are), [`ToolsFile::remove`] deletes one. [`save`] writes the user's file atomically (a
 //! temporary file renamed over it).
 //!
@@ -11,7 +11,7 @@
 //! remembers comments, spacing and order, which `toml` drops.
 //!
 //! ## Rust concepts used here
-//! - `T: Serialize` lets [`ToolsFile::set`] take an `Env` or a `Runner` alike.
+//! - `T: Serialize` lets [`ToolsFile::set`] take an `Env`, a `Runner` or a `Renderer` alike.
 
 use serde::Serialize;
 use toml_edit::{DocumentMut, Item, Table};
@@ -19,7 +19,7 @@ use toml_edit::{DocumentMut, Item, Table};
 use crate::Error;
 
 /// The sections whose entries [`ToolsFile`] edits.
-pub const SECTIONS: [&str; 2] = ["envs", "runners"];
+pub const SECTIONS: [&str; 3] = ["envs", "runners", "renderers"];
 
 /// A `tools.toml` being edited.
 pub struct ToolsFile {
@@ -155,7 +155,7 @@ mod tests {
         f.set("runners", "x", &Runner { cmd: Some("x".into()), ..Runner::default() }).unwrap();
         assert!(f.text().contains("version = 1") && f.text().contains("[runners.x]"), "{}", f.text());
         assert!(f.set("runners", "a b", &Runner::default()).is_err());
-        assert!(f.set("renderers", "x", &Runner::default()).is_err());
+        assert!(f.set("docs", "x", &Runner::default()).is_err(), "a section outside SECTIONS is refused");
         assert!(ToolsFile::parse("[a\n").is_err());
     }
 }

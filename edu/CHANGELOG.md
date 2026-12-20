@@ -12,6 +12,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 - **Tools travel with the deck** (`edu.embedTools`, `edu.deckTools`, `edu.importTools`): embed
   the runners and environments a deck uses; on another computer, import them from the Tools
   pane after seeing their commands and confirming.
+- Tools pane: diagram renderers can be added, edited, deleted and tested; the pane reads
+  `tools.toml` again when it changes on disk.
+- Fixed: an argument containing `"` (e.g. a `sh -c` script) was split apart when saved from the
+  Tools or Launch Button pane.
 - **Tools pane** (`edu.tools`, `edu.setTool`, `edu.removeTool`, `edu.testTool`): edit and test
   the environments and runners of your `tools.toml` inside the app; comments are kept.
 - Launch buttons in the slide show work by keyboard (Tab, then Enter) and are read as buttons
