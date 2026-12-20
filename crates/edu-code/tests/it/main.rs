@@ -223,3 +223,97 @@ fn a_code_block_survives_native_and_pptx_round_trips_and_stays_editable() {
         assert_eq!(code(&elements(&s)[0]).highlight, vec![[1, 1]], "{format}");
     }
 }
+
+/// A temporary lesson folder with `src/demo.py`, removed when dropped.
+struct Lesson(std::path::PathBuf);
+
+impl Lesson {
+    fn new(tag: &str) -> Self {
+        let root = std::env::temp_dir().join(format!("edu-lesson-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("src/demo.py"), "import math\n\n# region: core\ndef area(r):\n    return math.pi * r * r\n# endregion\n").unwrap();
+        Lesson(root)
+    }
+    fn deck(&self) -> String {
+        self.0.join("lesson.deckcraft").display().to_string()
+    }
+}
+
+impl Drop for Lesson {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn data_of(s: &Session, id: &Value) -> CodeData {
+    serde_json::from_value(element::read(&shape(s, id)).unwrap().unwrap().data).unwrap()
+}
+
+fn file_state(s: &mut Session) -> (String, bool) {
+    let r = s.execute("edu.sourceStatus", &json!({})).unwrap();
+    let b = &r["blocks"][0];
+    (b["file"].as_str().unwrap().to_string(), b["edited"].as_bool().unwrap())
+}
+
+#[test]
+fn a_file_backed_block_follows_its_file_and_never_loses_slide_edits_silently() {
+    let lesson = Lesson::new("cycle");
+    let mut s = session();
+    s.active_mut().unwrap().path = Some(lesson.deck());
+    let id =
+        s.execute("edu.insertCode", &json!({"path": "src/demo.py", "select": {"region": "core"}, "rect": [40, 40, 400, 120]})).unwrap()["id"].clone();
+    let data = data_of(&s, &id);
+    assert_eq!(data.text, "def area(r):\n    return math.pi * r * r\n");
+    assert_eq!(data.language, "py", "the language comes from the file");
+    assert_eq!(data.source.as_ref().map(|s| s.path.as_str()), Some("src/demo.py"));
+    assert_eq!(file_state(&mut s), ("ok".into(), false));
+
+    // The file changes: drift, then a refresh that one Undo reverts.
+    std::fs::write(lesson.0.join("src/demo.py"), "# region: core\ndef area(r):\n    return 3.14 * r ** 2\n# endregion\n").unwrap();
+    assert_eq!(file_state(&mut s).0, "changed");
+    assert_eq!(s.execute("edu.refreshSource", &json!({})).unwrap()["refreshed"], json!([id]));
+    assert!(data_of(&s, &id).text.contains("3.14"));
+    assert_eq!(file_state(&mut s).0, "ok");
+    assert_eq!(s.execute("edu.refreshSource", &json!({})).unwrap()["unchanged"], json!([id]));
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert!(data_of(&s, &id).text.contains("math.pi"));
+    s.execute("edit.redo", &json!({})).unwrap();
+
+    // Edited on the slide: a refresh keeps the edit unless forced.
+    s.execute("edu.updateCode", &json!({"id": id, "text": "def area(r):\n    return 0\n"})).unwrap();
+    assert_eq!(file_state(&mut s), ("ok".into(), true));
+    let r = s.execute("edu.refreshSource", &json!({})).unwrap();
+    assert_eq!((r["refreshed"].as_array().unwrap().len(), r["skipped"].as_array().unwrap().len()), (0, 1));
+    assert!(data_of(&s, &id).text.contains("return 0"));
+    s.execute("edu.refreshSource", &json!({"force": true})).unwrap();
+    assert!(data_of(&s, &id).text.contains("3.14"));
+
+    // Moved under the lesson folder: relinked; gone: the snapshot stays.
+    std::fs::create_dir_all(lesson.0.join("src/old")).unwrap();
+    std::fs::rename(lesson.0.join("src/demo.py"), lesson.0.join("src/old/demo.py")).unwrap();
+    assert_eq!(file_state(&mut s).0, "relinked");
+    s.execute("edu.refreshSource", &json!({})).unwrap();
+    assert_eq!(data_of(&s, &id).source.map(|s| s.path), Some("src/old/demo.py".into()));
+    std::fs::remove_file(lesson.0.join("src/old/demo.py")).unwrap();
+    assert_eq!(file_state(&mut s).0, "missing");
+    assert_eq!(s.execute("edu.refreshSource", &json!({})).unwrap()["skipped"].as_array().unwrap().len(), 1);
+    assert!(data_of(&s, &id).text.contains("3.14"), "the snapshot is kept");
+}
+
+#[test]
+fn bad_sources_are_refused_with_the_reason() {
+    let lesson = Lesson::new("bad");
+    let mut s = session();
+    s.active_mut().unwrap().path = Some(lesson.deck());
+    for (p, want) in [
+        (json!({"path": "src/nothing.py"}), "nothing.py"),
+        (json!({"path": "src/demo.py", "select": {"region": "nope"}}), "core"),
+        (json!({"path": "src/demo.py", "select": {"symbol": "missing"}}), "missing"),
+        (json!({"path": "src/demo.py", "select": "core"}), "select"),
+        (json!({"select": {"region": "core"}}), "path"),
+    ] {
+        let e = s.execute("edu.insertCode", &p).unwrap_err().to_string();
+        assert!(e.contains(want), "{p}: {e}");
+    }
+}

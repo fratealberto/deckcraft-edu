@@ -37,6 +37,12 @@ pub enum Select {
     Whole {},
 }
 
+impl Default for Select {
+    fn default() -> Self {
+        Select::Whole {}
+    }
+}
+
 impl Select {
     /// A short description for the pane and errors: `region gauss`, `lines 3–9`.
     pub fn describe(&self) -> String {
@@ -345,7 +351,8 @@ def run():
 
     #[test]
     fn c_style_and_markup_markers_and_repeated_tags() {
-        let c = "// #region setup\nint a = 0;\n// #endregion\n/* tag::t[] */\nint b;\n/* end::t[] */\nint c;\n/* tag::t[] */\nint d;\n/* end::t[] */\n";
+        let c =
+            "// #region setup\nint a = 0;\n// #endregion\n/* tag::t[] */\nint b;\n/* end::t[] */\nint c;\n/* tag::t[] */\nint d;\n/* end::t[] */\n";
         assert_eq!(extract(c, &region("setup")).unwrap(), "int a = 0;\n");
         assert_eq!(extract(c, &region("t")).unwrap(), "int b;\nint d;\n", "occurrences are joined");
         let html = "<!-- tag::nav[] -->\n<nav></nav>\n<!-- end::nav[] -->\n";
@@ -444,7 +451,19 @@ def after():
     fn hostile_text_never_panics_and_keeps_line_endings() {
         let crlf = "#region a\r\nx = 1\r\n#endregion\r\n";
         assert_eq!(extract(crlf, &region("a")).unwrap(), "x = 1\r\n");
-        let samples = ["", "\n", "def", "def f(:\n  '''\n", "\"\"\"", "((((", "))))", "#region\n", "tag::[]\n", "é\tè\n\t\u{0}x", "class A:\n\tdef b(self): pass\n"];
+        let samples = [
+            "",
+            "\n",
+            "def",
+            "def f(:\n  '''\n",
+            "\"\"\"",
+            "((((",
+            "))))",
+            "#region\n",
+            "tag::[]\n",
+            "é\tè\n\t\u{0}x",
+            "class A:\n\tdef b(self): pass\n",
+        ];
         for text in samples {
             for select in [Select::Whole {}, region("a"), symbol("A.b"), symbol("f"), Select::Lines { lines: [1, 3] }] {
                 let _ = extract(text, &select);

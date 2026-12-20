@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Code from files**: a code block can show a whole file, a named region (`#region`, `region:`,
+  `tag::…[]`), a Python function or class (`Shape.area`) or a line range. The Code Block pane shows
+  whether the file changed, moved or is missing, and **Refresh from File** updates the block;
+  code edited on the slide is never overwritten silently. Headless: `edu.insertCode {path, select}`,
+  `edu.sourceStatus`, `edu.refreshSource`.
 - Demo deck of code blocks: `edu/examples/build-demo.sh` builds it from `code-blocks.cmds`.
 - **Code Block pane** (right-click a code block ▸ Code Block…): edit the code, language, theme,
   font, size, line numbers, highlighted lines (`3, 5-7`) and first line shown, then Apply; with no

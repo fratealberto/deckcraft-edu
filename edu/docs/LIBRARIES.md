@@ -23,6 +23,7 @@
 | `toml_edit` | Edit `tools.toml` preserving comments (F4) | Format-preserving, unlike `toml` | ✔ | proposed |
 | `directories` | User config paths per OS | Small and standard | n/a | proposed (desktop) |
 | `sha2` | Snapshot/source hashes | Check whether upstream already has a hash crate and use that | ✔ | proposed |
+| `sha2` 0.10 | Hash of file-backed snapshots (P2.3, D-036) | Already in `Cargo.lock` through craft-automation; MIT OR Apache-2.0; pure Rust, WASM. | ✔ | adopted (P2.3) |
 | `similar` | Diffs for write-back preview (F3) | Simple API, used by `insta` | ✔ | proposed |
 | `notify` | Watch source files for changes | Standard cross-platform watcher | — | proposed (desktop) |
 | `thiserror` | Error enums | Already used upstream, so stay consistent | ✔ | adopted (edu-core) |

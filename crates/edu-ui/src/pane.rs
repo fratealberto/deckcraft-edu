@@ -32,6 +32,7 @@ use deckcraft_engine::model::Shape;
 use deckcraft_ui_egui::{SlideApp, tl};
 use edu_code::highlight;
 use edu_code::kind::{self, CodeData};
+use edu_code::source::Select as Part;
 use edu_core::element;
 use egui::Ui;
 use serde_json::{Value, json};
@@ -52,6 +53,13 @@ struct Draft {
     line_numbers: bool,
     highlight: String,
     first_line: f64,
+    /// The source file (empty: code typed on the slide) and selection as typed in the form.
+    path: String,
+    select: String,
+    /// The same as stored in the block, to send them only when they change.
+    stored: (String, String),
+    /// The file's state, read when the draft was loaded.
+    status: String,
 }
 
 impl Draft {
@@ -66,13 +74,20 @@ impl Draft {
             line_numbers: data.style.line_numbers.unwrap_or(false),
             highlight: ranges_text(&data.highlight),
             first_line: data.view.map_or(1, |v| v.first_line) as f64,
+            path: data.source.as_ref().map(|s| s.path.clone()).unwrap_or_default(),
+            select: data.source.as_ref().map(|s| select_text(&s.select)).unwrap_or_default(),
+            stored: data.source.as_ref().map(|s| (s.path.clone(), select_text(&s.select))).unwrap_or_default(),
+            status: String::new(),
         }
     }
 
     /// The command parameters for these values; an error names a field the user must fix.
     fn params(&self) -> Result<Value, &'static str> {
         let highlight = parse_ranges(&self.highlight).ok_or("Highlighted lines must look like 3, 5-7")?;
-        Ok(json!({
+        let path = self.path.trim();
+        let relink = !path.is_empty() && (path, self.select.trim()) != (self.stored.0.as_str(), self.stored.1.trim());
+        let select = parse_select(&self.select).ok_or("The selection must be empty (whole file), region NAME, symbol NAME or lines 3-9")?;
+        let mut params = json!({
             "text": self.text,
             "language": self.language,
             "font": self.font,
@@ -81,7 +96,16 @@ impl Draft {
             "line_numbers": self.line_numbers,
             "highlight": highlight,
             "first_line": self.first_line.max(1.0).round() as u64,
-        }))
+        });
+        if relink {
+            // The file's code replaces the text.
+            params["path"] = json!(path);
+            params["select"] = select;
+            if let Some(p) = params.as_object_mut() {
+                p.remove("text");
+            }
+        }
+        Ok(params)
     }
 }
 
@@ -100,6 +124,55 @@ fn block(shape: &Shape) -> Option<CodeData> {
 /// The grammar's display name for a stored language (`py` → `Python`); unknown names stay.
 fn highlight_name(language: &str) -> String {
     highlight::highlight("", language, highlight::DEFAULT_THEME).map(|h| h.syntax).unwrap_or_else(|_| language.to_string())
+}
+
+/// A selection as the form shows it: `region gauss`, `symbol Shape.area`, `lines 3-9`, or empty.
+fn select_text(select: &Part) -> String {
+    match select {
+        Part::Region { region } => format!("region {region}"),
+        Part::Symbol { symbol } => format!("symbol {symbol}"),
+        Part::Lines { lines: [a, b] } => format!("lines {a}-{b}"),
+        Part::Whole {} => String::new(),
+    }
+}
+
+/// The form's selection as the commands take it; `None` when it can't be read.
+fn parse_select(text: &str) -> Option<Value> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Some(json!({}));
+    }
+    let (word, rest) = text.split_once(char::is_whitespace)?;
+    let rest = rest.trim();
+    match word {
+        "region" => Some(json!({"region": rest})),
+        "symbol" => Some(json!({"symbol": rest})),
+        "lines" => {
+            let (a, b) = rest.split_once('-').unwrap_or((rest, rest));
+            let n = |s: &str| s.trim().parse::<u64>().ok().filter(|n| *n > 0);
+            Some(json!({"lines": [n(a)?, n(b)?]}))
+        }
+        _ => None,
+    }
+}
+
+/// The file state of block `id` in words (empty for code typed on the slide).
+fn source_status(app: &mut SlideApp, id: u32) -> String {
+    let Ok(r) = app.session.execute("edu.sourceStatus", &json!({})) else { return String::new() };
+    let Some(b) = r["blocks"].as_array().and_then(|list| list.iter().find(|b| b["id"] == id)) else { return String::new() };
+    let detail = b["detail"].as_str().unwrap_or_default();
+    let mut text = match b["file"].as_str().unwrap_or_default() {
+        "ok" => tl!("The file has not changed.").to_string(),
+        "changed" => tl!("The file has changed: Refresh shows the new code.").to_string(),
+        "relinked" => format!("{} {detail}", tl!("The file moved; Refresh links the block to")),
+        "missing" => format!("{} ({detail})", tl!("The file is missing: the block shows its saved copy.")),
+        _ => format!("{} {detail}", tl!("The selection is not in the file:")),
+    };
+    if b["edited"].as_bool().unwrap_or(false) {
+        text.push(' ');
+        text.push_str(tl!("The code was edited on the slide."));
+    }
+    text
 }
 
 /// `[[3, 3], [5, 7]]` → `3, 5-7`.
@@ -135,6 +208,9 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             Some((id, data)) => Draft::from_block(Some(*id), data),
             None => Draft::from_block(None, &CodeData::default()),
         };
+        if let Some(block) = target.filter(|_| !draft.stored.0.is_empty()) {
+            draft.status = source_status(app, block);
+        }
     }
     if target.is_none() {
         Text::new(Word::plain(tl!("No code block is selected: these settings insert a new one."))).shade(Shade::Muted).show(ui);
@@ -148,6 +224,21 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             draft.loaded = None;
         }
     });
+    if let Some(block) = target.filter(|_| !draft.stored.0.is_empty()) {
+        Text::new(Word::plain(tl!("Source file"))).show(ui);
+        Text::new(craft::ui::runtime::env::Label::from(draft.status.clone())).shade(Shade::Muted).show(ui);
+        if Button::new(tl!("Refresh from File")).show(ui).clicked() {
+            match app.run("edu.refreshSource", json!({"ids": [block]})) {
+                Ok(r) => {
+                    if let Some(reason) = r["skipped"].get(0).and_then(|s| s["reason"].as_str()) {
+                        app.set_status(reason.to_string());
+                    }
+                    draft.loaded = None;
+                }
+                Err(e) => app.set_status(e),
+            }
+        }
+    }
     if submit {
         match draft.params() {
             Err(problem) => app.set_status(tl!(problem)),
@@ -190,11 +281,23 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
     }
     Field::new(Word::plain(tl!("Highlighted lines"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Highlighted lines")), Bind::bound(&mut draft.highlight))
-            .placeholder(Word::plain("3, 5-7"))
+            .placeholder(Word::plain(tl!("e.g. 3, 5-7")))
             .sizing(Sizing::FillWidth)
             .show(ui);
     });
     number(ui, tl!("First line shown"), &mut draft.first_line);
+    Field::new(Word::plain(tl!("File"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("File")), Bind::bound(&mut draft.path))
+            .placeholder(Word::plain(tl!("Code typed on the slide")))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
+    Field::new(Word::plain(tl!("Part of the file"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Part of the file")), Bind::bound(&mut draft.select))
+            .placeholder(Word::plain("region NAME · symbol NAME · lines 3-9"))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
 }
 
 fn select(ui: &mut Ui, label: &'static str, value: &mut String, entries: &[Entry<String>]) {
@@ -217,6 +320,18 @@ fn number(ui: &mut Ui, label: &'static str, value: &mut f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selections_read_back_as_written() {
+        for text in ["", "region core", "symbol Shape.area", "lines 3-9"] {
+            let select: Part = serde_json::from_value(parse_select(text).unwrap()).unwrap();
+            assert_eq!(select_text(&select), text);
+        }
+        assert_eq!(parse_select("lines 4").unwrap(), json!({"lines": [4, 4]}));
+        for bad in ["region", "part x", "lines a-b", "lines 0-2"] {
+            assert!(parse_select(bad).is_none(), "{bad}");
+        }
+    }
 
     #[test]
     fn highlighted_lines_read_back_as_written() {

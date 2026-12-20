@@ -213,6 +213,21 @@ Every language gives back its input exactly on broken input (tested); 64 KiB of 
 lexes in milliseconds per language (measured once, not asserted: AGENTS.md rule 28).
 The code is split into `highlight/{lang,lexer,markup}.rs`.
 
+**D-036 · 2026-12-20 · File-backed code: snapshot plus hash, refresh on request, slide edits protected.**
+A block names `source {path, select, hash}`; `text` is always a snapshot, so a deck without its
+files still shows (and exports) the code. Files are read only by commands (`edu.insertCode/updateCode
+{path, select}`, `edu.refreshSource`) through `deckcraft_engine::io::read_file`, so the automation
+roots of `deckcraft-cli mcp` apply and the web build reports that files aren't reachable. Nothing
+is read on open or on a timer: `edu.sourceStatus` and the Code Block pane show `ok | changed |
+relinked | missing | broken` and whether the code was edited on the slide; **Refresh** updates the
+changed blocks in one undo step and skips slide-edited ones unless `force` (write-back is P2.5).
+A file moved inside the lesson folder is found again by name (relink) and the new path is stored on
+refresh. Selected text loses its common indentation; the file's extension gives the language.
+Why: the author's lessons live in a folder with `src/`; reading on request keeps opening fast,
+works offline and never changes a deck behind the user's back.
+Instead of: watching files (desktop-only, surprises during a lecture; maybe later as an option);
+storing absolute paths (break when the lesson folder moves).
+
 **D-035 · 2026-12-20 · Code blocks are edited in a task pane and redrawn after every resize.**
 UI extensions plug into `ui-egui` through one small registry (seam S5: extra task panes by
 `view.pane` id, items at the end of the selection's context menu, a per-frame hook), so all Edu

@@ -24,9 +24,11 @@
 #![forbid(unsafe_code)]
 
 mod command;
+pub mod file;
 pub mod highlight;
 pub mod kind;
 pub mod source;
+mod sync;
 
 static CODE: kind::Code = kind::Code;
 

@@ -8,8 +8,8 @@ elements that ordinary presentation software doesn't have:
 
 | Element / feature | What you can do | Status |
 |-------------------|-----------------|--------|
-| **Code block** | Syntax-highlighted code (22 languages, light and dark themes, line numbers, highlighted lines); edit it in the **Code Block** pane (right-click ▸ Code Block…); resize to show more or fewer lines. Loading from a file (whole file, a named region or lines X–Y) comes next | **usable** (typed code) |
-| **Live source link** | See when the source file changed, refresh the slide, edit the code in the slide and save it back to the file | planned |
+| **Code block** | Syntax-highlighted code (22 languages, light and dark themes, line numbers, highlighted lines); edit it in the **Code Block** pane (right-click ▸ Code Block…); resize to show more or fewer lines. Or show a file, a named region, a Python function/class or lines X–Y, and refresh it when the file changes | **usable** |
+| **Live source link** | See when the source file changed or moved, refresh the slide; edit the code in the slide and save it back to the file (write-back: planned) | **partly usable** |
 | **Run button + console** | Run the code with your configured interpreter or compiler (Python, Node, gcc…) and see the output | planned |
 | **Tools settings** | Configure interpreters and commands inside the app; decks carry a copy you can import on another PC | planned |
 | **Markdown box** | Rich text with tables and LaTeX formulas | planned |

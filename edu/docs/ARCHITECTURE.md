@@ -417,6 +417,13 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 |---------|------------|--------|
 | `edu.insertCode` | `text`, `language?`, `font?`, `size?`, `theme?` (`light`/`dark`), `line_numbers?`, `highlight?` (`[3, [5,7]]`), `first_line?`, `rect?` (`[x,y,w,h]`, the window; default: natural size cut to 90 % of the slide) | `{id, syntax}`; the new block is selected |
 | `edu.updateCode` | `id` plus any of the above (`highlight: []` clears); without `rect`, redraws at the shape's current size | `{id, syntax}` |
+| `edu.sourceStatus` | — | `{blocks: [{slide, id, path, select, file: ok/changed/relinked/missing/broken, detail, edited}]}` |
+| `edu.refreshSource` | `ids?`, `force?` | `{refreshed, unchanged, skipped: [{id, reason}]}`, one undo step |
+
+File-backed code (P2.1–P2.3, D-036): `source` (pure text: regions, Python symbols, line ranges,
+common indentation removed) and `file` (resolve the path from the deck's folder, relink by name,
+sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation roots apply).
+`edu.insertCode`/`edu.updateCode` also take `path` and `select`.
 
 ### 5.3 `edu-app` (L6): what the apps register, and commands for every kind
 - **`register()`** — calls each kind crate's `register()` (now `edu_code`) and adds the generic

@@ -14,11 +14,11 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
   (VS Code, generic, Asciidoctor; nested, repeated tags concatenated, marker lines hidden),
   Python symbols (`def`/`class`/`async def`, dotted `Class.method`, decorators, docstrings,
   triple-quoted strings), common indent removed; tests incl. hostile inputs.
-- [ ] P2.2 File-backed blocks: `edu.insertCode {path, select}` / `edu.updateCode {path?, select?}`
+- [x] P2.2 File-backed blocks: `edu.insertCode {path, select}` / `edu.updateCode {path?, select?}`
   read through `deckcraft_engine::io::read_file` (automation roots, WASM stub), path relative to
   the deck; resolution file → relink (same name under the deck folder) → snapshot; status in the
   pane (badge text) and `edu.sourceStatus`; Relink field in the pane.
-- [ ] P2.3 `source.hash` (sha256 of the selected text, `sha2` already in the graph), drift in
+- [x] P2.3 `source.hash` (sha256 of the selected text, `sha2` already in the graph), drift in
   `edu.sourceStatus`, `edu.refreshSource {ids?}` re-reads and redraws.
 - [ ] P2.4 In-place editing: canvas overlay hook (S5 `canvas`), a highlighted multi-line field over
   the block (double-click / Enter), Apply on Ctrl+Enter or focus out, Esc cancels.

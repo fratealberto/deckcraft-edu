@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::highlight;
+use crate::source::Select;
 
 /// The kind id stored in `EDU_KIND`.
 pub const KIND: &str = "edu.code";
@@ -59,6 +60,9 @@ pub struct CodeData {
     /// 1-based inclusive line ranges drawn on a band.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub highlight: Vec<[usize; 2]>,
+    /// The file this code comes from; `text` is then its snapshot (F2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
     /// Keys this version doesn't interpret (`source`, `runner`, `env`…), kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,
@@ -75,6 +79,20 @@ pub struct CodeStyle {
     pub theme: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_numbers: Option<bool>,
+    #[serde(flatten)]
+    pub other: Map<String, Value>,
+}
+
+/// Where a file-backed block's code comes from (FORMATS.md §1).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Source {
+    /// Relative to the deck's folder, with `/`; absolute while the deck has never been saved.
+    pub path: String,
+    #[serde(default)]
+    pub select: Select,
+    /// `sha256:<hex>` of the selected text when the snapshot was taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hash: Option<String>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
 }

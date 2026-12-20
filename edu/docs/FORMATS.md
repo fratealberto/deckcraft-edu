@@ -32,6 +32,13 @@ can be recognised without parsing the payload. On mismatch the payload wins and 
   "steps": [ … ]                        // reserved for walkthrough steps (F1b, O7); not read yet
 }
 ```
+File-backed code (P2.2–P2.3): `source.path` is stored relative to the deck's folder with `/`
+(absolute only while the deck has never been saved); `source.hash` is `sha256:<hex>` of the
+selected text when `text` was last read from the file. `hash ≠ sha256(text)` means the code was
+edited on the slide; the file's selected text hashing differently means the file changed (drift).
+Resolution: the stored path, then a file with the same name under the deck's folder (four levels,
+hidden and build folders skipped) that still has the selection (relink), else the snapshot.
+
 Implemented in v1 (P1.6, P1.6b): `language`, `text`, `style.font` (default Courier New),
 `style.size_pt` (default 14, 4–200), `style.theme` (`light` default, `dark`), `style.line_numbers`
 (default false), `view` and `highlight`. The fallback pictures are always drawn at `view`'s size,

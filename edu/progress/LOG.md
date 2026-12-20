@@ -298,3 +298,16 @@ Entry format:
   to what follows. Common indentation removed (not for the whole file). Pure text: WASM-safe.
 - 10 unit tests incl. a hostile-input sweep and CRLF. FORMATS §2 updated.
 - Refs: F2.
+
+## 2026-12-20 — P2.2–P2.3 file-backed code blocks (D-036)
+- `CodeData.source {path, select, hash}`; `edu-code/src/file.rs` (resolve: path → relink by name
+  under the deck folder → snapshot; `hash` = sha256; relative paths); `edu.insertCode/updateCode`
+  take `path`/`select` (text = the selection, language from the extension); new `sync.rs` with
+  `edu.sourceStatus` and `edu.refreshSource {ids?, force?}` (one undo step; slide-edited blocks
+  skipped unless forced). All reads through `deckcraft_engine::io::read_file` (automation roots).
+- Pane: File and Part fields (`region X`, `symbol X`, `lines a-b`), status line, Refresh from File.
+- Checked: 3 unit tests (relative paths, relink, hash), 2 integration tests (full cycle: drift,
+  refresh + undo/redo, slide edits kept unless forced, relink, missing → snapshot; bad sources),
+  2 pane unit tests. GUI: a lesson folder with `src/filters.py`, the file changed after saving the
+  deck → pane said "The file has changed", Refresh from File redrew with the new code.
+- Refs: F2, F3, D-036.

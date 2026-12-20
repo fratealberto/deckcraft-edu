@@ -29,7 +29,9 @@ use edu_core::element::{self, Envelope};
 use edu_core::fallback::Fallback;
 use serde_json::{Value, json};
 
-use crate::kind::{self, CodeData, View};
+use crate::file;
+use crate::kind::{self, CodeData, Source, View};
+use crate::source::Select;
 
 const INSERT: &str = "edu.insertCode";
 const UPDATE: &str = "edu.updateCode";
@@ -46,7 +48,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Code Block",
             menu: &[],
             shortcut: None,
-            params: "{text: string, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
+            params: "{text: string | path: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{} (default: whole file), language?: name or file extension (default: the file's), font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
             enabled: has_slide,
             run: insert_code,
             journal: true,
@@ -57,9 +59,31 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Update Code Block",
             menu: &[],
             shortcut: None,
-            params: "{id: shape id, text?: string, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
+            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
             enabled: has_slide,
             run: update_code,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
+            id: crate::sync::STATUS,
+            label: "Code Sources",
+            menu: &[],
+            shortcut: None,
+            params: "{} → {blocks: [{slide (from 0), id, path, select, file: ok|changed|relinked|missing|broken, detail, edited: bool}]} (every file-backed code block of the deck)",
+            enabled: deckcraft_engine::cmd::has_doc,
+            run: crate::sync::status,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: crate::sync::REFRESH,
+            label: "Refresh Code from Files",
+            menu: &[],
+            shortcut: None,
+            params: "{ids?: [shape id] (default: every file-backed block), force?: bool (also replace code edited on the slide)} → {refreshed: [id], unchanged: [id], skipped: [{id, reason}]}",
+            enabled: deckcraft_engine::cmd::has_doc,
+            run: crate::sync::refresh,
             journal: true,
             undoable: true,
         },
@@ -149,12 +173,38 @@ impl Params<'_> {
         if let Some(highlight) = self.highlight()? {
             data.highlight = highlight;
         }
+        if let Some(path) = self.string("path")? {
+            let select = data.source.take().map(|s| s.select).unwrap_or_default();
+            data.source = Some(Source { path, select, hash: None, other: Default::default() });
+        }
+        if let Some(v) = self.get("select") {
+            let select: Select =
+                serde_json::from_value(v.clone()).map_err(|_| bad(self.cmd, "`select` must be {region}, {symbol}, {lines: [first, last]} or {}"))?;
+            let source = data.source.as_mut().ok_or_else(|| bad(self.cmd, "`select` needs a `path`"))?;
+            source.select = select;
+        }
         if let Some(first_line) = self.count("first_line")? {
             let view = data.view.get_or_insert(View { width_pt: 0.0, height_pt: 0.0, first_line: 1 });
             view.first_line = first_line;
         }
         Ok(())
     }
+}
+
+/// Read `data.source` (the deck's folder first, then relinking) into `data.text`, with its hash and
+/// the path as stored; the language defaults to the file's extension.
+fn load(s: &Session, cmd: &str, data: &mut CodeData) -> Result<(), EngineError> {
+    let Some(source) = data.source.as_mut() else { return Ok(()) };
+    let deck = s.doc()?.path.clone();
+    let found = file::resolve(deck.as_deref(), source).map_err(|e| bad(cmd, e))?;
+    if data.language.is_empty()
+        && let Some(ext) = std::path::Path::new(&found.path).extension()
+    {
+        data.language = ext.to_string_lossy().into_owned();
+    }
+    (source.path, source.hash) = (found.path, Some(found.hash));
+    data.text = found.text;
+    Ok(())
 }
 
 /// The pictures of `data` drawn in a `w`×`h` window (keeping its first line).
@@ -176,8 +226,13 @@ fn dress(doc: &mut Presentation, cmd: &str, shape: &mut Shape, data: &CodeData, 
 fn insert_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let params = Params { cmd: INSERT, p };
     let mut data = CodeData::default();
-    params.string("text")?.ok_or_else(|| bad(INSERT, "`text` is required"))?;
+    if params.get("text").is_none() && params.get("path").is_none() {
+        return Err(bad(INSERT, "`text` or `path` is required"));
+    }
     params.apply(&mut data)?;
+    if data.source.is_some() {
+        load(s, INSERT, &mut data)?;
+    }
     let rect = params.rect()?;
     let slide = s.doc()?.doc.slide_size;
     let (pictures, syntax, rect) = match rect {
@@ -215,6 +270,9 @@ fn update_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let envelope = element::read(&shape).map_err(|e| bad(UPDATE, e))?.filter(|e| e.kind == kind::KIND).ok_or_else(not_code)?;
     let mut data: CodeData = serde_json::from_value(envelope.data).map_err(|e| bad(UPDATE, e))?;
     params.apply(&mut data)?;
+    if params.get("path").is_some() || params.get("select").is_some() {
+        load(s, UPDATE, &mut data)?;
+    }
     let rect = params.rect()?;
     let mut xfrm = shape.xfrm.unwrap_or_default();
     if let Some(r) = rect {
