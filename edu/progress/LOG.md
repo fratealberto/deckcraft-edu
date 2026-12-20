@@ -287,3 +287,14 @@ Entry format:
 - `edu/docs/UPSTREAM_PROPOSAL.md`: draft discussion text for S1–S5 (not sent; needs the author).
 - P1.8b (O7) waits for the author. Next: Phase 2, P2.1.
 - Refs: F1, F9.
+
+## 2026-12-20 — P2.1 regions and Python symbols
+- `edu-code/src/source.rs`: `Select` (region | symbol | lines | whole, as stored in `source.select`),
+  `extract`, `regions`. Markers: VS Code (`#region`, `// #region`), generic (`region:` with colon,
+  so plain comments are not markers), Asciidoctor (`tag::x[]`/`end::x[]`, repeated tags joined);
+  marker lines never shown. Python symbols: `def`/`async def`/`class`, dotted methods searched
+  inside their class, decorators, docstrings and multi-line signatures handled by a per-line
+  context (triple-quoted strings, bracket depth); trailing comments at the block's level are left
+  to what follows. Common indentation removed (not for the whole file). Pure text: WASM-safe.
+- 10 unit tests incl. a hostile-input sweep and CRLF. FORMATS §2 updated.
+- Refs: F2.

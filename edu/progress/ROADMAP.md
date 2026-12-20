@@ -29,7 +29,7 @@
 - [x] P1.9 Demo deck in `edu/examples/` (`code-blocks.cmds`, `build-demo.sh` builds .deckcraft/.pptx/PNGs); draft upstream proposal for S1–S5 in `edu/docs/UPSTREAM_PROPOSAL.md` (not sent)
 
 ## Phase 2 — File-backed code and editing (F2, F3, F8)
-- [ ] P2.1 Region parser (VS Code / generic / Asciidoctor) + symbol extraction (Python) + tests
+- [x] P2.1 Region parser (VS Code / generic / Asciidoctor) + symbol extraction (Python) + tests
 - [ ] P2.2 Resolution cascade + badges + relink dialog
 - [ ] P2.3 Drift detection (hash) + refresh-snapshot command
 - [ ] P2.4 In-place editor overlay (reuse egui code editor + syntect layouter)

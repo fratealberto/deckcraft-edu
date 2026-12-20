@@ -9,8 +9,23 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-Nothing: P1.8 closed. The author asked to continue autonomously up to P2.6 (2026-12-20); the
-5-hour credit limit (stop at 92 %) can't be read by the agent, the author watches it.
+Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
+- [x] P2.1 `edu-code/src/source.rs`: `Select` (whole | region | symbol | lines), region markers
+  (VS Code, generic, Asciidoctor; nested, repeated tags concatenated, marker lines hidden),
+  Python symbols (`def`/`class`/`async def`, dotted `Class.method`, decorators, docstrings,
+  triple-quoted strings), common indent removed; tests incl. hostile inputs.
+- [ ] P2.2 File-backed blocks: `edu.insertCode {path, select}` / `edu.updateCode {path?, select?}`
+  read through `deckcraft_engine::io::read_file` (automation roots, WASM stub), path relative to
+  the deck; resolution file → relink (same name under the deck folder) → snapshot; status in the
+  pane (badge text) and `edu.sourceStatus`; Relink field in the pane.
+- [ ] P2.3 `source.hash` (sha256 of the selected text, `sha2` already in the graph), drift in
+  `edu.sourceStatus`, `edu.refreshSource {ids?}` re-reads and redraws.
+- [ ] P2.4 In-place editing: canvas overlay hook (S5 `canvas`), a highlighted multi-line field over
+  the block (double-click / Enter), Apply on Ctrl+Enter or focus out, Esc cancels.
+- [ ] P2.5 Write-back: `edu.writeSource {id, confirm?}` → diff (`similar`, licence check first),
+  refuses a changed file (hash) or a read-only one; pane shows the diff and asks.
+- [ ] P2.6 Style model: `wrap`, theme from deck tokens, deck-level presets (storage to decide),
+  `style.preset` resolution element → preset → defaults.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

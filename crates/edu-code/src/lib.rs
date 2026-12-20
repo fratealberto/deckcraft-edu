@@ -26,6 +26,7 @@
 mod command;
 pub mod highlight;
 pub mod kind;
+pub mod source;
 
 static CODE: kind::Code = kind::Code;
 

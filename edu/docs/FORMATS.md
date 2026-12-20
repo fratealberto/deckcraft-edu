@@ -87,6 +87,19 @@ Marker lines are never shown. Nested regions are allowed, and markers of *other*
 selected region are hidden too. These are the same rules as Asciidoctor, so existing course
 material keeps working.
 
+Implemented (P2.1, `edu-code/src/source.rs`):
+- A marker is a whole line: `#region name` / `#endregion` on its own (Python, C#, PowerShell), or
+  after a comment opener (`//`, `#`, `--`, `;`, `%`, `'`, `!`, `REM`, `/* … */`, `<!-- … -->`).
+  The generic form needs its colon (`# region: name`), so an ordinary comment such as
+  `# region of interest` is not a marker. Names are one word (letters, digits, `_`, `-`, `.`).
+- `#endregion` / `endregion` close the innermost open region; `end::name[]` closes `name`.
+- A tag used several times selects all its occurrences, joined (as Asciidoctor does).
+- A missing region is an error that lists the file's regions; an unterminated one is an error.
+- Region, symbol and line selections drop the indentation their non-blank lines share (a method
+  shows from column 0); the whole file is shown as it is. Line endings are kept.
+- Line ranges are 1-based and inclusive; a last line past the end is clamped, a first line past
+  the end is an error.
+
 ## 3. `tools.toml` v1 (user level: `$XDG_CONFIG_HOME/deckcraft-edu/tools.toml`)
 
 See [../templates/tools.example.toml](../templates/tools.example.toml).
