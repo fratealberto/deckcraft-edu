@@ -549,4 +549,7 @@ Date: 2026-12-20 · Refs: F4, C5, P4.3 · **provisional, taken without the autho
   different entry of the same name is replaced only with `replace` (the pane's "Replace Mine…").
 - Not done: path translation of an imported entry between platforms (a Windows path from the
   author's PC stays as it is; the user edits it in the Tools pane).
+- D-053 addendum (P4.5b, same day): the failing line is stored in the console (`error_line`, with the
+  hash of the code that ran) and marked in the block, in the editor and the show, by a band
+  painted over it while the block holds the same code. Not marked when lines wrap (rows move).
 

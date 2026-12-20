@@ -206,6 +206,21 @@ pub fn fallback(data: &CodeData, cx: &Context) -> Result<(Fallback, String), Err
     Ok((fallback::text_block(&block)?, h.syntax))
 }
 
+/// Where line `line` (from 1) of `data` is drawn, as (top, height) in points from the block's
+/// top; `None` when it is scrolled out of the block's window or lines wrap (rows then move).
+pub fn line_band(data: &CodeData, cx: &Context, line: usize) -> Option<(f64, f64)> {
+    let style = data.style.resolve(&cx.settings).ok()?;
+    if style.wrap.unwrap_or(false) || line == 0 {
+        return None;
+    }
+    let size_pt = style.size_pt.unwrap_or(DEFAULT_SIZE_PT);
+    let (pitch, pad) = (size_pt * 1.25, size_pt * 0.6);
+    let first = data.view.map_or(1, |v| v.first_line);
+    let top = pad + line.checked_sub(first)? as f64 * pitch;
+    let fits = data.view.is_none_or(|v| top + pitch <= v.height_pt - pad + 0.5);
+    fits.then_some((top, pitch))
+}
+
 /// The `edu.code` kind for the `edu-core` registry.
 pub struct Code;
 
@@ -292,5 +307,17 @@ mod tests {
         for highlight in [vec![[0, 1]], vec![[3, 2]], vec![[1, 1]; MAX_RANGES + 1]] {
             assert!(matches!(fallback(&CodeData { highlight, ..base.clone() }, &Context::default()), Err(Error::Invalid(_))));
         }
+    }
+
+    #[test]
+    fn the_error_band_follows_the_line_and_the_scroll() {
+        let cx = Context::default();
+        let mut data: CodeData = serde_json::from_value(serde_json::json!({"text": "a\nb\nc\nd\n", "language": "py"})).unwrap();
+        let (t1, h) = line_band(&data, &cx, 1).unwrap();
+        let (t3, _) = line_band(&data, &cx, 3).unwrap();
+        assert!(t3 > t1 && h > 0.0);
+        data.view = Some(View { width_pt: 100.0, height_pt: 1000.0, first_line: 2 });
+        assert!(line_band(&data, &cx, 1).is_none(), "scrolled out");
+        assert!(line_band(&data, &cx, 2).unwrap().0 < t3);
     }
 }

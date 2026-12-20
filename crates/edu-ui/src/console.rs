@@ -6,6 +6,8 @@
 //!   field at the console's bottom sends a line on Enter (one console at a time).
 //! - [`frame`] stores the output of runs that ended in their console (`edu.runOutput {store}`),
 //!   so the slide keeps it, and [`leave`] stops every run when the app closes.
+//! - [`error_bands`] / [`paint_bands`] mark, in the code block, the line where the last run
+//!   failed (from its traceback), in the editor and in the show, while the code is unchanged.
 //! - [`run_selected`] / [`stop_selected`] run or stop the selected code block or console
 //!   (Edu tab, context menu, Code Block pane).
 //!
@@ -22,10 +24,12 @@ use craft::ui::canvas::CanvasSpace;
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use craft::ui::menu::MenuItem;
 use craft::ui::text::TextField;
-use deckcraft_engine::model::{Shape, ShapeId};
+use deckcraft_engine::model::{Presentation, Shape, ShapeId, Xfrm};
 use deckcraft_ui_egui::{SlideApp, tl};
+use edu_code::kind::CodeData;
 use edu_console::kind::{self, ConsoleData};
 use edu_core::element;
+use edu_core::settings::Context;
 use edu_tools::run::{self, Stream};
 use egui::{Color32, FontId, Pos2, Rect, Ui, pos2, vec2};
 use serde_json::json;
@@ -113,9 +117,44 @@ pub(crate) fn leave() {
     run::stop_all();
 }
 
+/// The code lines where the last runs on slide `index` failed: (block's box, band top, height), in
+/// the block's points. Only while the block still holds the code that ran.
+pub(crate) fn error_bands(doc: &Presentation, index: usize) -> Vec<(Xfrm, f64, f64)> {
+    let Some(slide) = doc.slides.get(index) else { return vec![] };
+    let Ok(cx) = Context::of(doc) else { return vec![] };
+    slide
+        .shapes
+        .iter()
+        .filter_map(|shape| {
+            let c = console(shape)?;
+            let line = c.error_line?;
+            let block = slide.shapes.iter().find(|x| x.id.0 == c.source)?;
+            let e = element::read(block).ok()??;
+            let code: CodeData = (e.kind == edu_code::kind::KIND).then(|| serde_json::from_value(e.data).ok())??;
+            (c.code_hash.as_deref() == Some(edu_code::file::hash(&code.text).as_str())).then_some(())?;
+            let (top, h) = edu_code::kind::line_band(&code, &cx, line)?;
+            Some((block.xfrm?, top, h))
+        })
+        .collect()
+}
+
+/// Paint `bands` (see [`error_bands`]) in the console's error colour.
+pub(crate) fn paint_bands(ui: &Ui, view: &craft::behavior::CanvasView, bands: &[(Xfrm, f64, f64)]) {
+    let [r, g, b] = kind::ERROR;
+    for (x, top, h) in bands {
+        let a = x.affine();
+        let corners = [(0.0, *top), (x.w, *top), (0.0, top + h), (x.w, top + h)].map(|(px, py)| view.to_screen(a * Point::new(px, py)));
+        let band = Rect::from_points(&corners);
+        let painter = ui.painter();
+        painter.rect_filled(band, 0.0, Color32::from_rgba_unmultiplied(r, g, b, 70));
+        painter.rect_filled(Rect::from_min_size(band.min, vec2(4.0, band.height())), 0.0, rgb(kind::ERROR));
+    }
+}
+
 pub(crate) fn canvas(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace) {
     let Some(d) = app.session.active() else { return };
     let uid = d.uid;
+    paint_bands(ui, &space.view, &error_bands(&d.doc, d.selection.slide));
     let Some(slide) = d.current_slide() else { return };
     let mut input = None;
     for shape in &slide.shapes {

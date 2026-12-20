@@ -101,6 +101,7 @@ chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
               { "s": "out",  "t": "hello" },       // s: out | err | in (typed) | info
               { "s": "err",  "t": "Traceback …" } ],
   "status": "exit 1 · 0.4 s · error at line 6 of the code",
+  "error_line": 6, "code_hash": "sha256:…",       // the failing line, marked while the code is the same
   "size_pt": 12, "font": "Courier New",            // optional
   "view": [520, 130] }                             // the window, in points
 ```

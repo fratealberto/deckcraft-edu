@@ -482,3 +482,11 @@ Entry format:
 - Test: 1 integration (embed with default env, missing after switching file, no import without
   confirm, import keeps the user's comment). Tools tests serialised (process-wide path).
 
+## 2026-12-20 — P4.5b error line marked in the block
+- `edu_code::kind::line_band` (line geometry, none when wrapped or scrolled out); console data
+  `error_line` + `code_hash`, cleared at the next run; `edu-ui` paints the band in the editor
+  canvas and the show overlay.
+- GUI check: ZeroDivisionError in `f` → band on line 2 in the editor and the show.
+- Tests: edu-code unit (band follows line and scroll), edu-console integration (sh error line 2,
+  cleared by a run that works).
+

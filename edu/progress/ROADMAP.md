@@ -57,7 +57,7 @@
 - [x] P4.3 Embedded copy in deck + trust/import dialog (D-056)
 - [x] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026); keep a process registry owned by elements (F5d later)
 - [x] P4.5 `edu.console` element + Run button on `edu.code`
-- [x] P4.5b Run diagnostics on screen (F5e), first part: exit code/signal, command used, error line of the code, Run again (D-053); still to do: highlight the line in the block
+- [x] P4.5b Run diagnostics on screen (F5e), first part: exit code/signal, command used, error line of the code, Run again (D-053); the failing line is marked in the block (editor and show)
 - [ ] P4.5c Interactive console in the slide show (F5f): context-menu/keyboard entry, REPL of a `tools.toml` runtime with its start-up commands, panel/overlay, stops with the show
 - [x] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop; D-054)
 - [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build

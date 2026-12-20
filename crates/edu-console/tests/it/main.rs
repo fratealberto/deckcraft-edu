@@ -193,3 +193,16 @@ fn a_deck_carries_the_tools_it_uses_and_imports_them_only_when_confirmed() {
     edu_tools::config::set_user_path(None);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_failed_run_keeps_the_error_line_while_the_code_is_unchanged() {
+    let mut s = session();
+    let id = block(&mut s, "echo ok\nnosuchcommand-edu\nexit 3\n");
+    let r = s.execute("edu.run", &json!({"id": id, "wait": 10})).unwrap();
+    let data = console(&s, &r["console"]);
+    assert_eq!(data.error_line, Some(2), "{:?} {}", data.output, data.status);
+    assert!(data.code_hash.is_some());
+    let fixed = block(&mut s, "echo ok\n");
+    let r = s.execute("edu.run", &json!({"id": fixed, "wait": 10})).unwrap();
+    assert_eq!(console(&s, &r["console"]).error_line, None, "a run that works marks no line");
+}

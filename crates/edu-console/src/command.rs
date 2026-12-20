@@ -50,11 +50,13 @@ const MAX_WAIT_S: f64 = 600.0;
 const GAP: f64 = 8.0;
 
 /// A console's current run: (document uid, console id) → run.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Live {
     run: u64,
     /// The block's first line is this line of the file run (for traceback lines), when known.
     first_line: Option<usize>,
+    /// `edu_code::file::hash` of the code that ran.
+    code_hash: String,
 }
 
 static LIVE: Mutex<BTreeMap<(u64, u32), Live>> = Mutex::new(BTreeMap::new());
@@ -272,6 +274,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             data.env = env_name.clone();
             data.output = vec![Line { stream: "info".into(), text: format!("$ {}", planned.display()) }];
             data.status = "running…".into();
+            (data.error_line, data.code_hash) = (None, None);
             store(s, RUN, shape.id.0, &data, None)?;
             shape.id.0
         }
@@ -298,7 +301,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         }
     };
     let started = run::start(&planned, Some(&marker)).map_err(|e| bad(RUN, e))?;
-    live().insert((uid, console_id), Live { run: started, first_line });
+    live().insert((uid, console_id), Live { run: started, first_line, code_hash: edu_code::file::hash(&code.text) });
     let mut answer = json!({"console": console_id, "run": started, "runner": runner_name, "command": planned.display()});
     let wait = p.get("wait").and_then(Value::as_f64).unwrap_or(0.0);
     if !(0.0..=MAX_WAIT_S).contains(&wait) {
@@ -353,13 +356,19 @@ pub(crate) fn status(snap: &run::Snapshot, first_line: Option<usize>) -> String 
         State::TimedOut => format!("timed out after {t}"),
         State::Failed(e) => format!("failed: {e}"),
     };
-    if !snap.state.ok()
-        && let Some(n) = traceback_line(snap)
-    {
-        let block_line = first_line.map_or(n, |f| n + 1 - f.min(n));
-        line.push_str(&format!(" · error at line {block_line} of the code"));
+    if let Some(n) = error_line(snap, first_line) {
+        line.push_str(&format!(" · error at line {n} of the code"));
     }
     line
+}
+
+/// The line of the code a failed run's traceback points at.
+fn error_line(snap: &run::Snapshot, first_line: Option<usize>) -> Option<usize> {
+    if snap.state.ok() {
+        return None;
+    }
+    let n = traceback_line(snap)?;
+    Some(first_line.map_or(n, |f| n + 1 - f.min(n)))
 }
 
 /// The last `line N` a traceback or compiler message gives for the run's file.
@@ -378,7 +387,7 @@ fn traceback_line(snap: &run::Snapshot) -> Option<usize> {
 fn output(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let id = id_param(OUTPUT, p)?;
     let uid = s.doc()?.uid;
-    let Some(l) = live().get(&(uid, id)).copied() else {
+    let Some(l) = live().get(&(uid, id)).cloned() else {
         let (_, data) = find(s, OUTPUT, id, kind::KIND)?;
         let data: ConsoleData = serde_json::from_value(data).map_err(|e| bad(OUTPUT, e))?;
         return Ok(json!({"state": "none", "status": data.status, "lines": data.output, "dropped": 0}));
@@ -404,6 +413,8 @@ fn output(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         data.output = lines.clone();
         data.trim();
         data.status = status.clone();
+        data.error_line = error_line(&snap, l.first_line);
+        data.code_hash = data.error_line.map(|_| l.code_hash.clone());
         store(s, OUTPUT, id, &data, None)?;
         live().remove(&(uid, id));
     }

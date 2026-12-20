@@ -43,8 +43,8 @@ confirm" and listed under **Deferred to the author** below.
   the Windows PID found by a marker in the command line), registry of runs.
 - [x] P4.5 `edu.console` element + `edu.run` (code block → runner by language/extension → console);
   live output drawn by `edu-ui`, final output stored in the console element; Run in Edu tab/pane.
-- [x] P4.5b diagnostics in the console (first part, D-053) (exit code/signal, stderr tail, traceback lines → block lines,
-  command used, Retry).
+- [x] P4.5b diagnostics in the console (D-053) (exit code/signal, traceback lines → block lines,
+  command used, Retry, failing line marked in the block in editor and show).
 - [x] P4.6 `edu.launch` button (D-054): pane, click in the show to start/stop, stop at show end.
   GUI-checked. Gaps: keyboard activation in the show; animated-hidden buttons still clickable.
 - [x] P4.2 Tools pane (D-055): list, edit, save (one table, comments kept), delete, Test `--version`.

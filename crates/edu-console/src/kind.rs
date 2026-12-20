@@ -65,6 +65,12 @@ pub struct ConsoleData {
     pub size_pt: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The line of the code where the last run failed (from its traceback), and the hash of the
+    /// code that ran (`edu_code::file::hash`): the line is marked only while the code is the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_line: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_hash: Option<String>,
     /// The window's size in points (the shape's), so text is never stretched.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view: Option<[f64; 2]>,
