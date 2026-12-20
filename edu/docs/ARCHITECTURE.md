@@ -128,6 +128,11 @@ HTML call `edu-runner` on `127.0.0.1`. The service reuses `edu-tools`, so the lo
 A Linux binary in WSL also serves a browser on Windows (localhost forwarding) and can still launch
 Windows interpreters for webcam demos.
 
+**Live demos (F12, F5d; later, D-027)**: demo process (Windows Python + injected shim) → JPEG
+frames on stdout → `edu-ui` overlay texture on the slide; the shim reports its Windows PID and
+exits when the pipe closes. `edu-ui` watches the displayed slide and stops processes whose
+`lifetime` has ended (pipe close → `quit` → `taskkill /T /F`).
+
 **Docs (F6)**: an external provider (from `tools.toml` `[docs.providers.*]`) writes a doc bundle →
 it is imported into the deck as media → `edu.docs` element shows the tree, search and pages.
 Normalisation of heterogeneous docstrings happens **in the Python provider**, where docutils and

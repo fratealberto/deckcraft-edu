@@ -132,3 +132,17 @@ three WSL micromamba envs. Rules for `edu-tools` (P4.4):
    shows on the Windows desktop (author confirmed). `taskkill /T /F` on the Windows PID stops a
    running demo, closes the window and releases the camera, which reopens at once.
    `taskkill` prints its messages in the OEM code page: use its exit code, never parse its text.
+
+**D-027 · 2026-12-20 · Live video (F12) and slide-bound process lifetime (F5d) are scheduled after the first demonstrator is stable; outline design recorded now.**
+- Capture stays in the demo process (Windows Python: WSL has no webcam access by default).
+- Transport, to confirm by measurement: length-prefixed JPEG frames on the process stdout over
+  the interop pipe (≈1 MB/s at 640×480, 18 fps; text goes to stderr). HTTP MJPEG through
+  `edu-runner` only for the web build (F5c).
+- Display: an egui overlay texture per element (no slide re-render per frame); needs the slideshow
+  overlay hook too (seam S5). JPEG decoding with upstream's `image` crate.
+- A runner-injected `sitecustomize.py` (on `PYTHONPATH` via `WSLENV`) replaces `cv2.imshow`, sends
+  frames, reports the Windows PID as its first message (solves D-026 point 3 for Python) and exits
+  cleanly when the pipe closes (first stop level of F5d).
+- Slide changes are detected by `edu-ui` from the show state each frame, without a new seam.
+Why: useful but not essential; recording the design now keeps it from being lost and lets P1.8 and
+P4.4 leave room for it (slideshow overlay hook, process registry, PID message).

@@ -92,3 +92,9 @@ Entry format:
 - Done: `check.sh --full`: fmt, clippy, layers, assets, wasm ok; 2 `ui-egui` tests fail only
   because `../craft-fonts` is absent (Hangul, U+2713). Recorded in STATUS as the known baseline.
 - Next: P1.1 `edu-core` crate (seam S6).
+
+## 2026-12-20 — Live video and process lifetime recorded (F12, F5d)
+- Done: discussed with the author; F12 (live demo video in the slide) and F5d (process lifetime
+  tied to the slide) added to VISION, Phase 4d to ROADMAP, outline design D-027, flow in ARCHITECTURE.
+- Why: useful, not essential; scheduled after the first demonstrator is stable.
+- Next: P1.1.

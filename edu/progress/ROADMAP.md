@@ -21,7 +21,7 @@
 - [ ] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
 - [ ] P1.6 Seam S4: command registration hook; `edu-code`: inline code → syntect → SVG/PNG fallback; command `edu.insertCode` (passes engine hostile-params tests)
 - [ ] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint and LibreOffice; open an Edu deck in unmodified upstream DeckCraft
-- [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers); locate the slideshow overlay hook
+- [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers); locate the slideshow overlay hook (needed by F12)
 - [ ] P1.9 Demo deck in `edu/examples/`; screenshots; draft upstream proposal for S1–S5 (DEVELOPER_GUIDE §E)
 
 ## Phase 2 — File-backed code and editing (F2, F3, F8)
@@ -43,10 +43,16 @@
 - [ ] P4.1 `edu-tools`: `tools.toml` model with `toml_edit`, user config path, placeholders, environments
 - [ ] P4.2 In-app tools editor panel (add/edit/test runners and environments)
 - [ ] P4.3 Embedded copy in deck + trust/import dialog
-- [ ] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026)
+- [ ] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026); keep a process registry owned by elements (F5d later)
 - [ ] P4.5 `edu.console` element + Run button on `edu.code`
 - [ ] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop)
 - [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build
+
+## Phase 4d — Live demos (F12, F5d; D-027) — start only after the first demonstrator (P1.9) is stable and P4.4 exists
+- [ ] P4d.1 Measure the interop pipe: JPEG vs raw frames, throughput and camera-to-slide latency
+- [ ] P4d.2 Python shim (`sitecustomize.py`): `cv2.imshow` → frames, PID message, exit on closed pipe
+- [ ] P4d.3 `edu.live` element: overlay texture in editor and slide show; last frame as fallback
+- [ ] P4d.4 Process registry and `lifetime` (`slide`/`show`/`manual`), grace period, stop escalation; stop all on show end, app exit and crash
 
 ## Phase 4b — Native extension carrier (D-024; before doc bundles)
 - [ ] P4b.1 Seam S7: `ShapeKind::Extension` + model tests
