@@ -9,13 +9,18 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-P1.7 round trips:
-- [ ] a. `edu-code/tests/it/main.rs`: `.deckcraft` (file.saveBytes/openBytes) and PPTX round trips keep
-  the tags, PNG and SVG; the envelope reads back equal; `edu.updateCode` works after reopening.
-- [ ] b. Sample files for the author: `/tmp/educheck/p17/edu-code.pptx` and `.deckcraft`.
-- [ ] c. Open an Edu deck in unmodified upstream DeckCraft (worktree of `main`, CLI render + info).
-- [ ] d. Author: open the PPTX in PowerPoint (Windows) and LibreOffice, save, send back; we check
-  the tags and svgBlip survived (record in LOG).
+P1.7 round trips (a–c done, d waits for the author):
+- [x] a. `edu-code` integration test: `.deckcraft` and PPTX round trips keep tags, PNG, SVG, size;
+  the element can be updated after reopening.
+- [x] b. Sample decks: `/tmp/educheck/p17/edu-code.pptx` and `.deckcraft` (5 slides; the last has a
+  ~33 KB payload). Windows path: `\\wsl.localhost\Ubuntu24\tmp\educheck\p17\`. `/tmp` is
+  cleared on WSL restart: regenerate with
+  `./target/debug/deckcraft-cli run --cmd-file /tmp/educheck/p17/cmds.txt --save …` (or ask).
+- [x] c. Unmodified upstream (68caaba7) opens both, draws the PNGs, keeps all 6 payloads, but
+  drops `svg` when saving; `edu.updateCode {id}` rebuilds it. → P1.8a `edu.refresh`.
+- [ ] d. **Author**: open `edu-code.pptx` in PowerPoint and LibreOffice: does it look right (SVG in
+  PowerPoint)? Save as `edu-code-powerpoint.pptx` / `edu-code-libreoffice.pptx` in the same folder;
+  then we check tags (incl. the 33 KB one) and svgBlip survived, and record it in the LOG.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

@@ -218,3 +218,18 @@ Entry format:
   crates with commands at L6). Diagrams re-validated with the mermaid 11 parser.
 - PowerPoint/LibreOffice behaviour marked as expected until the manual check of P1.7.
 
+## 2026-12-20 — P1.7 (a–c): round trips
+- New integration test: a code block saved and reopened as `.deckcraft` and PPTX (through the
+  engine's `file.saveBytes`/`file.openBytes`) keeps the envelope, the three tags, the PNG, the SVG
+  (byte-identical) and its size, and `edu.updateCode` still works on it.
+- Sample decks for the manual check in `/tmp/educheck/p17/` (6 elements, one with a ~33 KB payload):
+  6 svgBlip, 6 SVG and 6 PNG parts, 6 tag parts.
+- Unmodified upstream (worktree of `main` at 68caaba7, release CLI): renders both files correctly
+  from the PNGs and keeps all 6 payloads after `convert`, but its saves drop `svg` (no svgBlip, no
+  `svg` field). `edu.updateCode {id}` on the re-saved PPTX rebuilt the svgBlip. Planned P1.8a
+  `edu.refresh` to repair a whole deck.
+- Note: the upstream build shared `target/`, so `target/release/deckcraft-cli` was overwritten and
+  then rebuilt from edu/main.
+- Pending: author's check in PowerPoint and LibreOffice (P1.7d).
+- Refs: C3, F9, D-022.
+
