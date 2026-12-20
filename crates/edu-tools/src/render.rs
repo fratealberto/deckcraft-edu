@@ -21,6 +21,7 @@ use crate::config::Renderer;
 /// The largest SVG accepted, in bytes.
 pub const MAX_SVG: usize = 8 << 20;
 /// Seconds a renderer gets when `timeout_s` is not set.
+#[cfg(not(target_arch = "wasm32"))]
 const DEFAULT_TIMEOUT_S: u64 = 20;
 
 /// An SVG and where it came from (a URL or a program name).
@@ -46,6 +47,7 @@ pub fn render(renderer: &Renderer, language: &str, text: &str) -> Result<Rendere
 /// `body` from its `<svg` element on, when it is an SVG document: the XML declaration, comments
 /// and document type before it are dropped (a picture needs none of them, and an external DTD
 /// is refused by the SVG reader).
+#[cfg(not(target_arch = "wasm32"))]
 fn svg_part(body: &str) -> Option<&str> {
     if body.len() > MAX_SVG {
         return None;

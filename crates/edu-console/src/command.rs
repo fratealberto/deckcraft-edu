@@ -118,15 +118,15 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {
+pub(crate) fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {
     EngineError::BadParams { cmd: cmd.into(), msg: msg.to_string() }
 }
 
-fn id_param(cmd: &str, p: &Value) -> Result<u32, EngineError> {
+pub(crate) fn id_param(cmd: &str, p: &Value) -> Result<u32, EngineError> {
     p.get("id").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).ok_or_else(|| bad(cmd, "`id` (a shape id) is required"))
 }
 
-fn string(cmd: &str, p: &Value, key: &str) -> Result<Option<String>, EngineError> {
+pub(crate) fn string(cmd: &str, p: &Value, key: &str) -> Result<Option<String>, EngineError> {
     p.get(key)
         .filter(|v| !v.is_null())
         .map(|v| v.as_str().map(str::to_string).ok_or_else(|| bad(cmd, format!("`{key}` must be a string"))))
@@ -134,7 +134,7 @@ fn string(cmd: &str, p: &Value, key: &str) -> Result<Option<String>, EngineError
 }
 
 /// The shape `id` on the current slide and its envelope of `kind`.
-fn find(s: &Session, cmd: &str, id: u32, kind: &str) -> Result<(Shape, Value), EngineError> {
+pub(crate) fn find(s: &Session, cmd: &str, id: u32, kind: &str) -> Result<(Shape, Value), EngineError> {
     let missing = || bad(cmd, format!("shape {id} is not a {kind} on the current slide"));
     let shape = s.doc()?.current_slide().and_then(|slide| slide.shapes.iter().find(|x| x.id.0 == id)).cloned().ok_or_else(missing)?;
     let envelope = element::read(&shape).map_err(|e| bad(cmd, e))?.filter(|e| e.kind == kind).ok_or_else(missing)?;
@@ -238,7 +238,7 @@ fn run_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let whole = code.source.as_ref().is_some_and(|src| src.select == edu_code::source::Select::default());
     let on_disk = file_path.as_ref().filter(|f| whole && std::fs::read_to_string(f).is_ok_and(|t| t == code.text));
     let (file, cwd, marker, first_line) = match on_disk {
-        Some(f) => (f.to_string_lossy().into_owned(), None, f.to_string_lossy().into_owned(), Some(1)),
+        Some(f) => (f.to_string_lossy().into_owned(), None, String::new(), Some(1)),
         None => {
             let ext = runner.extensions.first().cloned().or_else(|| exts.first().cloned()).unwrap_or_else(|| "txt".into());
             let stem = file_path.as_ref().and_then(|f| f.file_stem()).map_or_else(|| "snippet".to_string(), |s| s.to_string_lossy().into_owned());
@@ -248,6 +248,8 @@ fn run_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     };
     let vars = Vars { file: Some(file), deck_dir: deck_dir.map(|d| d.to_string_lossy().into_owned()), cwd, ..Vars::default() };
     let planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| bad(RUN, e))?;
+    // A file run in place: Stop finds a Windows program by the file as its command line shows it.
+    let marker = if marker.is_empty() { on_disk.map(|f| crate::launch::marker(&planned, f)).unwrap_or_default() } else { marker };
     // The console: the block's, else a new one in the same step as the run.
     let console_id = match console {
         Some((shape, mut data)) => {
@@ -312,7 +314,7 @@ fn temp_copy(text: &str, stem: &str, ext: &str) -> Result<(String, String), Stri
     Ok((path.to_string_lossy().into_owned(), marker))
 }
 
-fn state_name(state: &State) -> &'static str {
+pub(crate) fn state_name(state: &State) -> &'static str {
     match state {
         State::Running => "running",
         State::Exited { .. } => "exited",
@@ -324,7 +326,7 @@ fn state_name(state: &State) -> &'static str {
 
 /// The status line of a run that ended, with where a traceback points in the block (F5e). Plain
 /// words only: the console's monospace fonts lack symbols such as ✔.
-fn status(snap: &run::Snapshot, first_line: Option<usize>) -> String {
+pub(crate) fn status(snap: &run::Snapshot, first_line: Option<usize>) -> String {
     let t = format!("{:.1} s", snap.elapsed.as_secs_f64());
     let mut line = match &snap.state {
         State::Running => "running…".to_string(),

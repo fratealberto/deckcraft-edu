@@ -45,7 +45,8 @@ confirm" and listed under **Deferred to the author** below.
   live output drawn by `edu-ui`, final output stored in the console element; Run in Edu tab/pane.
 - [x] P4.5b diagnostics in the console (first part, D-053) (exit code/signal, stderr tail, traceback lines → block lines,
   command used, Retry).
-- [ ] P4.6 `edu.launch` element (file, args, cwd, single instance, Stop).
+- [x] P4.6 `edu.launch` button (D-054): pane, click in the show to start/stop, stop at show end.
+  GUI-checked. Gaps: keyboard activation in the show; animated-hidden buttons still clickable.
 - [ ] P4.2 Tools pane (envs/runners list, edit fields, Test = run `--version`), writes via toml_edit.
 - [ ] P4.3 embedded copy in the deck (entries used) + import dialog (shows commands, confirm).
 - [ ] P4.5c interactive console in the show (REPL of a runner, overlay, stops with the show).
@@ -55,6 +56,8 @@ confirm" and listed under **Deferred to the author** below.
 - D-052: `activate = "conda"` refused; confirm a prefix is enough for your envs.
 - D-053: runs outside the document, output stored without an undo step, temp copy + deck folder
   as cwd; confirm. Your `tools.toml` runners already work with it (python, python-win).
+- D-054: launch buttons (picture + `PlayMedia` action, overlay handles the click; runner timeout
+  ignored; programs stop at show end; FORMATS `console`/`style` dropped); confirm.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

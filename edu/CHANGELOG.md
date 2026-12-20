@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Launch buttons** (`edu.insertLaunch`, `edu.launch`, Edu tab ▸ Launch Button): a button that
+  starts a demo program of the lesson's folder with your runner; click it in the slide show to
+  start or stop the program; one instance at a time; programs stop when the show ends.
 - **Run code** (`edu.run`, Edu tab ▸ Run Code, right-click ▸ Run Code): runs a code block with a
   runner of your `tools.toml` and shows its output live in a console under it; input, Stop
   (the whole process tree, Windows programs from WSL too), timeout; the console keeps the last

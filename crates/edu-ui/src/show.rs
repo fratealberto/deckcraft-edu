@@ -123,6 +123,7 @@ pub(crate) fn overlay(ui: &mut egui::Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     if f.transition || f.state.ended {
         return;
     }
+    crate::launch::show_overlay(ui, view, f);
     let shown =
         AT.lock().unwrap_or_else(PoisonError::into_inner).filter(|a| a.doc_uid == f.doc_uid && a.slide == f.state.slide).map_or(0, |a| a.shown);
     let list = blocks(f.doc, f.state.slide);

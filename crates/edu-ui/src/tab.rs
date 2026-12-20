@@ -5,8 +5,10 @@
 //! any slide, an empty one too:
 //! - **Insert**: Code Block and Markdown Text add an empty element in the middle of the slide and
 //!   open both the on-slide editor and the element's pane; Diagram clears the selection and opens
-//!   the Diagram pane, which inserts after a render (it needs a renderer, see `diag_pane`).
-//! - **Run**: run the selected code block (or console) with the user's tools, or stop it.
+//!   the Diagram pane, which inserts after a render (it needs a renderer, see `diag_pane`); Launch
+//!   Button opens the Launch Button pane, which asks for the program file first.
+//! - **Run**: run the selected code block (or console) with the user's tools, or launch the
+//!   selected launch button's program; Stop stops either.
 //! - **Panes**: open the Code Block, Markdown Text and Diagram panes.
 //! - **Elements**: check the deck's Edu elements, repair the ones that need it, redraw them all.
 //!
@@ -43,6 +45,7 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             (tl!("Code Block"), Icon::Macros, What::Code),
             (tl!("Markdown Text"), Icon::TextBox, What::Markdown),
             (tl!("Diagram"), Icon::SmartArt, What::Diagram),
+            (tl!("Launch Button"), Icon::Play, What::Launch),
         ] {
             if Button::new(label).icon(icon.id()).arrangement(Arrangement::Stacked).enabled(has_slide).show(ui).clicked() {
                 insert(app, what);
@@ -53,21 +56,29 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         if Button::new(tl!("Run Code"))
             .icon(Icon::Play.id())
             .arrangement(Arrangement::Stacked)
-            .enabled(crate::console::can_run(app))
+            .enabled(crate::console::can_run(app) || crate::launch::selected_running(app) == Some(false))
             .show(ui)
             .clicked()
         {
-            crate::console::run_selected(app);
+            if crate::launch::selected(app).is_some() { crate::launch::launch_selected(app) } else { crate::console::run_selected(app) }
         }
-        if Button::new(tl!("Stop")).icon(Icon::Stop.id()).arrangement(Arrangement::Stacked).enabled(crate::console::can_stop(app)).show(ui).clicked()
+        if Button::new(tl!("Stop"))
+            .icon(Icon::Stop.id())
+            .arrangement(Arrangement::Stacked)
+            .enabled(crate::console::can_stop(app) || crate::launch::selected_running(app) == Some(true))
+            .show(ui)
+            .clicked()
         {
-            crate::console::stop_selected(app);
+            if crate::launch::selected(app).is_some() { crate::launch::stop_selected(app) } else { crate::console::stop_selected(app) }
         }
     });
     row.group(RibbonGroup::new("edu.panes", "Panes", Icon::SelectionPane.id().into()), |ui| {
-        for (label, pane) in
-            [(tl!("Code Block Pane"), crate::pane::ID), (tl!("Markdown Pane"), crate::md_pane::ID), (tl!("Diagram Pane"), crate::diag_pane::ID)]
-        {
+        for (label, pane) in [
+            (tl!("Code Block Pane"), crate::pane::ID),
+            (tl!("Markdown Pane"), crate::md_pane::ID),
+            (tl!("Diagram Pane"), crate::diag_pane::ID),
+            (tl!("Launch Pane"), crate::launch::ID),
+        ] {
             Button::command(CommandRef::with_params("view.pane", json!({"pane": pane}))).label(label).icon(Icon::SelectionPane.id()).show(ui);
         }
     });
@@ -89,16 +100,18 @@ enum What {
     Code,
     Markdown,
     Diagram,
+    Launch,
 }
 
 fn insert(app: &mut SlideApp, what: What) {
     let (command, pane) = match what {
         What::Code => ("edu.insertCode", crate::pane::ID),
         What::Markdown => ("edu.insertMarkdown", crate::md_pane::ID),
-        What::Diagram => {
-            // The pane inserts when nothing is selected.
+        // These panes insert when nothing is selected.
+        What::Diagram | What::Launch => {
+            let pane = if matches!(what, What::Diagram) { crate::diag_pane::ID } else { crate::launch::ID };
             run(app, "edit.deselect", json!({}));
-            run(app, "view.pane", json!({"pane": crate::diag_pane::ID}));
+            run(app, "view.pane", json!({"pane": pane}));
             return;
         }
     };

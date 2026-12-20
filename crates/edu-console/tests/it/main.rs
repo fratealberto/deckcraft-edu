@@ -92,3 +92,35 @@ fn code_without_a_runner_is_refused_with_a_hint() {
     assert!(e.contains("no runner") && e.contains("py"), "{e}");
     assert!(s.execute("edu.run", &json!({"id": 999_999})).is_err());
 }
+
+#[test]
+fn a_launch_button_restarts_its_single_program_and_stops_it() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-launch-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("demo.sh");
+    std::fs::write(&file, "echo started in $(pwd) $1\nsleep 30\n").unwrap();
+    let id = s.execute("edu.insertLaunch", &json!({"file": file, "label": "Demo", "args": ["one"]})).unwrap()["id"].clone();
+    let shape = s.doc().unwrap().current_slide().unwrap().shapes.iter().find(|x| x.id.0 as u64 == id.as_u64().unwrap()).cloned().unwrap();
+    assert!(shape.click.is_some(), "a click on it in the show must not advance the slide");
+    let first = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+    let second = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+    assert_ne!(first, second);
+    assert!(edu_tools::run::snapshot(first).unwrap().state.finished(), "single instance: the first one stopped");
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let st = s.execute("edu.launchStatus", &json!({"id": id})).unwrap();
+        assert_eq!(st["running"], true);
+        let text = st["lines"].as_array().unwrap().iter().filter_map(|l| l["t"].as_str()).collect::<Vec<_>>().join("\n");
+        if text.contains("started in") {
+            assert!(text.contains(dir.to_str().unwrap()) && text.ends_with("one"), "{text}");
+            break;
+        }
+        assert!(std::time::Instant::now() < until, "{st}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(s.execute("edu.stopLaunch", &json!({"id": id})).unwrap()["stopped"], true);
+    edu_tools::run::wait(second, std::time::Duration::from_secs(10));
+    assert_eq!(s.execute("edu.launchStatus", &json!({"id": id})).unwrap()["running"], false);
+    let _ = std::fs::remove_dir_all(&dir);
+}

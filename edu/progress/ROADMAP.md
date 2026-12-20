@@ -59,7 +59,7 @@
 - [x] P4.5 `edu.console` element + Run button on `edu.code`
 - [x] P4.5b Run diagnostics on screen (F5e), first part: exit code/signal, command used, error line of the code, Run again (D-053); still to do: highlight the line in the block
 - [ ] P4.5c Interactive console in the slide show (F5f): context-menu/keyboard entry, REPL of a `tools.toml` runtime with its start-up commands, panel/overlay, stops with the show
-- [ ] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop)
+- [x] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop; D-054)
 - [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build
 
 ## Phase 4d — Live demos (F12, F5d; D-027) — start only after the first demonstrator (P1.9) is stable and P4.4 exists

@@ -11,6 +11,8 @@
 //!   on-slide field for their text and source;
 //! - the **Edu** ribbon tab ([`tab`]): insert any Edu element, open the panes, check and repair;
 //! - running code ([`console`]): live output over the console, program input, Run and Stop;
+//! - launch buttons ([`launch`]): their pane, and starting or stopping their program by a click
+//!   in the show;
 //! - in the slide show, the highlighted ranges of an `interactive` block one at a time ([`show`]);
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
@@ -37,6 +39,7 @@
 mod console;
 mod diag_pane;
 pub mod fit;
+mod launch;
 mod md_pane;
 mod overlay;
 mod pane;
@@ -50,6 +53,7 @@ static EXTENSION: Extension = Extension {
         ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body },
         ExtensionPane { id: md_pane::ID, title: "Markdown Text", body: md_pane::body },
         ExtensionPane { id: diag_pane::ID, title: "Diagram", body: diag_pane::body },
+        ExtensionPane { id: launch::ID, title: "Launch Button", body: launch::body },
     ],
     ribbon_tab: Some(ExtensionTab { id: tab::ID, title: "Edu", body: tab::body }),
     shape_menu: Some(shape_menu),
@@ -66,16 +70,19 @@ fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     md_pane::menu(app, ui);
     diag_pane::menu(app, ui);
     console::menu(app, ui);
+    launch::menu(app, ui);
 }
 
 fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace) {
     console::canvas(app, ui, space);
+    launch::canvas(app, ui, space);
     overlay::canvas(app, ui, space);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     overlay::frame(app);
     console::frame(app);
+    launch::frame(app);
     fit::frame(app);
 }
 

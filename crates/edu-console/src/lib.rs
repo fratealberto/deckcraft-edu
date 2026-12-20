@@ -5,6 +5,7 @@
 //! run it (`edu.run`), read and store its output, stop it and type into it. Programs come only
 //! from the user's `tools.toml` and start only on a command (C5). While a run lasts, the window
 //! (`edu-ui`) draws its output live; the deck keeps the last output, so it shows without running.
+//! The `edu.launch` button ([`launch`]) starts a demo program from the deck's folder.
 //!
 //! ## Libraries used and why
 //! `edu-tools` (runners and runs), `edu-code` (the block), `edu-core` (envelope and pictures).
@@ -20,13 +21,17 @@
 
 mod command;
 pub mod kind;
+pub mod launch;
 
 pub use command::{finished, run_of};
 
 static CONSOLE: kind::ConsoleKind = kind::ConsoleKind;
+static LAUNCH: launch::LaunchKind = launch::LaunchKind;
 
 /// Make the `edu.console` kind and its commands known. Call it once, before the first command runs.
 pub fn register() -> Result<(), &'static str> {
     edu_core::registry::register(&CONSOLE);
-    deckcraft_engine::register_specs(command::specs)
+    edu_core::registry::register(&LAUNCH);
+    deckcraft_engine::register_specs(command::specs)?;
+    deckcraft_engine::register_specs(launch::specs)
 }

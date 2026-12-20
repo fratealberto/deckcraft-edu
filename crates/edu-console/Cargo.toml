@@ -10,8 +10,10 @@ workspace = true
 
 [dependencies]
 deckcraft-engine = { workspace = true }
+deckcraft-fonts = { workspace = true }
 edu-code = { path = "../edu-code" }
 edu-core = { path = "../edu-core" }
 edu-tools = { path = "../edu-tools" }
+kurbo = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

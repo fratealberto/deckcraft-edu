@@ -24,6 +24,7 @@ use crate::Error;
 use crate::platform::Platform;
 
 /// The largest `tools.toml` read, in bytes.
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_FILE: u64 = 1 << 20;
 
 /// The parts of `tools.toml` this version uses.

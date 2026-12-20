@@ -23,6 +23,7 @@
 //!   leader of a new group, so one signal reaches every process it starts.
 
 use std::collections::{BTreeMap, VecDeque};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -33,8 +34,10 @@ use crate::plan::Plan;
 /// Lines kept per run; older ones are dropped (and counted).
 pub const MAX_LINES: usize = 2000;
 /// Longest line kept, in bytes.
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_LINE: usize = 4096;
 /// Runs kept after they end, oldest forgotten first.
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_RUNS: usize = 32;
 
 /// Which pipe a line came from.
@@ -101,6 +104,7 @@ struct Record {
 }
 
 impl Record {
+    #[cfg(not(target_arch = "wasm32"))]
     fn push(&mut self, stream: Stream, mut line: String) {
         if line.len() > MAX_LINE {
             let mut cut = MAX_LINE;
@@ -121,6 +125,7 @@ impl Record {
 type Shared = Arc<Mutex<Record>>;
 
 static RUNS: Mutex<BTreeMap<u64, Shared>> = Mutex::new(BTreeMap::new());
+#[cfg(not(target_arch = "wasm32"))]
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -182,6 +187,7 @@ pub fn wait(id: u64, limit: Duration) -> Option<Snapshot> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn register(command: String) -> (u64, Shared) {
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let run: Shared = Arc::new(Mutex::new(Record { command, started: Some(std::time::Instant::now()), ..Record::default() }));

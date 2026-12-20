@@ -440,3 +440,21 @@ Entry format:
   status (Courier New has no ✔/✖).
 - Tests: edu-console 2 unit + 3 integration (`sh` runner), edu-tools prompt test.
 
+## 2026-12-20 — P4.6 launch buttons (D-054)
+- `edu-console/src/launch.rs`: `edu.launch` kind (button picture), `edu.insertLaunch`,
+  `updateLaunch`, `launch`, `stopLaunch`, `launchStatus`, `edu.runners`; session-free
+  `start`/`stop`/`running` for the show. `Plan` derives `Default`.
+- `edu-ui/src/launch.rs`: Launch Button pane, context menu, running mark in the editor and the
+  show, click to start/stop in the show (via the shape's `PlayMedia` action, the show does not
+  advance), failure notice under the button, stop on show end. Edu tab: Insert ▸ Launch Button,
+  Run/Stop act on a selected button, Launch Pane.
+- Fix: a console running a whole file with a Windows runner used the WSL path as Stop marker,
+  which the Windows command line never contains; now the planned argument naming the file.
+- GUI check (saved deck in /tmp, WSL python3): pane + access tree; show click → program started
+  in `demo/` with `--camera 0`; stop mark; second click stops; show end stops a running one;
+  missing file → notice under the button. Tests: 3 unit + 1 integration (single instance, cwd,
+  args, Stop), edu-ui arg splitting.
+- Gaps: no keyboard activation in the show; a button hidden by an animation is still clickable.
+
+- wasm: `edu-tools` items used only by desktop code (`run`, `render`, `config` limits) are now
+  `cfg(not(target_arch = "wasm32"))`, so the wasm check has no dead-code warnings.

@@ -496,3 +496,26 @@ Date: 2026-12-20 · Refs: F5, F5e, P4.5 · **provisional, taken without the auth
 - Prompts without a line break (`input("name? ")`) show at once: the reader keeps the text after
   the last break as a partial line.
 
+## D-054 — Launch buttons: a picture with a shape action, clicks handled by the Edu overlay
+Date: 2026-12-20 · Refs: F5b, P4.6 · **provisional, taken without the author (to confirm)**
+- `edu.launch` is a tagged picture (like every Edu element) drawn as a button: rounded face,
+  play triangle, the label (or the file's name) as outlines. It gets the shape action
+  `PlayMedia`, which DeckCraft's show does not follow and PowerPoint ignores on a picture
+  without media: the show then treats a click on it as a click on an object and does not
+  advance. The Edu show overlay (seam S5, no new seam) sees the same click and starts the
+  program, or stops it when it runs; a running button shows a stop mark.
+- The program: `file` relative to the deck's folder (a deck must be saved first), run with the
+  named runner and environment, else the first runner whose `extensions` list the file's; the
+  working directory is the file's folder; `args` are added after the runner's own; the runner's
+  `timeout_s` does **not** apply (a demo runs until it ends or is stopped).
+- `single_instance` (default true): a launch first stops the button's running program (waits
+  up to 5 s). Programs launched from a deck stop when its show ends, and all stop when the app
+  closes. A launch from the editor (Edu tab, pane, context menu) also stops at the next show's end.
+- The FORMATS fields `console` and `style` are not implemented: output is kept by the run
+  (`edu.launchStatus` shows its last 50 lines), not shown on the slide; unknown fields are kept.
+- A failure in the show (no runner, missing file) is written under the button for 6 s.
+- Stop of a file run in place now uses the file as the program's command line shows it (the
+  Windows path for a Windows tool) as the marker (D-051); consoles running a whole file use it too.
+- Known gaps: no keyboard way to press a button in the show (Tab does not reach it); a button
+  hidden by an animation can still be clicked.
+

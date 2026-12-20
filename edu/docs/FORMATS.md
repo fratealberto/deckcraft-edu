@@ -106,11 +106,15 @@ anything (C5). Opening a deck never runs a console.
 ```jsonc
 { "label": "Webcam demo", "runner": "python-win", "env": "devel",
   "file": "demo/webcam_edges.py", "args": ["--camera", "0"],
-  "console": false,            // GUI demos open their own windows
-  "single_instance": true,     // a new launch stops the previous one
-  "style": { … } }
+  "single_instance": true,     // a new launch stops the previous one (default true)
+  "size_pt": 18,               // label size (optional)
+  "view": [200, 48] }          // the button's size in points (written by the app)
 ```
-The working directory is the file's folder.
+- `file`: relative to the deck's folder; `runner`/`env` empty or absent: the runner whose
+  `extensions` list the file's, with its `default_env`.
+- The working directory is the file's folder; the runner's `timeout_s` does not apply.
+- The shape gets the action `PlayMedia` (a click in the show does not advance, D-054).
+- `console` and `style` (earlier drafts) are not implemented; unknown fields are kept.
 
 ### `edu.diagram` v1
 `{ "renderer": "kroki", "language": "plantuml", "source": "…", "svg": "<svg …>…</svg>" }`

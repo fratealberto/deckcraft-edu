@@ -37,7 +37,7 @@ pub struct Vars {
 }
 
 /// What to start.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plan {
     /// The program as this host starts it.
     pub program: String,

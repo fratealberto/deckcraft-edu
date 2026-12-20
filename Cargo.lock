@@ -2983,9 +2983,11 @@ name = "edu-console"
 version = "0.20.0"
 dependencies = [
  "deckcraft-engine",
+ "deckcraft-fonts",
  "edu-code",
  "edu-core",
  "edu-tools",
+ "kurbo",
  "serde",
  "serde_json",
 ]
