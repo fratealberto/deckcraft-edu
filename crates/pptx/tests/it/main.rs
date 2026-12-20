@@ -29,6 +29,7 @@ mod roundtrip;
 mod sample;
 mod smartart;
 mod sniff;
+mod svg_blip; // EDU-SEAM(S3): svgBlip round trip (edu/docs/SEAMS.md)
 mod table_styles;
 mod tags;
 mod transition_xml;

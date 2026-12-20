@@ -130,3 +130,11 @@ Entry format:
   `check.sh --full`: all 8 steps pass, wasm included.
 - Side effect: SVG files inserted with Insert > Picture now draw too (upstream showed the missing box).
 - Next: P1.4 PPTX round trip of svgBlip.
+
+## 2026-12-20 — P1.4: svgBlip round trip (seam S3)
+- Done: `crates/pptx/tests/it/svg_blip.rs`: a picture with PNG + SVG exports one `.svg` media part
+  and an `asvg:svgBlip`, and imports back with the same SVG bytes, a separate raster and its
+  `EDU_KIND` tag. Checked that the test fails when the S3 mapping is removed.
+- Finding: the full gate runs test binaries one after another (`cargo test`); `xtask ci` uses
+  `cargo nextest` when installed, which would use the 16 cores much better.
+- Next: P1.5 edu-core (envelope, tag codec, registry, fallback helpers).
