@@ -79,6 +79,7 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             (tl!("Diagram Pane"), crate::diag_pane::ID),
             (tl!("Launch Pane"), crate::launch::ID),
             (tl!("Tools Pane"), crate::tools_pane::ID),
+            (tl!("Documentation Pane"), crate::docs_pane::ID),
         ] {
             Button::command(CommandRef::with_params("view.pane", json!({"pane": pane}))).label(label).icon(Icon::SelectionPane.id()).show(ui);
         }

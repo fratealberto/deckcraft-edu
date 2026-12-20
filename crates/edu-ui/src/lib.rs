@@ -9,7 +9,8 @@
 //!   Slide", to change the code where it is shown;
 //! - the **Markdown Text** and **Diagram** task panes (`md_pane`, `diag_pane`), alike, and the same
 //!   on-slide field for their text and source;
-//! - the **Tools** pane ([`tools_pane`]): the environments and runners of `tools.toml`;
+//! - the **Tools** pane ([`tools_pane`]): the environments, runners and renderers of `tools.toml`;
+//! - the **Documentation** pane ([`docs_pane`]): browse and search a doc bundle;
 //! - the **Edu** ribbon tab ([`tab`]): insert any Edu element, open the panes, check and repair;
 //! - running code ([`console`]): live output over the console, program input, Run and Stop;
 //! - launch buttons ([`launch`]): their pane, and starting or stopping their program by a click
@@ -39,6 +40,7 @@
 
 mod console;
 mod diag_pane;
+mod docs_pane;
 pub mod fit;
 mod launch;
 mod md_pane;
@@ -58,6 +60,7 @@ static EXTENSION: Extension = Extension {
         ExtensionPane { id: diag_pane::ID, title: "Diagram", body: diag_pane::body },
         ExtensionPane { id: launch::ID, title: "Launch Button", body: launch::body },
         ExtensionPane { id: tools_pane::ID, title: "Tools", body: tools_pane::body },
+        ExtensionPane { id: docs_pane::ID, title: "Documentation", body: docs_pane::body },
     ],
     ribbon_tab: Some(ExtensionTab { id: tab::ID, title: "Edu", body: tab::body }),
     shape_menu: Some(shape_menu),

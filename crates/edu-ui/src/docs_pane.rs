@@ -1,0 +1,142 @@
+//! # docs_pane — the Documentation pane: browse a doc bundle (F6, P5.3)
+//!
+//! ## What it does
+//! The user gives a doc bundle's folder; the pane lists its top-level entries (or a search's
+//! results), opens an entry's children, and shows the selected entry's signatures and page. It
+//! reads only, through `edu.docsOpen`, `edu.docsSearch` and `edu.docsPage`, so an agent sees the
+//! same. Putting a page on a slide (`edu.docs` element, P5.4) is not done yet.
+//!
+//! ## Libraries used and why
+//! `craft` widgets, as the other Edu panes.
+//!
+//! ## Rust concepts used here
+//! - The pane keeps the last answers (`Value`) in its draft and asks again only when the folder,
+//!   the query or the entry changes, so a frame costs no file reads.
+//!
+//! ## Upstream touch points
+//! `SlideApp::run` (commands), `view.pane`.
+
+use craft::i18n::Word;
+use craft::ui::buttons::Button;
+use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::display::{Shade, Text};
+use craft::ui::form::Field;
+use craft::ui::layout_components::Row;
+use craft::ui::text::TextField;
+use deckcraft_ui_egui::{SlideApp, tl};
+use egui::Ui;
+use serde_json::{Value, json};
+
+/// The pane's `view.pane` id.
+pub(crate) const ID: &str = "edu.docs";
+/// Most entries listed at once.
+const LIST_MAX: usize = 40;
+
+#[derive(Clone, Debug, Default)]
+struct Draft {
+    path: String,
+    query: String,
+    /// The entry whose children are listed (`None`: the top level), and the one shown.
+    parent: Option<String>,
+    shown: Option<String>,
+    /// What the list and the page were read for, and the answers.
+    listed: Option<(String, String, Option<String>)>,
+    list: Option<Result<Value, String>>,
+    page_for: Option<(String, String)>,
+    page: Option<Result<Value, String>>,
+}
+
+fn s(v: &Value, key: &str) -> String {
+    v.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+}
+
+pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
+    let key = egui::Id::unique(ID);
+    let mut d = ui.data_mut(|m| m.get_temp_mut_or_default::<Draft>(key).clone());
+    Field::new(Word::plain(tl!("Documentation folder"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Documentation folder")), Bind::bound(&mut d.path)).mono().sizing(Sizing::FillWidth).show(ui);
+    });
+    Field::new(Word::plain(tl!("Search"))).show(ui, |ui, _| {
+        TextField::search(Word::plain(tl!("Search")), Bind::bound(&mut d.query)).sizing(Sizing::FillWidth).show(ui);
+    });
+    let path = d.path.trim().to_string();
+    if path.is_empty() {
+        Text::new(tl!("Give the folder of a documentation bundle (it holds manifest.json).")).shade(Shade::Muted).show(ui);
+        ui.data_mut(|m| m.insert_temp(key, d));
+        return;
+    }
+    let want = (path.clone(), d.query.trim().to_string(), d.parent.clone());
+    if d.listed.as_ref() != Some(&want) {
+        d.list = Some(if want.1.is_empty() {
+            app.run("edu.docsOpen", json!({"path": path, "parent": d.parent})).map_err(|e| e.to_string())
+        } else {
+            app.run("edu.docsSearch", json!({"path": path, "query": want.1, "limit": LIST_MAX})).map_err(|e| e.to_string())
+        });
+        d.listed = Some(want);
+    }
+    match d.list.clone().unwrap_or(Ok(Value::Null)) {
+        Err(e) => {
+            Text::new(e).shade(Shade::Muted).show(ui);
+        }
+        Ok(list) => {
+            if d.query.trim().is_empty() {
+                let title = if list["library"].as_str().is_some_and(|l| !l.is_empty()) {
+                    format!("{} {} · {} {}", s(&list, "library"), s(&list, "library_version"), list["count"], tl!("entries"))
+                } else {
+                    format!("{} {}", list["count"], tl!("entries"))
+                };
+                Text::new(title).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+                if let Some(parent) = d.parent.clone() {
+                    Row::new().show(ui, |ui, _| {
+                        if Button::new(tl!("Up")).show(ui).clicked() {
+                            d.parent = None;
+                        }
+                        Text::new(parent.clone()).show(ui);
+                    });
+                }
+            }
+            let items = list.get("children").or_else(|| list.get("results")).and_then(Value::as_array).cloned().unwrap_or_default();
+            if items.is_empty() {
+                Text::new(tl!("Nothing found.")).shade(Shade::Muted).show(ui);
+            }
+            for e in items.iter().take(LIST_MAX) {
+                let id = s(e, "id");
+                let label = format!("{id} — {}", s(e, "summary"));
+                if Button::new(label).sizing(Sizing::FillWidth).show(ui).clicked() {
+                    d.shown = Some(id.clone());
+                    // A module or class opens: its members are listed next.
+                    if matches!(s(e, "kind").as_str(), "module" | "class" | "namespace" | "package") {
+                        d.parent = Some(id);
+                        d.query.clear();
+                    }
+                }
+            }
+        }
+    }
+    if let Some(id) = d.shown.clone() {
+        let want = (path.clone(), id.clone());
+        if d.page_for.as_ref() != Some(&want) {
+            d.page = Some(app.run("edu.docsPage", json!({"path": path, "id": id})).map_err(|e| e.to_string()));
+            d.page_for = Some(want);
+        }
+        match d.page.clone().unwrap_or(Ok(Value::Null)) {
+            Err(e) => {
+                Text::new(e).shade(Shade::Muted).show(ui);
+            }
+            Ok(p) => {
+                Text::new(id).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+                let mut text = s(&p, "text");
+                Field::new(Word::plain(tl!("Page"))).show(ui, |ui, _| {
+                    TextField::new(Word::plain(tl!("Page")), Bind::bound(&mut text))
+                        .mono()
+                        .lines(16)
+                        .wraps()
+                        .read_only(true)
+                        .sizing(Sizing::FillWidth)
+                        .show(ui);
+                });
+            }
+        }
+    }
+    ui.data_mut(|m| m.insert_temp(key, d));
+}

@@ -553,3 +553,11 @@ Entry format:
 - Not done (needs the author): bundle storage and provider import; the pane and the `edu.docs`
   element (P5.4) come after.
 - S6 extended: `edu-docs` added to `xtask/src/layers.rs` (L6, before `edu-app`); `check.sh --full` passes.
+
+## 2026-12-21 — Documentation pane
+- `edu-ui/src/docs_pane.rs`: folder field, search, top level / children (a module or class opens
+  its members, Up goes back), page text (read-only, wrapped); answers cached in the draft until
+  folder, query or entry change. Edu tab ▸ Documentation Pane.
+- GUI check on `edu/examples/docs-sample`: "LESSON 1.0 · 5 ENTRIES", `lesson` opens its members
+  and page, search "mean" lists both means; access tree names fields, buttons and page.
+- Found: the Edu tab overflows at 1440 px (Elements group behind `›`); left for the author.
