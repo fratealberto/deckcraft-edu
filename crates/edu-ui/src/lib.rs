@@ -9,6 +9,7 @@
 //!   Slide", to change the code where it is shown;
 //! - the **Markdown Text** and **Diagram** task panes (`md_pane`, `diag_pane`), alike, and the same
 //!   on-slide field for their text and source;
+//! - the **Tools** pane ([`tools_pane`]): the environments and runners of `tools.toml`;
 //! - the **Edu** ribbon tab ([`tab`]): insert any Edu element, open the panes, check and repair;
 //! - running code ([`console`]): live output over the console, program input, Run and Stop;
 //! - launch buttons ([`launch`]): their pane, and starting or stopping their program by a click
@@ -45,6 +46,7 @@ mod overlay;
 mod pane;
 pub mod show;
 mod tab;
+mod tools_pane;
 
 use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, ExtensionTab, register_extension};
 
@@ -54,6 +56,7 @@ static EXTENSION: Extension = Extension {
         ExtensionPane { id: md_pane::ID, title: "Markdown Text", body: md_pane::body },
         ExtensionPane { id: diag_pane::ID, title: "Diagram", body: diag_pane::body },
         ExtensionPane { id: launch::ID, title: "Launch Button", body: launch::body },
+        ExtensionPane { id: tools_pane::ID, title: "Tools", body: tools_pane::body },
     ],
     ribbon_tab: Some(ExtensionTab { id: tab::ID, title: "Edu", body: tab::body }),
     shape_menu: Some(shape_menu),

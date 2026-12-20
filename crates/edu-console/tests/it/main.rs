@@ -124,3 +124,28 @@ fn a_launch_button_restarts_its_single_program_and_stops_it() {
     assert_eq!(s.execute("edu.launchStatus", &json!({"id": id})).unwrap()["running"], false);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_tools_commands_change_one_entry_keep_comments_and_test_it() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-tools-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("tools.toml");
+    std::fs::write(&path, "# my tools\nversion = 1\n\n# kept\n[runners.other]\ncmd = \"node\"\n").unwrap();
+    edu_tools::config::set_user_path(Some(path.clone()));
+    let env = json!({"label": "Echo", "python": "echo"});
+    s.execute("edu.setTool", &json!({"section": "envs", "name": "e1", "entry": env})).unwrap();
+    assert!(s.execute("edu.setTool", &json!({"section": "envs", "name": "bad", "entry": {"python": 3}})).is_err(), "a wrong field type is refused");
+    let listed = s.execute("edu.tools", &json!({})).unwrap();
+    assert_eq!(listed["envs"]["e1"]["python"], "echo");
+    assert!(listed["runners"]["other"].is_object());
+    let tested = s.execute("edu.testTool", &json!({"section": "envs", "name": "e1"})).unwrap();
+    assert_eq!(tested["ok"], true, "{tested}");
+    assert!(tested["command"] == "echo --version" && !tested["lines"].as_array().unwrap().is_empty(), "{tested}");
+    s.execute("edu.setTool", &json!({"section": "envs", "name": "e2", "rename_from": "e1", "entry": env})).unwrap();
+    assert_eq!(s.execute("edu.removeTool", &json!({"section": "envs", "name": "e2"})).unwrap()["removed"], true);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("# kept") && text.contains("[runners.other]") && !text.contains("e1") && !text.contains("e2"), "{text}");
+    edu_tools::config::set_user_path(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -438,6 +438,9 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.launch` / `edu.stopLaunch` | `id` | `{run, command}` / `{stopped}`; runtime only (single instance: stops the running one first) |
 | `edu.launchStatus` | `id` | `{running, run?, state?, status?, lines?}` (last 50 lines) |
 | `edu.runners` | — | `{runners: [{name, label, platform, extensions, default_env}], envs: [{name, label, platform}]}` |
+| `edu.tools` | — | `{path, exists, envs: {name: entry}, runners: {name: entry}, renderers: [name]}` read from the file |
+| `edu.setTool` / `edu.removeTool` | `section` (`envs`\|`runners`), `name`, `entry` (set), `rename_from?` | `{path}` / `{removed, path}`; one table changed, comments kept; needs a write root under automation (D-055) |
+| `edu.testTool` | `section`, `name` | `{ok, command, state, status, lines}`: the program with `--version` |
 | `edu.renderers` | — | `{path, renderers: [{name, label, kind}]}` from the user's `tools.toml` (edu-diagram) |
 | `edu.insertDiagram` | `language`, `source`, `renderer?`, `rect?` | `{id, by}`; renders now (desktop); default: the diagram's aspect in 60 % of the slide (D-048) |
 | `edu.updateDiagram` | `id`, `source?`, `language?`, `renderer?`, `render?`, `rect?` | `{id, by?}`; renders again on change; keeps place and width, takes the new aspect |
@@ -499,7 +502,7 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
 |-------|----------------|----------------|--------------------|
 | `edu-markdown` | L6 (kind + commands) | `edu.markdown`: pulldown-cmark → blocks → own column layout → SVG glyph outlines (D-047); fenced code via `edu-code`'s highlighter; math engine pending (D-046) | — |
 | `edu-docs` | L6 | `edu.docs`: doc bundle import/index/search, page rendering (reuses `edu-markdown`) | importer runs external commands |
-| `edu-console` | L6 (kind + commands) | **exists** (P4.5): `edu.console` (last output as a terminal-like window), `edu.run`, `edu.runOutput`, `edu.stopRun`, `edu.sendInput`, `edu.updateConsole`; consoles map to runs in a process-wide table, outside the document (D-053). **P4.6**: `launch` (`edu.launch` button and its commands, `edu.runners`; D-054) | runs through `edu-tools` |
+| `edu-console` | L6 (kind + commands) | **exists** (P4.5): `edu.console` (last output as a terminal-like window), `edu.run`, `edu.runOutput`, `edu.stopRun`, `edu.sendInput`, `edu.updateConsole`; consoles map to runs in a process-wide table, outside the document (D-053). **P4.6**: `launch` (`edu.launch` button and its commands, `edu.runners`; D-054). **P4.2**: `tools` (Tools pane commands, D-055) | runs through `edu-tools` |
 | `edu-diagram` | L6 (kind + commands) | **exists** (P3.5): `edu.diagram`, `edu.renderers`/`insertDiagram`/`updateDiagram`; `outline` turns SVG `<text>` into glyph paths (D-048) | rendering through `edu-tools` |
 | `edu-tools` | L4 (logic) | **exists** (P3.5, P4.1, P4.4): `config` (envs, runners, providers, renderers; `runner_for` by extension), `edit` (`toml_edit`: set/remove one entry keeping comments; atomic save), `platform` (host incl. WSL, path translation both ways), `plan` (placeholders, WSLENV, PYTHONUTF8, activation prefix, `wsl.exe -e`), `run` (start/stream/stdin/timeout/Stop of whole process trees, run registry; D-051), `render` (Kroki/CLI). Still planned: embedded copy, trust/import flow; the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |

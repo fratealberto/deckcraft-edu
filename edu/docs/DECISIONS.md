@@ -519,3 +519,16 @@ Date: 2026-12-20 · Refs: F5b, P4.6 · **provisional, taken without the author (
 - Known gaps: no keyboard way to press a button in the show (Tab does not reach it); a button
   hidden by an animation can still be clicked.
 
+## D-055 — The Tools pane edits the file through commands; agents need a write root
+Date: 2026-12-20 · Refs: F4, P4.2, C5 · **provisional, taken without the author (to confirm)**
+- `edu.tools`, `edu.setTool`, `edu.removeTool`, `edu.testTool` work on the user's `tools.toml`
+  itself (not on a process override): one table is replaced or removed, the rest of the file
+  and its comments stay (`toml_edit`, P4.1), and the file is written only if it parses.
+- An entry is checked against the same types the file is read into before anything is written.
+- While automation roots are in force (`deckcraft-cli mcp`), writing `tools.toml` needs a write
+  root around it: an agent that could edit the user's tools could make Run start any program.
+- Test runs the environment's interpreter (or the runner's program) with `--version`, at most
+  15 s, and shows its output in the pane. Runners whose program does not know `--version` show
+  its error: the result is shown as it is, not judged.
+- Not done: renderers and docs providers are not editable in the pane yet (edit the file).
+

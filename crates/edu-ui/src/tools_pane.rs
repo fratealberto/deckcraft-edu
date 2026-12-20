@@ -1,0 +1,273 @@
+//! # tools_pane — the Tools pane: environments and runners of `tools.toml` (F4, P4.2)
+//!
+//! ## What it does
+//! Shows where the user's `tools.toml` is, lets the user pick an environment or a runner (or a
+//! new one), edit its fields and **Save** it (`edu.setTool`, which keeps the rest of the file and
+//! its comments), **Delete** it (`edu.removeTool`) or **Test** it (`edu.testTool`: the program
+//! with `--version`; its output shows under the buttons).
+//!
+//! ## Libraries used and why
+//! `craft` widgets, as the other Edu panes.
+//!
+//! ## Rust concepts used here
+//! - The draft holds the fields as text, the way the user types them; they become JSON only on
+//!   Save, where the command checks them against the same types the file is read into.
+//!
+//! ## Upstream touch points
+//! `SlideApp::run` (commands), `view.pane`.
+
+use craft::i18n::Word;
+use craft::ui::buttons::Button;
+use craft::ui::choice::Checkbox;
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::display::{Shade, Text};
+use craft::ui::form::Field;
+use craft::ui::layout_components::Row;
+use craft::ui::text::TextField;
+use deckcraft_ui_egui::{SlideApp, tl};
+use egui::Ui;
+use serde_json::{Map, Value, json};
+
+use crate::launch::{join_args, split_args};
+
+/// The pane's `view.pane` id.
+pub(crate) const ID: &str = "edu.tools";
+
+/// The form's values, kept between frames.
+#[derive(Clone, Debug, Default)]
+struct Draft {
+    /// `edu.tools` as last read (`None`: read it again).
+    tools: Option<Value>,
+    section: String,
+    /// The entry being edited (empty: a new one), and the one the fields were read from.
+    entry: String,
+    shown: Option<(String, String)>,
+    name: String,
+    label: String,
+    platform: String,
+    python: String,
+    activate: String,
+    cmd: String,
+    args: String,
+    extensions: String,
+    cwd: String,
+    timeout: String,
+    stdin: bool,
+    default_env: String,
+    env_vars: String,
+    /// The last test's report.
+    report: String,
+}
+
+fn text(v: &Value, key: &str) -> String {
+    v.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+}
+
+fn list(v: &Value, key: &str) -> Vec<String> {
+    v.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect()
+}
+
+impl Draft {
+    /// The fields of entry `self.entry` of `self.section` (blank for a new one).
+    fn load_fields(&mut self) {
+        let empty = Value::Null;
+        let tools = self.tools.clone().unwrap_or_default();
+        let e = tools.get(&self.section).and_then(|s| s.get(&self.entry)).unwrap_or(&empty);
+        let vars = e
+            .get("env_vars")
+            .and_then(Value::as_object)
+            .map(|m| m.iter().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or_default())).collect::<Vec<_>>().join("\n"));
+        *self = Draft {
+            tools: self.tools.take(),
+            section: self.section.clone(),
+            entry: self.entry.clone(),
+            shown: Some((self.section.clone(), self.entry.clone())),
+            name: self.entry.clone(),
+            label: text(e, "label"),
+            platform: Some(text(e, "platform")).filter(|p| !p.is_empty()).unwrap_or_else(|| "linux".into()),
+            python: text(e, "python"),
+            activate: join_args(&list(e, "activate")),
+            cmd: text(e, "cmd"),
+            args: join_args(&list(e, "args")),
+            extensions: list(e, "extensions").join(" "),
+            cwd: text(e, "cwd"),
+            timeout: e.get("timeout_s").and_then(Value::as_u64).map(|t| t.to_string()).unwrap_or_default(),
+            stdin: e.get("stdin").and_then(Value::as_bool).unwrap_or(false),
+            default_env: text(e, "default_env"),
+            env_vars: vars.unwrap_or_default(),
+            report: String::new(),
+        };
+    }
+
+    /// The entry as `tools.toml` stores it.
+    fn entry_json(&self) -> Result<Value, String> {
+        let mut vars = Map::new();
+        for line in self.env_vars.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let (k, v) = line.split_once('=').ok_or_else(|| format!("{} {line}", tl!("Write each variable as NAME=value:")))?;
+            vars.insert(k.trim().to_string(), json!(v.trim()));
+        }
+        let mut e = json!({"label": self.label, "platform": self.platform, "env_vars": vars});
+        if self.section == "envs" {
+            e["python"] = json!(self.python.trim());
+            e["activate"] = json!(split_args(&self.activate));
+        } else {
+            e["cmd"] = json!(self.cmd.trim());
+            e["args"] = json!(split_args(&self.args));
+            e["extensions"] =
+                json!(self.extensions.split([' ', ',']).map(|x| x.trim().trim_start_matches('.')).filter(|x| !x.is_empty()).collect::<Vec<_>>());
+            e["stdin"] = json!(self.stdin);
+            if !self.cwd.trim().is_empty() {
+                e["cwd"] = json!(self.cwd.trim());
+            }
+            if !self.default_env.is_empty() {
+                e["default_env"] = json!(self.default_env);
+            }
+            if !self.timeout.trim().is_empty() {
+                let t: u64 = self.timeout.trim().parse().map_err(|_| tl!("The timeout must be a whole number of seconds").to_string())?;
+                e["timeout_s"] = json!(t);
+            }
+        }
+        Ok(e)
+    }
+}
+
+fn field(ui: &mut Ui, label: &'static str, value: &mut String, mono: bool) {
+    Field::new(Word::plain(label)).show(ui, |ui, _| {
+        let f = TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth);
+        if mono {
+            f.mono().show(ui)
+        } else {
+            f.show(ui)
+        };
+    });
+}
+
+pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
+    let key = egui::Id::unique(ID);
+    let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(key).clone());
+    if draft.section.is_empty() {
+        draft.section = "runners".into();
+    }
+    if draft.tools.is_none() {
+        match app.run("edu.tools", json!({})) {
+            Ok(v) => draft.tools = Some(v),
+            Err(e) => {
+                Text::new(e.to_string()).shade(Shade::Muted).show(ui);
+                draft.tools = Some(json!({}));
+            }
+        }
+        draft.shown = None;
+    }
+    let tools = draft.tools.clone().unwrap_or_default();
+    let path = text(&tools, "path");
+    Text::new(format!("{} {path}", tl!("Settings file:"))).shade(Shade::Muted).show(ui);
+    crate::pane::select(
+        ui,
+        tl!("Show"),
+        &mut draft.section,
+        &[Entry::new("runners".to_string(), tl!("Runners")), Entry::new("envs".to_string(), tl!("Environments"))],
+    );
+    let names: Vec<String> = tools.get(&draft.section).and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    if !draft.entry.is_empty() && !names.contains(&draft.entry) {
+        draft.entry.clear();
+    }
+    let mut entries = vec![Entry::new(String::new(), tl!("New…"))];
+    entries.extend(names.iter().map(|n| Entry::new(n.clone(), n.clone())));
+    crate::pane::select(ui, tl!("Entry"), &mut draft.entry, &entries);
+    if draft.shown.as_ref() != Some(&(draft.section.clone(), draft.entry.clone())) {
+        draft.load_fields();
+    }
+    field(ui, tl!("Name"), &mut draft.name, false);
+    field(ui, tl!("Label"), &mut draft.label, false);
+    crate::pane::select(
+        ui,
+        tl!("Platform"),
+        &mut draft.platform,
+        &[Entry::new("linux".to_string(), "Linux / macOS"), Entry::new("windows".to_string(), "Windows")],
+    );
+    if draft.section == "envs" {
+        field(ui, tl!("Interpreter"), &mut draft.python, true);
+        field(ui, tl!("Command prefix (activation)"), &mut draft.activate, true);
+    } else {
+        field(ui, tl!("Program"), &mut draft.cmd, true);
+        field(ui, tl!("Arguments"), &mut draft.args, true);
+        Text::new(Word::plain(tl!("Placeholders: {file} {dir} {stem} {deck_dir} {module} {outdir} {python}"))).shade(Shade::Muted).show(ui);
+        field(ui, tl!("File extensions"), &mut draft.extensions, false);
+        field(ui, tl!("Working folder"), &mut draft.cwd, true);
+        field(ui, tl!("Timeout (seconds)"), &mut draft.timeout, false);
+        let mut envs = vec![Entry::new(String::new(), tl!("None"))];
+        envs.extend(tools.get("envs").and_then(Value::as_object).into_iter().flat_map(|m| m.keys()).map(|n| Entry::new(n.clone(), n.clone())));
+        crate::pane::select(ui, tl!("Default environment"), &mut draft.default_env, &envs);
+        if let Some(on) =
+            Checkbox::new(Bind::given(draft.stdin)).label(Word::plain(tl!("The console can type into the program"))).show(ui).events.committed()
+        {
+            draft.stdin = *on;
+        }
+    }
+    Field::new(Word::plain(tl!("Environment variables (NAME=value per line)"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Environment variables (NAME=value per line)")), Bind::bound(&mut draft.env_vars))
+            .mono()
+            .lines(3)
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
+    let existing = !draft.entry.is_empty();
+    let (mut save, mut delete, mut test, mut reload) = (false, false, false, false);
+    Row::new().show(ui, |ui, _| {
+        save = Button::new(tl!("Save")).enabled(!draft.name.trim().is_empty()).show(ui).clicked();
+        delete = Button::new(tl!("Delete")).enabled(existing).show(ui).clicked();
+        test = Button::new(tl!("Test")).enabled(existing).show(ui).clicked();
+        reload = Button::new(tl!("Reload")).show(ui).clicked();
+    });
+    if save {
+        match draft.entry_json() {
+            Ok(entry) => {
+                let name = draft.name.trim().to_string();
+                let params = json!({"section": draft.section, "name": name, "entry": entry, "rename_from": draft.entry});
+                match app.run("edu.setTool", params) {
+                    Ok(r) => {
+                        app.set_status(format!("{} {}", tl!("Saved"), text(&r, "path")));
+                        draft.tools = None;
+                        draft.entry = name;
+                    }
+                    Err(e) => app.set_status(e),
+                }
+            }
+            Err(e) => app.set_status(e),
+        }
+    }
+    if delete {
+        match app.run("edu.removeTool", json!({"section": draft.section, "name": draft.entry})) {
+            Ok(_) => {
+                draft.tools = None;
+                draft.entry.clear();
+            }
+            Err(e) => app.set_status(e),
+        }
+    }
+    if test {
+        draft.report = match app.run("edu.testTool", json!({"section": draft.section, "name": draft.entry})) {
+            Ok(r) => std::iter::once(format!("$ {}", text(&r, "command")))
+                .chain(list(&r, "lines"))
+                .chain(std::iter::once(text(&r, "status")))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            Err(e) => e.to_string(),
+        };
+    }
+    if reload {
+        draft.tools = None;
+    }
+    if !draft.report.is_empty() {
+        let mut report = draft.report.clone();
+        Field::new(Word::plain(tl!("Test result"))).show(ui, |ui, _| {
+            TextField::new(Word::plain(tl!("Test result")), Bind::bound(&mut report))
+                .mono()
+                .lines(6)
+                .read_only(true)
+                .sizing(Sizing::FillWidth)
+                .show(ui);
+        });
+    }
+    ui.data_mut(|d| d.insert_temp(key, draft));
+}

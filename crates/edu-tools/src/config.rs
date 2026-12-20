@@ -131,8 +131,18 @@ pub fn set_override(tools: Option<Tools>) {
     *OVERRIDE.lock().unwrap_or_else(PoisonError::into_inner) = tools;
 }
 
+static PATH_OVERRIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// Read and write `path` as the user's `tools.toml` in this process (tests; `None`: the usual place).
+pub fn set_user_path(path: Option<PathBuf>) {
+    *PATH_OVERRIDE.lock().unwrap_or_else(PoisonError::into_inner) = path;
+}
+
 /// Where the user's `tools.toml` is, by the platform's convention.
 pub fn user_path() -> Option<PathBuf> {
+    if let Some(p) = PATH_OVERRIDE.lock().unwrap_or_else(PoisonError::into_inner).clone() {
+        return Some(p);
+    }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty());
     let dir = if cfg!(target_os = "macos") {
         env("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"))

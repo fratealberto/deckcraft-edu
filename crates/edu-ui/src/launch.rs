@@ -193,7 +193,7 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
 }
 
 /// `text` split into arguments at spaces; `"…"` keeps spaces inside one.
-fn split_args(text: &str) -> Vec<String> {
+pub(crate) fn split_args(text: &str) -> Vec<String> {
     let (mut out, mut cur, mut quoted, mut any) = (Vec::new(), String::new(), false, false);
     for c in text.chars() {
         match c {
@@ -219,7 +219,7 @@ fn split_args(text: &str) -> Vec<String> {
     out
 }
 
-fn join_args(args: &[String]) -> String {
+pub(crate) fn join_args(args: &[String]) -> String {
     args.iter().map(|a| if a.is_empty() || a.contains(char::is_whitespace) { format!("\"{a}\"") } else { a.clone() }).collect::<Vec<_>>().join(" ")
 }
 

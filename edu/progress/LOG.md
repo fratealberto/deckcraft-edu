@@ -458,3 +458,14 @@ Entry format:
 
 - wasm: `edu-tools` items used only by desktop code (`run`, `render`, `config` limits) are now
   `cfg(not(target_arch = "wasm32"))`, so the wasm check has no dead-code warnings.
+
+## 2026-12-20 — P4.2 Tools pane (D-055)
+- `edu-console/src/tools.rs`: `edu.tools`, `edu.setTool` (entry checked against `Env`/`Runner`,
+  `rename_from`), `edu.removeTool`, `edu.testTool` (`--version`, 15 s). Writes go through
+  `file_access::check_write_path` (automation roots). `edu_tools::config::set_user_path` for tests.
+- `edu-ui/src/tools_pane.rs`: section and entry pickers, fields as text, Save/Delete/Test/Reload,
+  test output in a read-only field. Edu tab ▸ Tools Pane.
+- GUI check on the /tmp test config: entry loaded, Test → "Python 3.12.3 / exit 0", label edit +
+  Save rewrote only `[runners.python]` (renderers kept); config restored after the check.
+- Test: 1 integration (set, invalid entry refused, list, test, rename, remove, comments kept).
+

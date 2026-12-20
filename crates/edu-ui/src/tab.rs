@@ -9,7 +9,7 @@
 //!   Button opens the Launch Button pane, which asks for the program file first.
 //! - **Run**: run the selected code block (or console) with the user's tools, or launch the
 //!   selected launch button's program; Stop stops either.
-//! - **Panes**: open the Code Block, Markdown Text and Diagram panes.
+//! - **Panes**: open the Code Block, Markdown Text, Diagram, Launch Button and Tools panes.
 //! - **Elements**: check the deck's Edu elements, repair the ones that need it, redraw them all.
 //!
 //! Every button runs a registered command, so the automation interface can do the same.
@@ -78,6 +78,7 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             (tl!("Markdown Pane"), crate::md_pane::ID),
             (tl!("Diagram Pane"), crate::diag_pane::ID),
             (tl!("Launch Pane"), crate::launch::ID),
+            (tl!("Tools Pane"), crate::tools_pane::ID),
         ] {
             Button::command(CommandRef::with_params("view.pane", json!({"pane": pane}))).label(label).icon(Icon::SelectionPane.id()).show(ui);
         }

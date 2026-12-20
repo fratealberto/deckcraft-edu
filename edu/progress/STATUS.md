@@ -47,7 +47,8 @@ confirm" and listed under **Deferred to the author** below.
   command used, Retry).
 - [x] P4.6 `edu.launch` button (D-054): pane, click in the show to start/stop, stop at show end.
   GUI-checked. Gaps: keyboard activation in the show; animated-hidden buttons still clickable.
-- [ ] P4.2 Tools pane (envs/runners list, edit fields, Test = run `--version`), writes via toml_edit.
+- [x] P4.2 Tools pane (D-055): list, edit, save (one table, comments kept), delete, Test `--version`.
+  GUI-checked on the test config. Renderers/providers not editable in the pane yet.
 - [ ] P4.3 embedded copy in the deck (entries used) + import dialog (shows commands, confirm).
 - [ ] P4.5c interactive console in the show (REPL of a runner, overlay, stops with the show).
 
@@ -58,6 +59,8 @@ confirm" and listed under **Deferred to the author** below.
   as cwd; confirm. Your `tools.toml` runners already work with it (python, python-win).
 - D-054: launch buttons (picture + `PlayMedia` action, overlay handles the click; runner timeout
   ignored; programs stop at show end; FORMATS `console`/`style` dropped); confirm.
+- D-055: Tools pane writes your real `tools.toml` (one table at a time, comments kept); agents
+  need a write root around it; confirm.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

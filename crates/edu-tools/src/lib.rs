@@ -41,6 +41,6 @@ pub enum Error {
     Plan(String),
     #[error("{0}")]
     Render(String),
-    #[error("rendering diagrams needs the desktop app: the web version can't run programs or reach Kroki")]
+    #[error("this needs the desktop app: the web version cannot run programs, read the tools settings or reach Kroki")]
     Unavailable,
 }

@@ -113,6 +113,18 @@ pub fn read_user() -> Result<String, Error> {
     }
 }
 
+/// The web build has no configuration file.
+#[cfg(target_arch = "wasm32")]
+pub fn save(_text: &str) -> Result<std::path::PathBuf, Error> {
+    Err(Error::Unavailable)
+}
+
+/// The web build has no configuration file.
+#[cfg(target_arch = "wasm32")]
+pub fn read_user() -> Result<String, Error> {
+    Err(Error::Unavailable)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
