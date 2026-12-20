@@ -40,6 +40,13 @@ pub trait ExtensionKind: Send + Sync {
             Err(Error::UnsupportedVersion { kind: envelope.kind, found: envelope.version, current: self.version() })
         }
     }
+    /// `envelope` adapted to a shape of `w`×`h` points. A kind whose picture is a window on its
+    /// content (`edu.code`) stores the size, so the picture is redrawn instead of stretched; the
+    /// default keeps the envelope (the picture is scaled with its shape). Must return the envelope
+    /// unchanged when it already fits, so [`crate::repair::scan`] can tell a resized shape.
+    fn fit(&self, envelope: Envelope, _w: f64, _h: f64) -> Result<Envelope, Error> {
+        Ok(envelope)
+    }
     /// The static picture of `envelope` (current version), used wherever the element is not live.
     fn fallback(&self, envelope: &Envelope) -> Result<Fallback, Error>;
 }

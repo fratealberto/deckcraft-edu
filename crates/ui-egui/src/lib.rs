@@ -28,7 +28,9 @@ pub mod canvas;
 pub mod confined_files;
 pub mod control;
 pub mod dialogs;
+// EDU-SEAM(S5a): repair offer for DeckCraft Edu elements (edu/docs/SEAMS.md).
 pub mod doc_window;
+mod edu_repair;
 pub mod eyedropper;
 pub mod flavor;
 pub mod i18n;
@@ -243,6 +245,8 @@ pub struct SlideApp {
     /// A presentation being read in the background.
     pub opening: Option<opening::Opening>,
     fonts_noted: std::collections::HashSet<u64>,
+    // EDU-SEAM(S5a): repair offer for DeckCraft Edu elements (edu/docs/SEAMS.md).
+    edu_repair: edu_repair::RepairOffer,
     /// Frame and picture rendering measurements.
     pub perf: Perf,
     show_instance: u64,

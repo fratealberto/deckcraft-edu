@@ -4,7 +4,8 @@
 //! Home of everything the Edu element crates share (ARCHITECTURE.md §5.1): the payload envelope,
 //! the `EDU_*` shape-tag codec that marks a picture as an Edu element (D-022), the element-kind
 //! registry, and the helpers that build fallback images: [`element`] (envelope and tags),
-//! [`registry`] (element kinds) and [`fallback`] (SVG with text as paths, PNG raster).
+//! [`registry`] (element kinds), [`fallback`] (SVG with text as paths, PNG raster) and
+//! [`repair`] (find and redraw out-of-date pictures).
 //!
 //! ## Libraries used and why
 //! `deckcraft-model` (shapes and their tags), `serde`/`serde_json` (the JSON payload),
@@ -27,6 +28,7 @@
 pub mod element;
 pub mod fallback;
 pub mod registry;
+pub mod repair;
 
 /// What can go wrong in Edu core logic.
 #[derive(Debug, thiserror::Error)]
@@ -45,4 +47,6 @@ pub enum Error {
     Fallback(String),
     #[error("the element's data is invalid: {0}")]
     Invalid(String),
+    #[error("the presentation has no room for more objects")]
+    Full,
 }

@@ -233,3 +233,28 @@ Entry format:
 - Pending: author's check in PowerPoint and LibreOffice (P1.7d).
 - Refs: C3, F9, D-022.
 
+
+## 2026-12-20 — P1.7d PowerPoint check; P1.8a repair on request (D-034)
+- P1.7d (author, PowerPoint on Windows; LibreOffice skipped, not installed): after editing the
+  title slide and saving, all 6 `EDU_PAYLOAD` tags survive with identical JSON (incl. the 33 KB
+  one) and all 6 `svgBlip` + SVG parts too, but **PowerPoint dropped every PNG** (`<a:blip>` has no
+  `r:embed`). craft-drawingml `blip_fill` then returns `None`, so DeckCraft imports each block as
+  an empty rectangle that keeps its tags. Content is not lost.
+- P1.8a, at the author's request a prompt, not an automatic repair: `edu-core::repair` (`scan`,
+  `repair`, `redraw`, `set_pictures`; `ExtensionKind::fit`, `Code::fit` with 0.5 pt tolerance;
+  `element::is_stripped` / `read_tags` for the rectangles above); new crate `edu-app` (L6) with
+  `edu.check`, `edu.refresh {ids?}` and the single `edu_app::register()` the apps now call (S6);
+  seam S5a in `ui-egui` (notice with a Repair action, once per opened document, by command id).
+  `edu-code` `dress` reuses `set_pictures`.
+- Checked: unit tests (each problem found and cleared, grouped too, migration, unreadable left
+  alone, `ids` filter), 3 `edu-app` integration tests (resize + crop via upstream commands, lost
+  SVG, broken payload, undo, untouched clean deck). GUI (release build, control channel): opening
+  `up-saved-from-pptx.pptx` shows "Some DeckCraft Edu elements need repair" (6), the accessibility
+  tree exposes the label and a "Repair" link; Repair → "Repaired 6 elements.", `edu.check` 0,
+  Undo restores 6. Headless: the PowerPoint-saved deck → `edu.refresh` repaired 6 → saved PPTX
+  re-renders all code blocks. `check.sh --full`: see the commit.
+- New requirements from the author (recorded, later with F5): F5e run diagnostics on screen with
+  Retry; F5f interactive console (REPL of a `tools.toml` runtime) opened from the slide show.
+  ROADMAP P4.5b, P4.5c.
+- Open: P1.8c report the SVG-only picture issue to craft-libs (needs the author's OK).
+- Refs: F9, F1, F5e, F5f, D-022, D-034.

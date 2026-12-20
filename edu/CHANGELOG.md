@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- Repair of out-of-date Edu pictures (D-034): opening a presentation whose code blocks lost their
+  SVG (saved by DeckCraft without Edu) or their picture (saved by PowerPoint) shows a notice with a
+  **Repair** button; nothing changes unless you press it, and Undo reverts it. Headless:
+  `edu.check` lists the elements and problems, `edu.refresh {ids?}` redraws them.
 - Code blocks are a window on the code: `rect` (and resizing followed by `edu.updateCode {id}`)
   chooses how many lines and columns show, at an unchanged type size; `first_line` scrolls.
   Options `line_numbers` and `highlight` (lines drawn on a band). New command `edu.updateCode`.

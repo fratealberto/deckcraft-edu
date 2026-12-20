@@ -195,6 +195,7 @@ impl SlideApp {
             standing_status: None,
             opening: None,
             fonts_noted: Default::default(),
+            edu_repair: Default::default(), // EDU-SEAM(S5a)
             perf: Perf { frame_ms: 0.0, render_ms: 0.0 },
             show_instance: 0,
             eyedropper: None,
@@ -517,6 +518,7 @@ impl SlideApp {
         // PLAN: assumed doc_window::show(&mut SlideApp, &mut Ui) (shell-w3)
         doc_window::show(self, ui);
         toast::note_missing_fonts(self);
+        crate::edu_repair::offer(self, &ctx); // EDU-SEAM(S5a)
         if self.palette_open {
             let entries = menus::palette_entries(&self.session);
             let env = craft::ui::runtime::env::Env::of(ui);
@@ -551,7 +553,9 @@ impl SlideApp {
         if let craft::settings::SaveStatus::Failed(error) = saved.status {
             self.set_status(format!("Could not save settings: {error}"));
         }
-        self.notices.clone().show(ui);
+        // EDU-SEAM(S5a): the notice center reports the Edu repair offer's answer.
+        let notices = self.notices.clone().show(ui);
+        crate::edu_repair::answer(self, &notices.ends);
         for url in std::mem::take(&mut self.pending_urls) {
             ctx.open_url(egui::OpenUrl::new_tab(url));
         }

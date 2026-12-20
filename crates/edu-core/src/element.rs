@@ -58,10 +58,25 @@ pub fn is_element(shape: &Shape) -> bool {
     matches!(shape.kind, ShapeKind::Picture { .. }) && tag(shape, TAG_KIND).is_some()
 }
 
+/// Is `shape` an Edu element that lost its picture: a plain shape with an `EDU_KIND` tag? An app
+/// that can't read the picture (DeckCraft reading an SVG-only picture saved by PowerPoint) keeps
+/// the shape and its tags; `repair` turns it back into a picture.
+pub fn is_stripped(shape: &Shape) -> bool {
+    matches!(shape.kind, ShapeKind::Shape) && tag(shape, TAG_KIND).is_some()
+}
+
 /// The envelope of `shape`: `Ok(None)` when it is not an Edu element, an error when it is one but
 /// its payload is missing or broken. The payload is authoritative; the short tags are not read.
 pub fn read(shape: &Shape) -> Result<Option<Envelope>, Error> {
     if !is_element(shape) {
+        return Ok(None);
+    }
+    read_tags(shape)
+}
+
+/// [`read`] for an element that may have lost its picture ([`is_stripped`]).
+pub fn read_tags(shape: &Shape) -> Result<Option<Envelope>, Error> {
+    if !is_element(shape) && !is_stripped(shape) {
         return Ok(None);
     }
     let payload = tag(shape, TAG_PAYLOAD).ok_or(Error::MissingPayload)?;

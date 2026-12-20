@@ -23,7 +23,7 @@ const LOADING_ID: &str = "deckcraft_loading";
 /// build the sample or blank deck, and replace the loading element when launch finishes.
 pub fn start() {
     // EDU-SEAM(S6): Edu commands join the registry before anything builds it (edu/docs/SEAMS.md).
-    if let Err(e) = edu_code::register() {
+    if let Err(e) = edu_app::register() {
         log::error!("DeckCraft Edu: {e}");
     }
     eframe::WebLogger::init(log::LevelFilter::Info).ok();

@@ -213,6 +213,24 @@ Every language gives back its input exactly on broken input (tested); 64 KiB of 
 lexes in milliseconds per language (measured once, not asserted: AGENTS.md rule 28).
 The code is split into `highlight/{lang,lexer,markup}.rs`.
 
+**D-034 · 2026-12-20 · Out-of-date Edu pictures are repaired on request, never on open.**
+`edu-core::repair` finds Edu elements whose pictures no longer match their payload: SVG lost
+(unmodified DeckCraft drops it on save), PNG lost or the picture unreadable (PowerPoint saved
+the code blocks as SVG-only pictures, which craft-drawingml's `blip_fill` can't read, so DeckCraft
+imports a plain rectangle that still has the `EDU_*` tags), shape resized outside Edu (a window
+kind such as `edu.code` then shows the wrong part; differences under 0.5 pt are ignored, PPTX
+stores whole EMUs), crop/tile/artistic effect added, short tags disagreeing with the payload, or
+an older payload version. Elements with an unreadable payload, an unknown kind or a newer version
+are reported, not touched. `edu.check` lists them; `edu.refresh {ids?}` redraws them in one undo
+step, keeping alt text, transparency and colour corrections. The GUI (seam S5a) runs `edu.check`
+once per opened presentation and, when something is repairable, posts a notice with a **Repair**
+action; closing it leaves the file as it is. A kind declares its size dependency with
+`ExtensionKind::fit` (default: the picture just scales). The generic commands live in the new crate
+`edu-app` (L6), which also registers every kind, so the apps call one `edu_app::register()`.
+Why: the author wants to decide when the file is modified; a silent change on open would mark the
+document edited and surprise the user. The payload is the truth (D-022), so a repair loses nothing.
+Instead of: repairing automatically on open; a repair only of the current slide.
+
 **D-033 · 2026-12-20 · A code block is a window: its size chooses what shows, never the text size.**
 `edu.code` stores `view {width_pt, height_pt, first_line}`; the fallback pictures are drawn at
 exactly that size (= the shape's size) with the element's font size, and text beyond the window is

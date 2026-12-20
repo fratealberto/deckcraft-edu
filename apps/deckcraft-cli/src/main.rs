@@ -52,7 +52,7 @@ fn stdout_line(args: std::fmt::Arguments<'_>) -> std::io::Result<()> {
 
 fn main() -> ExitCode {
     // EDU-SEAM(S6): Edu commands join the registry before anything builds it (edu/docs/SEAMS.md).
-    if let Err(e) = edu_code::register() {
+    if let Err(e) = edu_app::register() {
         eprintln!("DeckCraft Edu: {e}");
     }
     let args: Vec<String> = std::env::args().skip(1).collect();

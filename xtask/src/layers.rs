@@ -53,6 +53,7 @@ pub const TABLE: &[(&str, Class)] = &[
     // EDU-SEAM(S6): DeckCraft Edu crates (edu/docs/SEAMS.md).
     ("edu-core", Class::Layer(4)),
     ("edu-code", Class::Layer(6)),
+    ("edu-app", Class::Layer(6)),
     ("testkit", Class::Testkit),
     // L7 apps and tooling
     ("deckcraft", Class::Exempt),
@@ -66,7 +67,10 @@ pub const TABLE: &[(&str, Class)] = &[
 pub const DEV_EXCEPTIONS: &[(&str, &str)] = &[("pptx", "engine"), ("ppt", "engine")];
 
 /// Explicit orderings *within* a layer (earlier may be used by later).
-pub const INTRA_LAYER_ORDER: &[&[&str]] = &[];
+pub const INTRA_LAYER_ORDER: &[&[&str]] = &[
+    // EDU-SEAM(S6): edu-app registers the Edu kinds (edu/docs/SEAMS.md).
+    &["edu-code", "edu-app"],
+];
 
 fn intra_layer_allowed(from: &str, to: &str) -> bool {
     let (from, to) = (short_name(from), short_name(to));

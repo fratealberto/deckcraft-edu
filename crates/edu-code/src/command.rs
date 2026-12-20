@@ -166,10 +166,7 @@ fn draw_at(cmd: &str, data: &mut CodeData, w: f64, h: f64) -> Result<(Fallback, 
 
 /// Store `pictures` as the picture of `shape` and `data` as its payload.
 fn dress(doc: &mut Presentation, cmd: &str, shape: &mut Shape, data: &CodeData, pictures: Fallback, syntax: &str) -> Result<(), EngineError> {
-    let full = || bad(cmd, "the presentation has no room for more objects");
-    let png = doc.add_media("code.png", "image/png", pictures.png).ok_or_else(full)?;
-    let svg = doc.add_media("code.svg", "image/svg+xml", pictures.svg).ok_or_else(full)?;
-    shape.kind = ShapeKind::Picture { fill: PictureFill { media: png, svg: Some(svg), ..Default::default() } };
+    edu_core::repair::set_pictures(doc, shape, pictures).map_err(|e| bad(cmd, e))?;
     let excerpt: String = data.text.chars().take(ALT_TEXT).collect();
     shape.descr = format!("Code ({syntax}): {excerpt}");
     let envelope = Envelope { kind: kind::KIND.into(), version: kind::VERSION, data: serde_json::to_value(data).map_err(|e| bad(cmd, e))? };

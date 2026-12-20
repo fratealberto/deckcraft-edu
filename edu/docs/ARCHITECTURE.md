@@ -99,7 +99,7 @@ example, the document model free of any GUI code, so the CLI and the web build r
 | L4 | `pdf` | PDF export (slides, notes, handouts) | — (pictures go in as raster) |
 | L4 | **`edu-core`** | Edu shared logic | **new** |
 | L5 | `engine` | Sessions, undo history, selection, the command registry, pointer tools | **changed (S1, S4)** |
-| L6 | `ui-egui` | The egui user interface (ribbon, panes, canvas) | planned (S5) |
+| L6 | `ui-egui` | The egui user interface (ribbon, panes, canvas) | S5a (repair notice); S5 planned |
 | L6 | `mcp` | MCP server (JSON-RPC over stdio) for AI agents | unchanged, reaches Edu commands |
 | L6 | **`edu-code`** | Code blocks | **new** |
 | apps | `deckcraft`, `deckcraft-cli`, `deckcraft-web` | Desktop, command line, browser | **changed (S6)**: register Edu |
@@ -197,7 +197,7 @@ Exact places, found while studying upstream; line numbers drift with upstream ch
 | Theme tokens | craft facade roles (`draw.role(\|c\| c.accent.solid)`, `TypeRole`), `crates/ui-egui/src/sizes.json` via `theme::root_env()` | The `Tokens` struct in `ui-egui/src/theme.rs` is legacy (used only in `effect_presets.rs`); new code uses the craft roles. |
 | Layer rules | `xtask/src/layers.rs:35` `TABLE` | An unregistered crate is an error. Dependencies go strictly downwards; same-layer edges only through `INTRA_LAYER_ORDER` (empty). egui only at L6+. Apps are `Exempt`. |
 | Workspace | `Cargo.toml` | `members = ["crates/*", …]` (glob: `crates/edu-*` join automatically); `[workspace.dependencies]` holds the internal path crates; lints `[lints] workspace = true`. |
-| App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | `edu_code::register()` at the top of each `main` (desktop, CLI) and of `start` (web), before the first `command_specs()` (S6, applied in P1.6). |
+| App entry points | `apps/deckcraft/src/main.rs:310`, `apps/deckcraft-cli/src/main.rs:53`, `apps/deckcraft-web/src/web.rs:56` | `edu_app::register()` at the top of each `main` (desktop, CLI) and of `start` (web), before the first `command_specs()` (S6, applied in P1.6). |
 
 
 **Finding that led to D-022**: a picture with Edu tags round-trips through `.deckcraft` and PPTX
@@ -237,8 +237,15 @@ or replace the picture while keeping the tags; Edu can always rebuild the pictur
 
 Checked in P1.7 with an unmodified upstream build: it opens Edu decks (`.deckcraft` and PPTX),
 draws the PNGs and keeps every payload, but **drops `svg` when it saves** (it does not know the
-field). Edu repairs an element with `edu.updateCode {id}`; a deck-wide `edu.refresh` is planned
-(P1.8a).
+field). PowerPoint keeps the tags and the SVG but saved our pictures **without the PNG**; DeckCraft's
+PPTX reader (craft-drawingml `blip_fill`) can't read an SVG-only picture, so the element comes back
+as an empty rectangle that still carries its `EDU_*` tags (`element::is_stripped`).
+
+Both cases are repaired **on request** (D-034): `edu-core::repair::scan` lists what is out of date
+(`no_vector`, `no_picture`, `resized`, `reshaped`, `tags`, `outdated`; unreadable elements are only
+reported), `repair` redraws from the payload. The commands `edu.check` / `edu.refresh` (crate
+`edu-app`) expose this headless, and the GUI offers a **Repair** notice when a document opens (seam
+S5a). A window kind tells the scan its size matters through `ExtensionKind::fit`.
 
 ### 3.2 The payload envelope and versions
 `EDU_PAYLOAD` holds `{"kind": "edu.code", "version": 1, "data": {…}}`. `data` belongs to the kind's
@@ -336,13 +343,25 @@ Upstream's `CLAUDE.md` imports `AGENTS.md` for AI assistants. We append one line
 Registries for extra side panes and canvas/slide-show overlays in `ui-egui`, so Edu UI lives in an
 Edu crate.
 
+### S5a — Repair offer when a document opens (applied, P1.8a, D-034)
+- **Change.** New file `crates/ui-egui/src/edu_repair.rs`; in `lib.rs` the module and a
+  `SlideApp.edu_repair` field; in `app.rs` the field's init, a call to `edu_repair::offer` right after
+  upstream's missing-fonts notice (`shell_body_end`), and `edu_repair::answer` on the output of
+  `NoticeCenter::show`, which upstream ignored.
+- **How.** Once per document uid, `offer` runs `edu.check` **by command id** (so `ui-egui` needs no
+  Edu crate: without the Edu commands the call fails and nothing shows). With repairable elements it
+  posts a sticky warning notice whose action is **Repair**; `answer` runs `edu.refresh` through
+  `SlideApp::run` (one undo step) and reports how many were repaired. Closing the notice changes
+  nothing. Text goes through `tl!`/`tn` (English keys); the notice is read by screen readers through
+  craft's toast live region and its action is a focusable link.
+
 ### S6 — Workspace, layers and start-up registration
-- **Change.** `xtask/src/layers.rs` places `edu-core` at L4 and `edu-code` at L6; root `Cargo.toml`
-  adds `edu-code` to the workspace dependencies; each app's `Cargo.toml` depends on it and its entry
-  point (`main` for desktop and CLI, `start` for web) calls `edu_code::register()` first, before
-  anything builds the command registry. A registration error is logged, never fatal.
-- **Next.** With a second kind crate, one `edu-ui`/aggregator `register()` will replace the call, so
-  the apps change once.
+- **Change.** `xtask/src/layers.rs` places `edu-core` at L4, `edu-code` and `edu-app` at L6, with
+  `INTRA_LAYER_ORDER` letting `edu-app` use `edu-code`; root `Cargo.toml` adds both to the workspace
+  dependencies; each app's `Cargo.toml` depends on `edu-app` and its entry point (`main` for desktop
+  and CLI, `start` for web) calls `edu_app::register()` first, before anything builds the command
+  registry. A registration error is logged, never fatal.
+- **Next kinds.** A new kind crate is registered inside `edu_app::register()`: the apps don't change.
 
 ### S7–S9 — The `Extension` carrier (planned, Phase 4b, D-024)
 
@@ -391,7 +410,17 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.insertCode` | `text`, `language?`, `font?`, `size?`, `theme?` (`light`/`dark`), `line_numbers?`, `highlight?` (`[3, [5,7]]`), `first_line?`, `rect?` (`[x,y,w,h]`, the window; default: natural size cut to 90 % of the slide) | `{id, syntax}`; the new block is selected |
 | `edu.updateCode` | `id` plus any of the above (`highlight: []` clears); without `rect`, redraws at the shape's current size | `{id, syntax}` |
 
-### 5.3 Planned crates
+### 5.3 `edu-app` (L6): what the apps register, and commands for every kind
+- **`register()`** — calls each kind crate's `register()` (now `edu_code`) and adds the generic
+  commands; the apps call only this (S6).
+- **`edu.check`** / **`edu.refresh`** — over `edu_core::repair` (D-034, §3.1).
+
+| Command | Parameters | Result |
+|---------|------------|--------|
+| `edu.check` | — | `{elements, repairable, findings: [{slide, id, kind, problems, error?}]}` |
+| `edu.refresh` | `ids?` (default: every repairable element) | `{repaired: [id]}`, one undo step; nothing changes when nothing needs it |
+
+### 5.4 Planned crates
 
 | Crate | Layer (target) | Responsibility | Desktop-only parts |
 |-------|----------------|----------------|--------------------|
@@ -400,7 +429,7 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu-tools` | L4 (logic) | `tools.toml` model (`toml_edit`), environments, WSL↔Windows interop (path translation, process-tree stop), embedded copy, trust/import flow, process runner, external renderers (Kroki/CLI); the kinds `edu.console`, `edu.launch`, `edu.diagram` and their commands in an L6 crate | **runner, renderers** (`cfg(not(target_arch = "wasm32"))`) |
 | `edu-runner` | bin | Local runner service (F5c): thin HTTP + WebSocket front-end over `edu-tools`, for the web build and exported HTML | whole crate (desktop) |
 | `edu-export` | L6 | Lesson model → HTML site and Typst → PDF chapters; lesson-folder packaging (F11) | — |
-| `edu-ui` | L6 | egui overlays, property panels, style presets, tools editor, console, docs browser (through S5); one `register()` for all Edu crates | — |
+| `edu-ui` | L6 | egui overlays, property panels, style presets, tools editor, console, docs browser (through S5) | — |
 
 Layers are checked against `xtask/src/layers.rs` when each crate is created; `edu-ui` will need an
 `INTRA_LAYER_ORDER` entry to use `ui-egui` (same layer).
@@ -429,13 +458,14 @@ flowchart TB
   classDef planned fill:#ffffff,stroke:#2e7d32,stroke-dasharray:5 4,color:#1f2328
   classDef lib fill:#e8e0f5,stroke:#6a4fa3,color:#1f2328
 
-  subgraph L7["L7 apps (S6: edu_code::register() first thing)"]
+  subgraph L7["L7 apps (S6: edu_app::register() first thing)"]
     app["deckcraft (desktop)"]:::seam
     cli["deckcraft-cli (run, mcp)"]:::seam
     web["deckcraft-web (wasm)"]:::seam
   end
   subgraph L6["L6"]
-    uiegui["ui-egui<br/>S5 panes + overlays (planned)"]:::upstream
+    uiegui["ui-egui<br/>S5a repair notice · S5 panes + overlays (planned)"]:::seam
+    eduapp["edu-app<br/>register() · edu.check · edu.refresh"]:::new
     mcp["mcp"]:::upstream
     educode["edu-code<br/>edu.code kind · lexer · edu.insertCode"]:::new
     eduui["edu-ui<br/>overlays, panels"]:::planned
@@ -468,9 +498,13 @@ flowchart TB
   end
   craftsvg["craft-svg (craft-libs)"]:::lib
 
-  app --> educode
-  cli --> educode
-  web --> educode
+  app --> eduapp
+  cli --> eduapp
+  web --> eduapp
+  eduapp --> educode
+  eduapp --> educore
+  eduapp --> engine
+  uiegui -. "edu.check / edu.refresh by id" .-> eduapp
   app --> uiegui
   cli --> mcp
   eduui -.-> educode
@@ -634,7 +668,7 @@ sequenceDiagram
   participant F as edu-core fallback (new)
   participant RS as render::rasterize_svg (S2)
   participant P as Presentation (upstream)
-  Note over R: at start-up each app calls edu_code::register() (S6):<br/>kind into the Edu registry, specs into the engine registry
+  Note over R: at start-up each app calls edu_app::register() (S6):<br/>kind into the Edu registry, specs into the engine registry
   C->>S: execute("edu.insertCode", params)
   S->>R: find_command(id)
   R-->>S: CommandSpec (built-ins, then extras)
@@ -666,9 +700,9 @@ flowchart LR
   rd["render<br/>S2: SVG first, else PNG"]:::seam
   pdf["PDF export<br/>raster picture"]:::upstream
   view["editor · slideshow · PNG export"]:::upstream
-  pp["PowerPoint: draws the SVG<br/>LibreOffice: draws the PNG<br/>both keep the tags"]:::upstream
+  pp["PowerPoint: draws the SVG, keeps the tags,<br/>saves SVG only (drops the PNG)"]:::upstream
   up["unmodified DeckCraft: draws the PNG,<br/>keeps the tags, drops svg on save"]:::upstream
-  rebuild["Edu: ExtensionKind::fallback<br/>rebuilds both pictures from the payload"]:::new
+  rebuild["Edu: edu.check → Repair notice → edu.refresh<br/>rebuilds both pictures from the payload"]:::new
 
   el --> dc
   el --> px

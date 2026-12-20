@@ -21,8 +21,9 @@
 - [x] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
 - [x] P1.6 Seam S4: command registration hook; `edu-code`: inline code → own lexer (D-031) → SVG/PNG fallback; command `edu.insertCode` (passes engine hostile-params tests); MCP test: `list_commands` shows it and `run_command` inserts a valid Edu element (headless reach, C2/AGENTS rule 14)
 - [x] P1.6b Code window (`view`: size and first line, never stretched, D-033), line numbers, highlighted lines; command `edu.updateCode {id, …}` (re-renders at the given rect or the shape's current size)
-- [ ] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint and LibreOffice; open an Edu deck in unmodified upstream DeckCraft
-- [ ] P1.8a `edu.refresh {all?}`: rebuild the pictures of every Edu element (current slide or deck) from its payload; repairs decks saved by upstream DeckCraft, which drops `svg` (found in P1.7)
+- [x] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint (LibreOffice skipped: not installed on the author's machine); open an Edu deck in unmodified upstream DeckCraft
+- [x] P1.8a Repair on request (D-034): `edu-core::repair`, crate `edu-app` with `edu.check` / `edu.refresh {ids?}`, GUI notice with a Repair action (seam S5a); repairs decks saved by upstream DeckCraft (lost SVG) and by PowerPoint (SVG-only pictures DeckCraft can't read)
+- [ ] P1.8c Report upstream (with the author's OK): craft-drawingml `blip_fill` drops a picture whose `a:blip` has only an `asvg:svgBlip` (no raster `r:embed`), as PowerPoint saves it; fix belongs in storytold/craft-libs
 - [ ] P1.8 Seam S5: minimal overlay (scrollable code) + style panel (font, size, theme, line numbers, highlighted lines); resizing with the handles re-renders the element (`edu.updateCode` at drag end); locate the slideshow overlay hook (needed by F12 and F1b)
 - [ ] P1.8b Decide O7 and plan code walkthrough steps (F1b)
 - [ ] P1.9 Demo deck in `edu/examples/`; screenshots; draft upstream proposal for S1–S5 (DEVELOPER_GUIDE §E)
@@ -48,6 +49,8 @@
 - [ ] P4.3 Embedded copy in deck + trust/import dialog
 - [ ] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026); keep a process registry owned by elements (F5d later)
 - [ ] P4.5 `edu.console` element + Run button on `edu.code`
+- [ ] P4.5b Run diagnostics on screen (F5e): exit code/signal, last stderr lines, traceback lines linked to the block, command used, Retry
+- [ ] P4.5c Interactive console in the slide show (F5f): context-menu/keyboard entry, REPL of a `tools.toml` runtime with its start-up commands, panel/overlay, stops with the show
 - [ ] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop)
 - [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build
 

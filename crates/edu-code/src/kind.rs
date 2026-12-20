@@ -39,6 +39,8 @@ pub const DEFAULT_SIZE_PT: f64 = 14.0;
 const SIZE_RANGE: std::ops::RangeInclusive<f64> = 4.0..=200.0;
 /// Accepted window sides in points (a slide is at most a few thousand points wide).
 pub const VIEW_RANGE: std::ops::RangeInclusive<f64> = 1.0..=10_000.0;
+/// Size differences smaller than this, in points, don't count as a resize.
+const FIT_TOLERANCE_PT: f64 = 0.5;
 /// Most highlighted ranges an element may carry.
 const MAX_RANGES: usize = 1000;
 
@@ -163,6 +165,18 @@ impl ExtensionKind for Code {
     }
     fn version(&self) -> u32 {
         VERSION
+    }
+    /// The window takes the shape's size; a difference under [`FIT_TOLERANCE_PT`] (PPTX stores
+    /// sizes in whole EMUs) leaves the envelope unchanged.
+    fn fit(&self, mut envelope: Envelope, w: f64, h: f64) -> Result<Envelope, Error> {
+        let mut data: CodeData = serde_json::from_value(envelope.data.clone())?;
+        let view = data.view.get_or_insert(View { width_pt: 0.0, height_pt: 0.0, first_line: 1 });
+        if (view.width_pt - w).abs() < FIT_TOLERANCE_PT && (view.height_pt - h).abs() < FIT_TOLERANCE_PT {
+            return Ok(envelope);
+        }
+        (view.width_pt, view.height_pt) = (w, h);
+        envelope.data = serde_json::to_value(&data)?;
+        Ok(envelope)
     }
     fn fallback(&self, envelope: &Envelope) -> Result<Fallback, Error> {
         let data: CodeData = serde_json::from_value(envelope.data.clone())?;

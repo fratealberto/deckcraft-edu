@@ -1,0 +1,15 @@
+[package]
+name = "edu-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu for the apps: registers every Edu element kind and the commands shared by all kinds (edu.check, edu.refresh)"
+
+[lints]
+workspace = true
+
+[dependencies]
+deckcraft-engine = { workspace = true }
+edu-code = { path = "../edu-code" }
+edu-core = { path = "../edu-core" }
+serde_json = { workspace = true }
