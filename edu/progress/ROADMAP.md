@@ -41,9 +41,10 @@
   - [x] P2.6d interactive highlights: one range per advance in the slide show (F1b, D-040)
 
 ## Phase 3 — Markdown and math (F7, F8)
-- [ ] P3.1 Decide O3 (Typst+mitex vs alternative), measure WASM size
+- [ ] P3.1 O3 decided (Typst + mitex, D-042): confirm licences, add the math font to craft-fonts, measure WASM size (cargo feature if needed)
 - [ ] P3.2 `edu-markdown`: comrak AST → layout → SVG (headings, lists, code, tables)
-- [ ] P3.3 Inline and display math
+- [ ] P3.3 Inline and display math (LaTeX via mitex)
+- [ ] P3.3b AsciiMath (F7a): translator to Typst math, `latexmath:[…]` / `asciimath:[…]` / `stem:[…]`, element/preset `math` setting
 - [ ] P3.4 Editing overlay (source/preview) + style
 - [ ] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG, editing overlay
 

@@ -359,3 +359,8 @@ Entry format:
 - `highlight::highlight_in` + `deck_palette` (contrast-raised theme accents); `theme: "deck"` uses
   `Context.colors`; `edu.redraw {ids?}` (edu-app) after theme changes; `redraw_where` takes the id.
 - Tests: deck palette contrast and kept accents; redraw picks up a changed theme background.
+
+## 2026-12-20 — O3 decided: Typst + mitex; AsciiMath added (F7a, D-042)
+- Checked craft-libs: `craft-math` parses LaTeX/UnicodeMath/OMML/MathML but nothing typesets math;
+  DeckCraft draws equations in linear form. Author chose Typst + mitex for portability.
+- New requirement F7a (AsciiMath, Asciidoctor-style notation markers); ROADMAP P3.3b.

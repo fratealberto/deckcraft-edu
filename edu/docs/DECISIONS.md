@@ -351,3 +351,17 @@ redraw pictures by itself (the Design commands are upstream's): `edu.redraw {ids
 redraws Edu elements with the current colours, in one undo step.
 Instead of: upstream UI theme tokens (they style the window, not the slide), a new default `deck`
 (would change existing decks).
+
+## D-042 — Math: Typst + mitex for LaTeX, an AsciiMath → Typst translator, one renderer
+Date: 2026-12-20 · Refs: F7, F7a, O3, P3.1
+Decided by the author: math is typeset by Typst (pure Rust, builds for WASM, Apache-2.0) from
+Typst math produced by mitex (LaTeX) or by an AsciiMath translator (F7a). Upstream and craft-libs
+only parse equations (`craft-math`: LaTeX, UnicodeMath, OMML, MathML) and DeckCraft draws them in
+linear form, so no typesetter exists to reuse. The AsciiMath translator: first look for a
+maintained crate with an allowlisted licence; otherwise our own (grammar and symbol table written
+from the public asciimath.org description, no code copied — clean-room rule). Notation markers
+follow Asciidoctor (`latexmath:[…]`, `asciimath:[…]`, `stem:[…]`), so AsciiDoc import keeps working.
+P3.1 measures the WASM size; if too heavy, math goes behind a cargo feature and the web build
+shows the stored SVG. The math font (New Computer Modern Math, OFL) goes to craft-fonts first.
+Instead of: our own typesetter on `craft-math` (weeks of work; better proposed to craft-libs),
+external tools (not portable, no web), lightly maintained crates.
