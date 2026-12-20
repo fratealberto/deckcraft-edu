@@ -36,6 +36,9 @@ use crate::source::Select;
 
 const INSERT: &str = "edu.insertCode";
 const UPDATE: &str = "edu.updateCode";
+const REINDENT: &str = "edu.reindentCode";
+/// Spaces per level when `edu.reindentCode` gets no `width`.
+const DEFAULT_WIDTH: usize = 4;
 /// Longest alt-text excerpt of the code, in characters.
 const ALT_TEXT: usize = 200;
 /// Without a `rect`, a new block is cut to this share of the slide.
@@ -63,6 +66,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
             enabled: has_slide,
             run: update_code,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
+            id: REINDENT,
+            label: "Reindent Code",
+            menu: &[],
+            shortcut: None,
+            params: "{id: shape id, width?: spaces per level, 1–16 (default 4)} → {id, syntax, changed: bool} (brace languages by nesting, others rescaled; F1c)",
+            enabled: has_slide,
+            run: reindent_code,
             journal: true,
             undoable: true,
         },
@@ -288,6 +302,26 @@ fn insert_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         Ok(id)
     })?;
     Ok(json!({"id": id.0, "syntax": syntax}))
+}
+
+fn reindent_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let params = Params { cmd: REINDENT, p };
+    let id = params.count("id")?.and_then(|n| u32::try_from(n).ok()).ok_or_else(|| bad(REINDENT, "`id` (a shape id) is required"))?;
+    let width = match params.count("width")? {
+        None => DEFAULT_WIDTH,
+        Some(n) => Some(n).filter(|w| crate::indent::WIDTHS.contains(w)).ok_or_else(|| bad(REINDENT, "`width` must be 1 to 16"))?,
+    };
+    let not_code = || bad(REINDENT, format!("shape {id} is not a code block on the current slide"));
+    let shape = s.doc()?.current_slide().and_then(|slide| slide.shapes.iter().find(|x| x.id.0 == id)).ok_or_else(not_code)?;
+    let envelope = element::read(shape).map_err(|e| bad(REINDENT, e))?.filter(|e| e.kind == kind::KIND).ok_or_else(not_code)?;
+    let data: CodeData = serde_json::from_value(envelope.data).map_err(|e| bad(REINDENT, e))?;
+    let text = crate::indent::reindent(&data.text, &data.language, width);
+    if text == data.text {
+        return Ok(json!({"id": id, "changed": false}));
+    }
+    let mut answer = update_code(s, &json!({"id": id, "text": text}))?;
+    answer["changed"] = json!(true);
+    Ok(answer)
 }
 
 fn update_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {

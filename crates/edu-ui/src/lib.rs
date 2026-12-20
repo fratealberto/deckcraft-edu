@@ -9,6 +9,7 @@
 //!   Slide", to change the code where it is shown;
 //! - the **Markdown Text** and **Diagram** task panes (`md_pane`, `diag_pane`), alike, and the same
 //!   on-slide field for their text and source;
+//! - the **Edu** ribbon tab ([`tab`]): insert any Edu element, open the panes, check and repair;
 //! - in the slide show, the highlighted ranges of an `interactive` block one at a time ([`show`]);
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
@@ -38,8 +39,9 @@ mod md_pane;
 mod overlay;
 mod pane;
 pub mod show;
+mod tab;
 
-use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, register_extension};
+use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, ExtensionTab, register_extension};
 
 static EXTENSION: Extension = Extension {
     panes: &[
@@ -47,6 +49,7 @@ static EXTENSION: Extension = Extension {
         ExtensionPane { id: md_pane::ID, title: "Markdown Text", body: md_pane::body },
         ExtensionPane { id: diag_pane::ID, title: "Diagram", body: diag_pane::body },
     ],
+    ribbon_tab: Some(ExtensionTab { id: tab::ID, title: "Edu", body: tab::body }),
     shape_menu: Some(shape_menu),
     canvas: Some(overlay::canvas),
     frame: Some(frame),

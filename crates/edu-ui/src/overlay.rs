@@ -95,7 +95,7 @@ fn target(app: &SlideApp) -> Option<Target> {
 }
 
 /// Open the field over the selected element, if one is selected alone.
-fn open(app: &SlideApp) -> bool {
+pub(crate) fn open(app: &SlideApp) -> bool {
     let (Some(Target { id, text, language, command, param }), Some(uid)) = (target(app), app.session.active().map(|d| d.uid)) else { return false };
     *editing() = Some(Editing { command, param, uid, id, original: text.clone(), text, language, shown: false });
     true

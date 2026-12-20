@@ -20,7 +20,7 @@
 use craft::i18n::Word;
 use craft::ui::buttons::Button;
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing, TooltipSpec};
 use craft::ui::display::{Shade, Text};
 use craft::ui::form::Field;
 use craft::ui::layout_components::Row;
@@ -379,6 +379,14 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         .map(|(value, label)| Entry::new(value.to_string(), Word::plain(label)))
         .collect();
     select(ui, tl!("Language"), &mut draft.language, &languages);
+    // Rewrites the draft only: the change shows in the field and is applied with Apply (D-050).
+    if Button::new(tl!("Reindent"))
+        .tooltip(TooltipSpec::new(tl!("Indent by nesting (brace languages) or rescale to 4 spaces per level")))
+        .show(ui)
+        .clicked()
+    {
+        draft.text = edu_code::indent::reindent(&draft.text, &draft.language, 4);
+    }
     let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
     preset_select(ui, &mut draft.preset, &draft.presets);
     select(ui, tl!("Theme"), &mut draft.look.theme, &themes);

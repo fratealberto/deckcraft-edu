@@ -160,6 +160,11 @@ pub fn language_names() -> Vec<&'static str> {
     lang::LANGS.iter().map(|l| l.name).collect()
 }
 
+/// The canonical name of `language` (a name, alias or file extension), if the highlighter knows it.
+pub fn language_name(language: &str) -> Option<&'static str> {
+    lang::find(language).map(|l| l.name)
+}
+
 /// Code split into coloured lines, with the palette's background and the language actually used.
 pub struct Highlighted {
     pub lines: Vec<Vec<Span>>,

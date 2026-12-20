@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Edu ribbon tab**: insert a code block, Markdown text or diagram on any slide, open the Edu
+  panes, check, repair and redraw the deck's Edu elements.
+- **Reindent** button in the Code Block pane and `edu.reindentCode`: indentation by nesting for
+  brace languages, rescaled level by level for Python and other languages.
 - **Diagrams from text** (`edu.insertDiagram`, `edu.updateDiagram`, `edu.renderers`): Graphviz,
   Mermaid, PlantUML and more, drawn by a Kroki server (URLs tried in order) or a local program
   from your `tools.toml`. The diagram is kept in the deck with its labels as outlines; edit its

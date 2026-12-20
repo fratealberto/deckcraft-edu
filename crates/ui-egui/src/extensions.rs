@@ -1,7 +1,8 @@
 // EDU-SEAM(S5): the whole file is a DeckCraft Edu seam (edu/docs/SEAMS.md).
 //! UI extensions registered by crates above `ui-egui` (DeckCraft Edu's `edu-ui`).
 //!
-//! An extension adds task panes (opened with `view.pane {pane: id}`), items at the end of the
+//! An extension adds task panes (opened with `view.pane {pane: id}`), a ribbon tab after the
+//! standard ones, items at the end of the
 //! canvas context menu of a selection, a layer drawn over the slide (after the selection handles),
 //! a function called once per frame after the editor, and two slide-show hooks: one that may keep
 //! a forward or backward move on the current slide (to step through an element's own states), and
@@ -12,6 +13,7 @@
 use std::sync::RwLock;
 
 use craft::behavior::CanvasView;
+use craft::menu::ribbon::RibbonRow;
 use craft::ui::canvas::CanvasSpace;
 use deckcraft_anim::{ShowAction, ShowState};
 use deckcraft_model::Presentation;
@@ -28,9 +30,20 @@ pub struct ExtensionPane {
     pub body: fn(&mut SlideApp, &mut Ui),
 }
 
+/// A ribbon tab added by an extension, shown after the standard tabs.
+pub struct ExtensionTab {
+    /// The tab's saved key; built-in tab names win.
+    pub id: &'static str,
+    /// The tab's caption, an English key for `tl!`.
+    pub title: &'static str,
+    /// Draws the tab's groups (`RibbonRow::group`).
+    pub body: fn(&mut SlideApp, &mut RibbonRow<'_>),
+}
+
 /// What one extension adds to the window.
 pub struct Extension {
     pub panes: &'static [ExtensionPane],
+    pub ribbon_tab: Option<ExtensionTab>,
     /// Items shown at the end of the canvas context menu when shapes are selected.
     pub shape_menu: Option<fn(&mut SlideApp, &mut Ui)>,
     /// Draws over the slide in the editor, after the selection handles; `CanvasSpace::view` maps
@@ -80,6 +93,11 @@ fn all() -> Vec<&'static Extension> {
 /// The extension pane with id `id`.
 pub(crate) fn pane(id: &str) -> Option<&'static ExtensionPane> {
     all().into_iter().flat_map(|e| e.panes.iter()).find(|p| p.id == id)
+}
+
+/// The extensions' ribbon tabs, in registration order.
+pub(crate) fn ribbon_tabs() -> Vec<&'static ExtensionTab> {
+    all().into_iter().filter_map(|e| e.ribbon_tab.as_ref()).collect()
 }
 
 pub(crate) fn shape_menu(app: &mut SlideApp, ui: &mut Ui) {

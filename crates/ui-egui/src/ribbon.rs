@@ -124,6 +124,12 @@ struct TabEntry {
 fn tab_entries(app: &SlideApp) -> Vec<TabEntry> {
     std::iter::once(TabEntry { key: TabKey::File, label: "File", contextual: false })
         .chain(TABS.into_iter().map(|id| TabEntry { key: TabKey::Tab(id), label: tab_label(id), contextual: false }))
+        // EDU-SEAM(S5): extension tabs after the standard ones (edu/docs/SEAMS.md).
+        .chain(crate::extensions::ribbon_tabs().into_iter().filter(|t| !TABS.contains(&t.id)).map(|t| TabEntry {
+            key: TabKey::Tab(t.id),
+            label: t.title,
+            contextual: false,
+        }))
         .chain(contextual(app).into_iter().map(|id| TabEntry { key: TabKey::Tab(id), label: tab_label(id), contextual: true }))
         .collect()
 }
@@ -225,7 +231,13 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
             TabKey::Tab("Slide Master") => slide_master(app, row),
             TabKey::Tab("Handout Master") => handout_master(app, row),
             TabKey::Tab("Notes Master") => notes_master(app, row),
-            TabKey::File | TabKey::Tab(_) => {}
+            // EDU-SEAM(S5): an extension tab draws its own groups (edu/docs/SEAMS.md).
+            TabKey::Tab(id) => {
+                if let Some(tab) = crate::extensions::ribbon_tabs().into_iter().find(|t| t.id == *id) {
+                    (tab.body)(app, row);
+                }
+            }
+            TabKey::File => {}
         });
     if collapsed != app.ui.ribbon_collapsed {
         app.ui.ribbon_collapsed = collapsed;

@@ -27,6 +27,7 @@ mod command;
 pub mod diff;
 pub mod file;
 pub mod highlight;
+pub mod indent;
 pub mod kind;
 pub mod source;
 mod sync;

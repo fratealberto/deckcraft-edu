@@ -28,10 +28,9 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
   until the renderer answers (≤ its timeout per URL).
 
 Author's requests 2026-12-20 (F14, F1c):
-- [ ] P3.6 Edu ribbon tab (D-049): (a) S5 `ExtensionTab` + `ribbon.rs` seam; (b) `edu-ui/src/tab.rs`
-  with Insert / Panes / Elements; (c) GUI check with access tree; (d) checkpoint.
-- [ ] P3.7 Reindent (D-050): (a) `edu-code/src/indent.rs` + tests; (b) `edu.reindentCode`;
-  (c) pane button on the draft; (d) checkpoint.
+- [x] P3.6 Edu ribbon tab (D-049): S5 `ExtensionTab` + `ribbon.rs` seam; `edu-ui/src/tab.rs`.
+  GUI-checked on a blank deck (insert code → editor + pane; Diagram → pane; Check → status; tree).
+- [x] P3.7 Reindent (D-050): `edu-code/src/indent.rs`, `edu.reindentCode`, pane button (GUI-checked).
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

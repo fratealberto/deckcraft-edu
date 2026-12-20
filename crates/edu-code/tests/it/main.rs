@@ -375,3 +375,25 @@ fn a_wrapped_block_shows_its_long_line_on_more_rows_in_the_same_window() {
     assert_eq!(code(&shape(&s, &r["id"])).style.wrap, Some(true));
     assert!(band(&s) > 1, "the line's rows all carry its band");
 }
+
+fn text_of(s: &Session, id: &Value) -> String {
+    let data: CodeData = serde_json::from_value(element::read(&shape(s, id)).unwrap().unwrap().data).unwrap();
+    data.text
+}
+
+#[test]
+fn reindent_rewrites_the_code_in_one_undo_step_and_reports_no_change_when_clean() {
+    let mut s = session();
+    let messy = "fn main() {\nlet x = 1;\n        if x > 0 {\nprintln!(\"{}\", x);\n}\n}\n";
+    let r = s.execute("edu.insertCode", &json!({"text": messy, "language": "rust"})).unwrap();
+    let id = r["id"].clone();
+    let done = s.execute("edu.reindentCode", &json!({"id": id, "width": 2})).unwrap();
+    assert_eq!(done["changed"], true);
+    let clean = text_of(&s, &id);
+    assert!(clean.contains("\n  if x > 0 {\n    println!"), "{clean}");
+    let again = s.execute("edu.reindentCode", &json!({"id": id, "width": 2})).unwrap();
+    assert_eq!(again["changed"], false);
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(text_of(&s, &id), messy);
+    assert!(s.execute("edu.reindentCode", &json!({"id": id, "width": 0})).is_err());
+}

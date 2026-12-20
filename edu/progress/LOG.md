@@ -408,3 +408,15 @@ Entry format:
   skipped without a renderer). GUI check: double-click → edit → Esc re-renders, Undo, tree.
 - Tests: edu-tools 6, edu-diagram 6 unit + 3 integration (stand-in renderer `cat`).
 
+## 2026-12-20 — P3.6 Edu ribbon tab, P3.7 Reindent (F14, F1c, D-049, D-050)
+- Author: no way to insert an Edu element on an empty slide; asked for an Edu menu and an
+  auto-indent button. Chose the ribbon tab and a built-in reindent only.
+- Seam S5 grows `ExtensionTab`; `ribbon.rs` appends extension tabs and draws their body.
+  `edu-ui/src/tab.rs`: Insert / Panes / Elements. `overlay::open` made crate-visible.
+- `edu-code/src/indent.rs` (`highlight::language_name` added), `edu.reindentCode`, pane button
+  rewriting the draft. Tests: 4 unit + 1 integration (one undo step, idempotent, bad width).
+- GUI checks: blank deck → Edu ▸ Code Block opens the editor and pane; Diagram opens its pane
+  with nothing selected; Check reports in the status line; tree roles/names; Reindent + Apply.
+- Note: an earlier GUI check left an app instance running (I had killed the wrapper shell's PID,
+  not the app's); found by the port check and stopped by its own PID.
+

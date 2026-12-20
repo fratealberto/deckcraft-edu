@@ -428,6 +428,7 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.writeSource` | `id`, `confirm?` | `{path, changed, diff, written}`; writes only with `confirm` (D-038) |
 | `edu.insertMarkdown` | `text`, `font?`, `size?`, `theme?`, `preset?`, `rect?` | `{id, formulas, warning?}`; default size: the text's width (≤ 80 % of the slide) and height (D-047) |
 | `edu.updateMarkdown` | `id`, same fields | `{id, formulas, warning?}`; the height follows the text when it did |
+| `edu.reindentCode` | `id`, `width?` (1–16, default 4) | `{id, syntax?, changed}`; one undo step (F1c, D-050) |
 | `edu.renderers` | — | `{path, renderers: [{name, label, kind}]}` from the user's `tools.toml` (edu-diagram) |
 | `edu.insertDiagram` | `language`, `source`, `renderer?`, `rect?` | `{id, by}`; renders now (desktop); default: the diagram's aspect in 60 % of the slide (D-048) |
 | `edu.updateDiagram` | `id`, `source?`, `language?`, `renderer?`, `render?`, `rect?` | `{id, by?}`; renders again on change; keeps place and width, takes the new aspect |
@@ -454,6 +455,10 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
   Text…" in the context menu): Markdown source (coloured), style preset, font, size, code theme;
   **Apply** runs `edu.updateMarkdown`, or `edu.insertMarkdown` with nothing selected. The on-slide
   overlay and the resize redraw (`fit`) serve both element kinds (D-047).
+- **`tab`** — the **Edu** ribbon tab (seam S5 `ExtensionTab`, D-049): Insert (Code Block and
+  Markdown Text: an empty element in the middle of the slide, then the on-slide editor and the
+  pane; Diagram: `edit.deselect` + the Diagram pane), Panes (`view.pane`), Elements (`edu.check`,
+  `edu.refresh`, `edu.redraw`, results in the status line).
 - **`diag_pane`** — the **Diagram** task pane (`view.pane {pane: "edu.diagram"}`, or "Diagram…"):
   language, renderer (from `edu.renderers`), source; **Render** runs `edu.updateDiagram` with
   `render: true`, or `edu.insertDiagram`. Without a renderer it says where to add one. The
