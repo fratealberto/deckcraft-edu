@@ -579,3 +579,20 @@ Date: 2026-12-20 · Refs: F5f, P4.5c · **provisional, taken without the author 
 - Known limits: Python's prompts arrive on stderr without line breaks, so they collect as
   `>>> >>>` on the last line; no history (Up arrow); no live-region announcement of new output.
 
+## D-058 — Doc bundles are read in place, by folder path; commands hold no state
+Date: 2026-12-20 · Refs: F6, P5.1, P5.3 · **provisional, taken without the author (to confirm)**
+- `edu-docs` reads a bundle folder as FORMATS §4 describes; `edu.docsOpen`/`docsSearch`/`docsPage`
+  take its `path` and open it again each time (no cache, no state; fast enough for the sizes
+  expected, revisit with the OpenCV bundle).
+- Checks: format `edu-doc-bundle` version 1, ids present and unique, pages relative and inside
+  the bundle (`..`/absolute refused), manifest ≤ 32 MiB, page ≤ 4 MiB; a missing page is an
+  error. Reading needs an automation read root around the folder.
+- Search: every query word in the id or summary; ranked whole id, last id part, its prefix, a
+  word in the id, summary only; manifest order breaks ties.
+- Excerpts: the asked sections (case-insensitive titles) in page order, with their headings,
+  then `max_lines`; `cut` says whether lines were dropped. `edu:` links are listed with
+  `known`, never followed.
+- Open: where imported bundles live (user library folder vs inside the deck, D-024 carrier) and
+  how a provider from `tools.toml` is run to produce one — both need the author (storage size,
+  C5 confirmation).
+

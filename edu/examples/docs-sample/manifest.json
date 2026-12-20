@@ -1,0 +1,18 @@
+{
+  "format": "edu-doc-bundle",
+  "version": 1,
+  "library": "lesson",
+  "library_version": "1.0",
+  "generated": "2026-12-20T00:00:00Z",
+  "entries": [
+    { "id": "lesson", "kind": "module", "summary": "Sample lesson module of the showcase deck.", "page": "pages/lesson.md" },
+    { "id": "lesson.mean", "kind": "function", "parent": "lesson",
+      "signatures": ["mean(values) -> float"], "summary": "Arithmetic mean of a non-empty list.", "page": "pages/lesson.mean.md" },
+    { "id": "lesson.Stats", "kind": "class", "parent": "lesson",
+      "signatures": ["Stats()"], "summary": "Running statistics, one value at a time.", "page": "pages/lesson.Stats.md" },
+    { "id": "lesson.Stats.add", "kind": "method", "parent": "lesson.Stats",
+      "signatures": ["add(x) -> None"], "summary": "Adds a value to the statistics.", "page": "pages/lesson.Stats.add.md" },
+    { "id": "lesson.Stats.mean", "kind": "method", "parent": "lesson.Stats",
+      "signatures": ["mean() -> float"], "summary": "Mean of the values added so far.", "page": "pages/lesson.Stats.mean.md" }
+  ]
+}

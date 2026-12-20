@@ -542,3 +542,14 @@ Entry format:
   plays and stamps), so they get no click, no keyboard stop and no access node.
 - GUI check: fade entrance on click → a click on the hidden button only advanced the step
   (nothing launched); the next click started `hello.py`; show end stopped it.
+
+## 2026-12-20 — P5.1/P5.3 (part) edu-docs
+- New crate `crates/edu-docs` (registered by `edu-app`): `bundle` (manifest types, checks, size
+  limits, pages confined to the bundle), `page` (`##` sections outside fences, excerpts, `edu:`
+  links), `search` (ranked), commands `edu.docsOpen`, `edu.docsSearch`, `edu.docsPage` (D-058).
+- Sample bundle `edu/examples/docs-sample` documents `edu/examples/src/lesson.py` (own text).
+- Tests: unit (path confinement, headings in code, excerpts, ranking); integration (browse,
+  search, excerpt, links known/unknown on the sample; malformed and hostile manifests refused).
+- Not done (needs the author): bundle storage and provider import; the pane and the `edu.docs`
+  element (P5.4) come after.
+- S6 extended: `edu-docs` added to `xtask/src/layers.rs` (L6, before `edu-app`); `check.sh --full` passes.

@@ -79,9 +79,9 @@
 - [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
 
 ## Phase 5 — Library documentation (F6)
-- [ ] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle
+- [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
 - [ ] P5.2 Rewrite the legacy `cvhelp.py`/`pyhelp.py` as a bundle provider: normalisers RST/numpydoc, Google, Doxygen (OpenCV rules + macro table); image download
-- [ ] P5.3 `edu-docs`: import, index, search
+- [ ] P5.3 `edu-docs`: import, index, search — read/check, tree, search, excerpts done (D-058); provider import waits for the bundle storage decision
 - [ ] P5.4 `edu.docs` element: tree + page view + excerpts (sections, max lines) (reuses `edu-markdown`)
 
 ## Phase 6 — Lesson export (F10)

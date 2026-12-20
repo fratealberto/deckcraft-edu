@@ -58,6 +58,8 @@ Author 2026-12-20 night: "finish as much as possible without me; leave the quest
 morning". Small gaps, no decisions needed:
 - [x] G1 show console history (Up/Down while the field has focus).
 - [x] G2 launch buttons pressed by keyboard in the show (Tab, Enter; named in the access tree).
+- [x] P5.1/P5.3 (part) `crates/edu-docs`: bundle read/check, tree, search, excerpts; commands
+  `edu.docsOpen/docsSearch/docsPage`; sample bundle `edu/examples/docs-sample` (D-058, provisional).
 - [x] G4 launch buttons hidden by an animation can't be pressed (nor reached by Tab).
 - [x] G3 renderers editable in the Tools pane (+ reload on file change, quote fix in argument fields).
 
@@ -75,6 +77,8 @@ morning". Small gaps, no decisions needed:
 - D-057: show console on Ctrl+J (no context-menu entry: needs an upstream seam); runner keys
   `repl`/`repl_init` added to tools.toml; confirm. Your `python`/`python-win` runners work
   without changes (Python default arguments).
+- D-058: doc bundles read in place by path; where imported bundles live and how a provider
+  runs are open questions for you (storage, confirmation).
 - P4.7 (`edu-runner` HTTP/WebSocket service for the web build) not started: it opens a local
   network service, so its security model (token, Origin, allowlist) should be agreed first.
 
