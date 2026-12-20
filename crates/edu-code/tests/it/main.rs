@@ -177,3 +177,49 @@ fn the_registered_kind_rebuilds_the_same_picture_from_the_payload() {
     let stored = s.doc().unwrap().doc.media(fill.svg.unwrap()).unwrap().data.clone();
     assert_eq!(stored.as_slice(), rebuilt.svg.as_slice());
 }
+
+/// The Edu elements of the active presentation, on any slide.
+fn elements(s: &Session) -> Vec<Shape> {
+    s.doc().unwrap().doc.slides.iter().flat_map(|slide| slide.shapes.iter()).filter(|x| element::is_element(x)).cloned().collect()
+}
+
+/// Save the active presentation as `format` and open the bytes as a new document.
+fn reopen(s: &mut Session, format: &str) {
+    let saved = s.execute("file.saveBytes", &json!({"format": format})).unwrap();
+    s.execute("file.openBytes", &json!({"name": format!("lesson.{format}"), "data": saved["data"]})).unwrap();
+}
+
+#[test]
+fn a_code_block_survives_native_and_pptx_round_trips_and_stays_editable() {
+    for format in ["deckcraft", "pptx"] {
+        let mut s = session();
+        let r = s
+            .execute(
+                "edu.insertCode",
+                &json!({"text": "def f(x):\n    return x * 2\n", "language": "py", "line_numbers": true, "highlight": [2], "rect": [40, 60, 300, 90]}),
+            )
+            .unwrap();
+        let before = shape(&s, &r["id"]);
+        let svg_before = svg_of(&s, &before);
+        reopen(&mut s, format);
+        let back = elements(&s);
+        assert_eq!(back.len(), 1, "{format}: one Edu element");
+        let back = &back[0];
+        assert_eq!(element::read(back).unwrap(), element::read(&before).unwrap(), "{format}: same envelope");
+        for tag in [element::TAG_KIND, element::TAG_VERSION, element::TAG_PAYLOAD] {
+            assert!(back.tags.iter().any(|(n, _)| n == tag), "{format}: {tag} kept");
+        }
+        let ShapeKind::Picture { fill } = &back.kind else { panic!("{format}: still a picture") };
+        let doc = &s.doc().unwrap().doc;
+        assert_eq!(doc.media(fill.media).map(|m| m.content_type.as_str()), Some("image/png"), "{format}: PNG kept");
+        assert_eq!(svg_of(&s, back), svg_before, "{format}: SVG kept unchanged");
+        let (b, a) = (before.xfrm.unwrap(), back.xfrm.unwrap());
+        assert!((a.w - b.w).abs() < 0.01 && (a.h - b.h).abs() < 0.01, "{format}: same size {a:?} vs {b:?}");
+        // Still an Edu element for the commands: it can be updated after reopening.
+        let id = back.id.0;
+        let on_slide = s.doc().unwrap().current_slide().is_some_and(|sl| sl.shapes.iter().any(|x| x.id.0 == id));
+        assert!(on_slide, "{format}: the element is on the current slide after reopening");
+        s.execute("edu.updateCode", &json!({"id": id, "highlight": [1]})).unwrap();
+        assert_eq!(code(&elements(&s)[0]).highlight, vec![[1, 1]], "{format}");
+    }
+}

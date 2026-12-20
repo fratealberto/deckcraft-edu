@@ -235,6 +235,11 @@ or replace the picture while keeping the tags; Edu can always rebuild the pictur
 (`ExtensionKind::fallback`). If the short tags `EDU_KIND`/`EDU_VERSION` disagree with the payload
 (another app edited one), the payload wins and they are rewritten (`element::repair_tags`).
 
+Checked in P1.7 with an unmodified upstream build: it opens Edu decks (`.deckcraft` and PPTX),
+draws the PNGs and keeps every payload, but **drops `svg` when it saves** (it does not know the
+field). Edu repairs an element with `edu.updateCode {id}`; a deck-wide `edu.refresh` is planned
+(P1.8a).
+
 ### 3.2 The payload envelope and versions
 `EDU_PAYLOAD` holds `{"kind": "edu.code", "version": 1, "data": {…}}`. `data` belongs to the kind's
 crate, which also owns its version: a crate that changes its schema in an incompatible way bumps
@@ -313,7 +318,9 @@ Upstream's `CLAUDE.md` imports `AGENTS.md` for AI assistants. We append one line
 - **Change.** Two lines map `PictureFill.svg` ↔ craft's `PictureFill.svg`.
 - **Effect.** PowerPoint should show the crisp SVG and LibreOffice the PNG, both keeping the tags
   (expected from the formats; confirmed by hand in P1.7).
-- **Test.** `pptx/tests/it/svg_blip.rs` round-trips a picture with SVG and tags.
+- **Tests.** `pptx/tests/it/svg_blip.rs` round-trips a picture with SVG and tags; `edu-code`'s
+  integration tests save and reopen a code block as `.deckcraft` and PPTX through the engine's
+  `file.saveBytes`/`file.openBytes` and edit it afterwards (P1.7).
 
 ### S4 — Commands from outside the engine
 - **Upstream role.** `command_specs()` (`engine/src/cmd.rs`) builds the fixed list of commands

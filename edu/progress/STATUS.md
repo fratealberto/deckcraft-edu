@@ -9,7 +9,13 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-_Nothing._ P1.6b done (D-033). ARCHITECTURE.md rewritten for newcomers (author's request).
+P1.7 round trips:
+- [ ] a. `edu-code/tests/it/main.rs`: `.deckcraft` (file.saveBytes/openBytes) and PPTX round trips keep
+  the tags, PNG and SVG; the envelope reads back equal; `edu.updateCode` works after reopening.
+- [ ] b. Sample files for the author: `/tmp/educheck/p17/edu-code.pptx` and `.deckcraft`.
+- [ ] c. Open an Edu deck in unmodified upstream DeckCraft (worktree of `main`, CLI render + info).
+- [ ] d. Author: open the PPTX in PowerPoint (Windows) and LibreOffice, save, send back; we check
+  the tags and svgBlip survived (record in LOG).
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
