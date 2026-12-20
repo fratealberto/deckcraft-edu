@@ -311,3 +311,14 @@ Entry format:
   2 pane unit tests. GUI: a lesson folder with `src/filters.py`, the file changed after saving the
   deck → pane said "The file has changed", Refresh from File redrew with the new code.
 - Refs: F2, F3, D-036.
+
+## 2026-12-20 — P2.4 edit code on the slide (D-037)
+- S5 gains `Extension::canvas` (called after `handles::show`); `edu-ui/src/overlay.rs` opens a coloured
+  multi-line field over a code block on double-click (Format-pane request swapped in `frame`) or from
+  "Edit Code on Slide"; Esc or a click elsewhere applies via `edu.updateCode`; Undo restores.
+- `highlight::classes` exposes token byte ranges (+ test). The Code Block pane's draft now reloads
+  when the block changes elsewhere.
+- GUI-checked over the control channel: double-click, typing, Esc, click elsewhere, Undo, context
+  menu, focus lands on "Code on Slide". No automated UI test: ui-egui's kittest harness is crate-private.
+- Ctrl+Enter dropped (also starts the show); craft-libs issue text in `/tmp/educheck/craft-libs-issue-2.md`.
+- Paused at the author's request; `check.sh --full` was still running at commit time (quick passed).

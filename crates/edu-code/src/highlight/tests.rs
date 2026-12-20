@@ -261,3 +261,15 @@ fn every_palette_colour_is_readable_on_its_background_and_on_its_band() {
         assert!(p.band != p.background);
     }
 }
+
+#[test]
+fn class_ranges_point_at_their_tokens() {
+    let text = "π = 3  # pi\ndef f(x):\n    return 'é'\n";
+    let found = classes(text, "python");
+    let at = |piece: &str| found.iter().find(|(_, r)| &text[r.clone()] == piece).map(|(c, _)| *c);
+    assert_eq!(at("# pi"), Some(Class::Comment), "ranges are bytes, after a multi-byte character");
+    assert_eq!(at("def"), Some(Class::Keyword));
+    assert_eq!(at("'é'"), Some(Class::String));
+    assert!(found.iter().all(|(c, _)| *c != Class::Plain));
+    assert!(classes(text, "no-such-language").is_empty());
+}

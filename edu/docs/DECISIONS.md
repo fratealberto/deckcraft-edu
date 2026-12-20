@@ -278,3 +278,20 @@ Why: the author wants to show more or fewer lines and columns by resizing, with 
 type; stretching a picture of text is never right on a teaching slide.
 Instead of: scaling to fit (changes the type size), or wrapping (planned separately as `style.wrap`).
 
+## D-037 — Code is edited on the slide in a field over the block; Esc or a click elsewhere applies
+Date: 2026-12-20 · Refs: F2, P2.4, S5
+A double-click on a code block, or "Edit Code on Slide" in its context menu, opens craft's
+multi-line `TextField` (mono, Tab inserts, `color_ranges` from `highlight::classes` mapped to theme
+inks) over the block, drawn by a new S5 hook `Extension::canvas` after the selection handles. The
+engine answers a double-click on a picture by asking for the Format pane (`UiRequest::Pane`); the
+extension's `frame` hook, which runs before those requests are acted on, swaps it for the editor
+when the picture is a code block, so no engine seam is needed. As in a text box, Esc or a click
+elsewhere leaves the field and applies the code through `edu.updateCode` (one undo step, so Undo
+is the cancel); a click that changes the selection first still applies.
+Ctrl+Enter was the plan for Apply, but the window's "Play from Current Slide" chord (Cmd+Enter)
+is dispatched before the frame and a multi-line field does not claim its submit chord, so it also
+started the show; reported for craft-libs (`/tmp/educheck/craft-libs-issue-2.md`).
+The field uses the window's theme inks, not the block's palette, so it follows theme and contrast.
+Instead of: drawing the code with the block's own font and palette (a custom editor, D-031
+lexer in a layouter: more code, worse accessibility); an engine `text.edit` on pictures (seam in
+the engine's tools).

@@ -38,7 +38,7 @@ pub const DEFAULT_THEME: &str = "light";
 
 /// What a piece of code is, for colouring.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Class {
+pub enum Class {
     Plain,
     Keyword,
     Type,
@@ -138,6 +138,22 @@ pub fn highlight(text: &str, language: &str, theme: &str) -> Result<Highlighted,
         muted: palette.color(Class::Comment),
         syntax: lang.map_or("Plain Text", |l| l.name).to_string(),
     })
+}
+
+/// The byte ranges of `text` and their class as `language` (a name or file extension), for an
+/// editor that colours code with its own palette. Plain text is left out.
+pub fn classes(text: &str, language: &str) -> Vec<(Class, std::ops::Range<usize>)> {
+    let Some(lang) = lang::find(language) else { return Vec::new() };
+    let mut at = 0;
+    let mut out = Vec::new();
+    for (class, piece) in lexer::lex(text, lang) {
+        let range = at..at + piece.len();
+        at = range.end;
+        if class != Class::Plain && !piece.is_empty() {
+            out.push((class, range));
+        }
+    }
+    out
 }
 
 /// Tokens cut at line breaks into lines of coloured spans; a final line break ends the last line.

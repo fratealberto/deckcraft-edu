@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Edit code on the slide**: double-click a code block (or right-click ▸ Edit Code on Slide) to
+  type in a coloured code field over it; Esc or a click elsewhere applies, Undo restores the old code.
 - **Code from files**: a code block can show a whole file, a named region (`#region`, `region:`,
   `tag::…[]`), a Python function or class (`Shape.area`) or a line range. The Code Block pane shows
   whether the file changed, moved or is missing, and **Refresh from File** updates the block;

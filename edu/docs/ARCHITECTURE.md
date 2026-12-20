@@ -99,7 +99,7 @@ example, the document model free of any GUI code, so the CLI and the web build r
 | L4 | `pdf` | PDF export (slides, notes, handouts) | — (pictures go in as raster) |
 | L4 | **`edu-core`** | Edu shared logic | **new** |
 | L5 | `engine` | Sessions, undo history, selection, the command registry, pointer tools | **changed (S1, S4)** |
-| L6 | `ui-egui` | The egui user interface (ribbon, panes, canvas) | S5a (repair notice); S5 planned |
+| L6 | `ui-egui` | The egui user interface (ribbon, panes, canvas) | S5 (extensions: panes, menu, canvas layer, frame); S5a (repair notice) |
 | L6 | `mcp` | MCP server (JSON-RPC over stdio) for AI agents | unchanged, reaches Edu commands |
 | L6 | **`edu-code`** | Code blocks | **new** |
 | apps | `deckcraft`, `deckcraft-cli`, `deckcraft-web` | Desktop, command line, browser | **changed (S6)**: register Edu |
@@ -339,17 +339,18 @@ Upstream's `CLAUDE.md` imports `AGENTS.md` for AI assistants. We append one line
   MCP all see them; undo and rollback work as for built-ins.
 - **Tests.** Extras follow built-ins; a late registration is refused.
 
-### S5 — UI extensions: panes, menu items, frame hook (applied, P1.8, D-035)
-- **Change.** New file `crates/ui-egui/src/extensions.rs`: `Extension {panes, shape_menu, frame}`
-  and `register_extension`. Three one-line hooks: `panels.rs` asks it for the title and body of a
+### S5 — UI extensions: panes, menu items, canvas layer, frame hook (applied, P1.8 and P2.4, D-035, D-037)
+- **Change.** New file `crates/ui-egui/src/extensions.rs`: `Extension {panes, shape_menu, canvas, frame}`
+  and `register_extension`. Four one-line hooks: `canvas.rs` calls `canvas` right after
+  `handles::show` (drawn over the slide, with the `CanvasSpace` that maps slide points to the screen); `panels.rs` asks it for the title and body of a
   `Pane::Task` id upstream doesn't know; `canvas/context_menu.rs` calls `shape_menu` at the end of
-  the selection's items; `app.rs` calls `frame` once per frame next to the repair offer.
+  the selection's items; `app.rs` calls `frame` once per frame next to the repair offer, before the
+  commands' requests to the window (`Session::ui_requests`) are acted on.
 - **Effect.** All Edu window code lives in `edu-ui`; `ui-egui` knows nothing of Edu. An extension
   changes the deck only through commands, like upstream's panes.
 - **Next (F1b, F12).** Slide-show overlays: the slide is drawn in `show/ui.rs:208-223`
   (`with_canvas_space` → `RasterDisplay::…show_at(ui, pass.rect)`); an `overlay` entry in
-  `Extension` would be called right after, with `pass.rect` and the slide index. Editor overlays
-  would go after `handles::show` in `canvas.rs`.
+  `Extension` would be called right after, with `pass.rect` and the slide index.
 
 ### S5a — Repair offer when a document opens (applied, P1.8a, D-034)
 - **Change.** New file `crates/ui-egui/src/edu_repair.rs`; in `lib.rs` the module and a
@@ -443,6 +444,11 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
   numbers, highlighted lines (`3, 5-7`), first line shown; **Apply** runs `edu.updateCode`,
   **Revert** reloads the block. With no block selected the same form inserts one
   (`edu.insertCode`). The draft lives in egui memory, so typing changes nothing until Apply.
+- **`overlay`** — editing the code on the slide (D-037): a double-click on a code block (the engine
+  asks for the Format pane; `frame` turns that request into the editor) or "Edit Code on Slide" in
+  its context menu opens a monospace, multi-line field over the block, coloured by
+  `highlight::classes` with theme inks. Esc or a click elsewhere applies it with `edu.updateCode`
+  (one undo step); Undo restores the old code. The pane's draft reloads when the block changes.
 - **`fit`** — after each new undo step (not Undo/Redo), selected code blocks whose size no longer
   matches their window are redrawn (`edu.updateCode`) and that step is folded into the edit's step:
   one Undo restores size and picture together (D-035).

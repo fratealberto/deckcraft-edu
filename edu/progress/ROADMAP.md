@@ -32,7 +32,7 @@
 - [x] P2.1 Region parser (VS Code / generic / Asciidoctor) + symbol extraction (Python) + tests
 - [x] P2.2 Resolution cascade (path → relink by name → snapshot), status in the Code Block pane and `edu.sourceStatus`, File / Part fields (D-036)
 - [x] P2.3 Drift detection (sha256) + `edu.refreshSource {ids?, force?}`; slide edits protected
-- [ ] P2.4 In-place editor overlay (reuse egui code editor + syntect layouter)
+- [x] P2.4 In-place editor overlay (craft `TextField` + own lexer colours; S5 `canvas` hook; D-037)
 - [ ] P2.5 Write-back with diff preview (`similar`), permission and staleness checks
 - [ ] P2.6 Full style model (wrap, scroll x/y, theme from deck tokens) + deck-level style presets
 

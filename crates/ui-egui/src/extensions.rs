@@ -2,12 +2,14 @@
 //! UI extensions registered by crates above `ui-egui` (DeckCraft Edu's `edu-ui`).
 //!
 //! An extension adds task panes (opened with `view.pane {pane: id}`), items at the end of the
-//! canvas context menu of a selection, and a function called once per frame after the editor. Each
+//! canvas context menu of a selection, a layer drawn over the slide (after the selection handles)
+//! and a function called once per frame after the editor. Each
 //! changes the presentation only through commands (`SlideApp::run`), like the built-in panes.
 //! Registration happens at start-up, before the first frame.
 
 use std::sync::RwLock;
 
+use craft::ui::canvas::CanvasSpace;
 use egui::Ui;
 
 use crate::SlideApp;
@@ -26,7 +28,11 @@ pub struct Extension {
     pub panes: &'static [ExtensionPane],
     /// Items shown at the end of the canvas context menu when shapes are selected.
     pub shape_menu: Option<fn(&mut SlideApp, &mut Ui)>,
-    /// Called once per frame after the editor and its dialogs.
+    /// Draws over the slide in the editor, after the selection handles; `CanvasSpace::view` maps
+    /// slide points to the screen.
+    pub canvas: Option<fn(&mut SlideApp, &mut Ui, &CanvasSpace)>,
+    /// Called once per frame after the editor and its dialogs, before the commands' requests to
+    /// the window (`Session::ui_requests`) are acted on.
     pub frame: Option<fn(&mut SlideApp)>,
 }
 
@@ -49,6 +55,12 @@ pub(crate) fn pane(id: &str) -> Option<&'static ExtensionPane> {
 pub(crate) fn shape_menu(app: &mut SlideApp, ui: &mut Ui) {
     for f in all().into_iter().filter_map(|e| e.shape_menu) {
         f(app, ui);
+    }
+}
+
+pub(crate) fn canvas(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace) {
+    for f in all().into_iter().filter_map(|e| e.canvas) {
+        f(app, ui, space);
     }
 }
 

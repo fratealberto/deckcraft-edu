@@ -5,6 +5,8 @@
 //! (`edu_app::register`) and adds Edu's parts of the window through seam S5:
 //! - the **Code Block** task pane ([`pane`]), opened from the canvas context menu of a code block
 //!   (`view.pane {pane: "edu.code"}`), to edit a block's code and style or insert a new one;
+//! - the code field over a code block ([`overlay`]), opened by a double-click or "Edit Code on
+//!   Slide", to change the code where it is shown;
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
 //!
@@ -28,15 +30,27 @@
 #![forbid(unsafe_code)]
 
 pub mod fit;
+mod overlay;
 mod pane;
 
 use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, register_extension};
 
 static EXTENSION: Extension = Extension {
     panes: &[ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body }],
-    shape_menu: Some(pane::menu),
-    frame: Some(fit::frame),
+    shape_menu: Some(shape_menu),
+    canvas: Some(overlay::canvas),
+    frame: Some(frame),
 };
+
+fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
+    overlay::menu(app, ui);
+    pane::menu(app, ui);
+}
+
+fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
+    overlay::frame(app);
+    fit::frame(app);
+}
 
 /// Make every Edu kind, command and window part known. Call it once, before the app starts.
 pub fn register() -> Result<(), &'static str> {

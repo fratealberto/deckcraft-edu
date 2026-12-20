@@ -20,8 +20,9 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
   pane (badge text) and `edu.sourceStatus`; Relink field in the pane.
 - [x] P2.3 `source.hash` (sha256 of the selected text, `sha2` already in the graph), drift in
   `edu.sourceStatus`, `edu.refreshSource {ids?}` re-reads and redraws.
-- [ ] P2.4 In-place editing: canvas overlay hook (S5 `canvas`), a highlighted multi-line field over
-  the block (double-click / Enter), Apply on Ctrl+Enter or focus out, Esc cancels.
+- [x] P2.4 In-place editing: S5 `canvas` hook, coloured multi-line field over the block (double-click
+  or context menu), Esc / click elsewhere applies, Undo cancels (D-037). Ctrl+Enter dropped: it
+  also starts the show (craft-libs issue text in `/tmp/educheck/craft-libs-issue-2.md`).
 - [ ] P2.5 Write-back: `edu.writeSource {id, confirm?}` → diff (`similar`, licence check first),
   refuses a changed file (hash) or a read-only one; pane shows the diff and asks.
 - [ ] P2.6 Style model: `wrap`, theme from deck tokens, deck-level presets (storage to decide),
@@ -32,12 +33,13 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
+0. Run `edu/scripts/check.sh --full` (P2.4 touched seam S5; only the quick check ran before the pause).
 1. P1.8b needs the author: decide O7 (walkthrough steps, options in VISION O7; recommendation (c)).
    Skipped while working autonomously; ask when the author is back.
-2. Phase 2: P2.1 region parser + Python symbols in
-   `edu-code/src/source.rs` (pure, WASM-safe; FORMATS §1 `source`, §2 markers).
-3. P1.8c: the craft-libs issue text is in `/tmp/educheck/craft-libs-issue.md`; `gh` is not
-   installed, the author opens it or installs `gh`.
+2. Phase 2: P2.5 write-back (`edu.writeSource`), then P2.6 style model.
+3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and
+   `craft-libs-issue-2.md` (Cmd+Enter in a multi-line field); `gh` is not installed, the author
+   opens them or installs `gh`.
 Preview binary for the author: `~/edu-preview/deckcraft` (copy refreshed after each GUI step).
 GUI check recipe: `./target/release/deckcraft --sample --control 7990 --control-token-file /tmp/educheck/tok`,
 then `deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`

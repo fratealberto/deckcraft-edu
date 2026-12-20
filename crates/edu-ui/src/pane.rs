@@ -60,6 +60,9 @@ struct Draft {
     stored: (String, String),
     /// The file's state, read when the draft was loaded.
     status: String,
+    /// The block as it was when the draft was read: a change made elsewhere (on the slide, Undo,
+    /// a command) reloads the draft.
+    seen: Option<CodeData>,
 }
 
 impl Draft {
@@ -78,6 +81,7 @@ impl Draft {
             select: data.source.as_ref().map(|s| select_text(&s.select)).unwrap_or_default(),
             stored: data.source.as_ref().map(|s| (s.path.clone(), select_text(&s.select))).unwrap_or_default(),
             status: String::new(),
+            seen: Some(data.clone()),
         }
     }
 
@@ -110,7 +114,7 @@ impl Draft {
 }
 
 /// The selected code block: its id and data, when exactly one is selected on the current slide.
-fn selected(app: &SlideApp) -> Option<(u32, CodeData)> {
+pub(crate) fn selected(app: &SlideApp) -> Option<(u32, CodeData)> {
     let d = app.session.active()?;
     let [shape] = d.selected_shapes()[..] else { return None };
     block(shape).map(|data| (shape.id.0, data))
@@ -203,7 +207,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let id = egui::Id::unique(ID);
     let mut draft = ui.data_mut(|d| d.get_temp_mut_or_default::<Draft>(id).clone());
     let target = current.as_ref().map(|(id, _)| *id);
-    if draft.loaded != Some(target) {
+    if draft.loaded != Some(target) || current.as_ref().is_some_and(|(_, data)| draft.seen.as_ref() != Some(data)) {
         draft = match &current {
             Some((id, data)) => Draft::from_block(Some(*id), data),
             None => Draft::from_block(None, &CodeData::default()),
