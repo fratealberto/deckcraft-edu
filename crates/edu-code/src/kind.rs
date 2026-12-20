@@ -18,7 +18,7 @@
 
 use edu_core::Error;
 use edu_core::element::Envelope;
-use edu_core::fallback::{self, Fallback, TextStyle};
+use edu_core::fallback::{self, Fallback, TextBlock, TextStyle};
 use edu_core::registry::ExtensionKind;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -37,6 +37,10 @@ pub const DEFAULT_FONT: &str = "Courier New";
 pub const DEFAULT_SIZE_PT: f64 = 14.0;
 /// Accepted font sizes in points.
 const SIZE_RANGE: std::ops::RangeInclusive<f64> = 4.0..=200.0;
+/// Accepted window sides in points (a slide is at most a few thousand points wide).
+pub const VIEW_RANGE: std::ops::RangeInclusive<f64> = 1.0..=10_000.0;
+/// Most highlighted ranges an element may carry.
+const MAX_RANGES: usize = 1000;
 
 /// The `data` of an `edu.code` element.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -47,6 +51,12 @@ pub struct CodeData {
     pub text: String,
     #[serde(default, skip_serializing_if = "CodeStyle::is_empty")]
     pub style: CodeStyle,
+    /// The window on the code; `None` shows all of it at its natural size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<View>,
+    /// 1-based inclusive line ranges drawn on a band.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub highlight: Vec<[usize; 2]>,
     /// Keys this version doesn't interpret (`source`, `runner`, `env`…), kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,
@@ -61,8 +71,28 @@ pub struct CodeStyle {
     pub size_pt: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_numbers: Option<bool>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
+}
+
+/// A window on the code (D-033): the pictures are drawn at this size, never stretched.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct View {
+    pub width_pt: f64,
+    pub height_pt: f64,
+    /// The first line shown, from 1.
+    #[serde(default = "first", skip_serializing_if = "is_first")]
+    pub first_line: usize,
+}
+
+fn first() -> usize {
+    1
+}
+
+fn is_first(n: &usize) -> bool {
+    *n == 1
 }
 
 impl CodeStyle {
@@ -79,6 +109,20 @@ impl CodeData {
         }
         if let Some(size) = self.style.size_pt.filter(|s| !SIZE_RANGE.contains(s)) {
             return Err(Error::Invalid(format!("size {size} pt is outside {}–{} pt", SIZE_RANGE.start(), SIZE_RANGE.end())));
+        }
+        if let Some(v) = self.view {
+            if !VIEW_RANGE.contains(&v.width_pt) || !VIEW_RANGE.contains(&v.height_pt) {
+                return Err(Error::Invalid(format!("the window must be {}–{} pt on each side", VIEW_RANGE.start(), VIEW_RANGE.end())));
+            }
+            if v.first_line == 0 {
+                return Err(Error::Invalid("lines are numbered from 1".into()));
+            }
+        }
+        if self.highlight.len() > MAX_RANGES {
+            return Err(Error::Invalid(format!("at most {MAX_RANGES} highlighted ranges")));
+        }
+        if let Some([a, b]) = self.highlight.iter().find(|[a, b]| *a == 0 || a > b) {
+            return Err(Error::Invalid(format!("highlight [{a}, {b}] must be lines from 1, first ≤ last")));
         }
         Ok(())
     }
@@ -97,7 +141,17 @@ pub fn fallback(data: &CodeData) -> Result<(Fallback, String), Error> {
         padding_pt: size_pt * 0.6,
         background: h.background,
     };
-    Ok((fallback::text_lines(&h.lines, &style)?, h.syntax))
+    let bands: Vec<(usize, usize)> = data.highlight.iter().map(|[a, b]| (a - 1, b - 1)).collect();
+    let block = TextBlock {
+        lines: &h.lines,
+        style: &style,
+        size: data.view.map(|v| (v.width_pt, v.height_pt)),
+        first_line: data.view.map_or(0, |v| v.first_line - 1),
+        numbers: data.style.line_numbers.unwrap_or(false).then_some(h.muted),
+        bands: &bands,
+        band: h.band,
+    };
+    Ok((fallback::text_block(&block)?, h.syntax))
 }
 
 /// The `edu.code` kind for the `edu-core` registry.
@@ -144,12 +198,35 @@ mod tests {
     }
 
     #[test]
+    fn a_window_keeps_the_type_size_whatever_its_size() {
+        let text: String = (1..=30).map(|i| format!("value_{i} = {i}\n")).collect();
+        let mut data = CodeData { language: "py".into(), text, ..Default::default() };
+        let (whole, _) = fallback(&data).unwrap();
+        data.view = Some(View { width_pt: whole.width_pt / 2.0, height_pt: whole.height_pt / 3.0, first_line: 5 });
+        let (window, _) = fallback(&data).unwrap();
+        assert_eq!((window.width_pt, window.height_pt), (whole.width_pt / 2.0, whole.height_pt / 3.0));
+        let path_len = |svg: &[u8]| String::from_utf8_lossy(svg).matches("<path").count();
+        assert!(path_len(&window.svg) < path_len(&whole.svg) / 2, "fewer lines shown");
+    }
+
+    #[test]
     fn oversized_text_and_absurd_sizes_are_refused() {
         let long = CodeData { text: "x".repeat(MAX_TEXT + 1), ..Default::default() };
         assert!(matches!(fallback(&long), Err(Error::Invalid(_))));
         for size in [0.0, -3.0, 1e9, f64::NAN] {
             let data = CodeData { text: "x".into(), style: CodeStyle { size_pt: Some(size), ..Default::default() }, ..Default::default() };
             assert!(matches!(fallback(&data), Err(Error::Invalid(_))), "{size}");
+        }
+        let base = CodeData { text: "x".into(), ..Default::default() };
+        for view in [
+            View { width_pt: 0.0, height_pt: 10.0, first_line: 1 },
+            View { width_pt: 10.0, height_pt: 1e9, first_line: 1 },
+            View { width_pt: 10.0, height_pt: 10.0, first_line: 0 },
+        ] {
+            assert!(matches!(fallback(&CodeData { view: Some(view), ..base.clone() }), Err(Error::Invalid(_))), "{view:?}");
+        }
+        for highlight in [vec![[0, 1]], vec![[3, 2]], vec![[1, 1]; MAX_RANGES + 1]] {
+            assert!(matches!(fallback(&CodeData { highlight, ..base.clone() }), Err(Error::Invalid(_))));
         }
     }
 }

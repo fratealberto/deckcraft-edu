@@ -1,17 +1,21 @@
-//! # command — `edu.insertCode`
+//! # command — `edu.insertCode` and `edu.updateCode`
 //!
 //! ## What it does
-//! Builds an `edu.code` element from the parameters and adds it to the current slide: the PNG
-//! and SVG pictures become media, the shape is a picture carrying the envelope in its tags, and
-//! it ends up selected. `Session::execute` makes the whole command one undo step and puts the
-//! presentation back if any part fails.
+//! `edu.insertCode` builds an `edu.code` element from the parameters and adds it to the current
+//! slide: the PNG and SVG pictures become media, the shape is a picture carrying the envelope in
+//! its tags, and it ends up selected. `edu.updateCode` changes an element's fields and redraws its
+//! pictures at the shape's size (or a new `rect`): the block is a window on the code, so a size
+//! change shows more or fewer lines and columns and never stretches the text (D-033).
+//! `Session::execute` makes each command one undo step and puts the presentation back if any part
+//! fails.
 //!
 //! ## Libraries used and why
 //! `deckcraft-engine` (`CommandSpec`, `Session::edit`), `deckcraft-model` (shapes), `edu-core`.
 //!
 //! ## Rust concepts used here
-//! - A `CommandSpec` stores plain `fn` pointers (`run`, `enabled`), so the command body is a free
-//!   function rather than a closure capturing state.
+//! - A `CommandSpec` stores plain `fn` pointers (`run`, `enabled`), so the command bodies are free
+//!   functions rather than closures capturing state.
+//! - `let Some(x) = … else { return … };` (let-else) unpacks a value or leaves the function early.
 //!
 //! ## Upstream touch points
 //! - Registered through `deckcraft_engine::register_specs` (seam S4).
@@ -19,95 +23,220 @@
 
 use deckcraft_engine::cmd::{CommandSpec, has_slide};
 use deckcraft_engine::model::style::PictureFill;
-use deckcraft_engine::model::{Shape, ShapeId, ShapeKind, Xfrm};
+use deckcraft_engine::model::{Presentation, Shape, ShapeId, ShapeKind, Xfrm};
 use deckcraft_engine::{EngineError, Session};
 use edu_core::element::{self, Envelope};
+use edu_core::fallback::Fallback;
 use serde_json::{Value, json};
 
-use crate::kind::{self, CodeData, CodeStyle};
+use crate::kind::{self, CodeData, View};
 
-const ID: &str = "edu.insertCode";
+const INSERT: &str = "edu.insertCode";
+const UPDATE: &str = "edu.updateCode";
 /// Longest alt-text excerpt of the code, in characters.
 const ALT_TEXT: usize = 200;
+/// Without a `rect`, a new block is cut to this share of the slide.
+const MAX_SHARE: f64 = 0.9;
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
-    vec![CommandSpec {
-        id: ID,
-        label: "Code Block",
-        // No menu place until the Edu panel exists (P1.8): the command is headless-only for now.
-        menu: &[],
-        shortcut: None,
-        params: "{text: string, language?: name or file extension, font?: family, size?: pt, theme?: name, rect?: [x,y,w,h]} → {id, syntax}",
-        enabled: has_slide,
-        run: insert_code,
-        journal: true,
-        undoable: true,
-    }]
+    // No menu place until the Edu panel exists (P1.8): the commands are headless-only for now.
+    vec![
+        CommandSpec {
+            id: INSERT,
+            label: "Code Block",
+            menu: &[],
+            shortcut: None,
+            params: "{text: string, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
+            enabled: has_slide,
+            run: insert_code,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
+            id: UPDATE,
+            label: "Update Code Block",
+            menu: &[],
+            shortcut: None,
+            params: "{id: shape id, text?: string, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, line_numbers?: bool, highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
+            enabled: has_slide,
+            run: update_code,
+            journal: true,
+            undoable: true,
+        },
+    ]
 }
 
-fn bad(msg: impl std::fmt::Display) -> EngineError {
-    EngineError::BadParams { cmd: ID.into(), msg: msg.to_string() }
+fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {
+    EngineError::BadParams { cmd: cmd.into(), msg: msg.to_string() }
 }
 
-fn string(p: &Value, key: &str) -> Result<Option<String>, EngineError> {
-    match p.get(key) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(s)) => Ok(Some(s.clone())),
-        Some(_) => Err(bad(format!("`{key}` must be a string"))),
+/// Reads the parameters of one command, with its id in every error.
+struct Params<'a> {
+    cmd: &'static str,
+    p: &'a Value,
+}
+
+impl Params<'_> {
+    /// The value of `key`, with `null` treated as absent.
+    fn get(&self, key: &str) -> Option<&Value> {
+        self.p.get(key).filter(|v| !v.is_null())
+    }
+
+    fn string(&self, key: &str) -> Result<Option<String>, EngineError> {
+        self.get(key).map(|v| v.as_str().map(str::to_string).ok_or_else(|| bad(self.cmd, format!("`{key}` must be a string")))).transpose()
+    }
+
+    fn number(&self, key: &str) -> Result<Option<f64>, EngineError> {
+        self.get(key).map(|v| v.as_f64().ok_or_else(|| bad(self.cmd, format!("`{key}` must be a number")))).transpose()
+    }
+
+    fn count(&self, key: &str) -> Result<Option<usize>, EngineError> {
+        self.get(key)
+            .map(|v| v.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(|| bad(self.cmd, format!("`{key}` must be a whole number"))))
+            .transpose()
+    }
+
+    /// `rect`: four finite numbers, with a width and height inside `kind::VIEW_RANGE`.
+    fn rect(&self) -> Result<Option<Xfrm>, EngineError> {
+        let Some(v) = self.get("rect") else { return Ok(None) };
+        let n: Vec<f64> = v.as_array().map(|a| a.iter().filter_map(Value::as_f64).filter(|x| x.is_finite()).collect()).unwrap_or_default();
+        match n[..] {
+            [x, y, w, h] if kind::VIEW_RANGE.contains(&w) && kind::VIEW_RANGE.contains(&h) => Ok(Some(Xfrm::new(x, y, w, h))),
+            _ => Err(bad(self.cmd, "`rect` must be [x, y, w, h] in points, with w and h from 1 to 10000")),
+        }
+    }
+
+    /// `highlight`: a list of lines and `[first, last]` pairs.
+    fn highlight(&self) -> Result<Option<Vec<[usize; 2]>>, EngineError> {
+        let Some(v) = self.get("highlight") else { return Ok(None) };
+        let line = |v: &Value| v.as_u64().and_then(|n| usize::try_from(n).ok());
+        let wrong = || bad(self.cmd, "`highlight` must be a list of lines and [first, last] pairs");
+        let items = v.as_array().ok_or_else(wrong)?;
+        items
+            .iter()
+            .map(|item| match item {
+                Value::Array(pair) => match pair.as_slice() {
+                    [a, b] => Some([line(a)?, line(b)?]),
+                    _ => None,
+                },
+                _ => line(item).map(|n| [n, n]),
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(Some)
+            .ok_or_else(wrong)
+    }
+
+    /// Apply every field present in the parameters to `data`.
+    fn apply(&self, data: &mut CodeData) -> Result<(), EngineError> {
+        if let Some(text) = self.string("text")? {
+            data.text = text;
+        }
+        if let Some(language) = self.string("language")? {
+            data.language = language;
+        }
+        if let Some(font) = self.string("font")? {
+            data.style.font = Some(font);
+        }
+        if let Some(size) = self.number("size")? {
+            data.style.size_pt = Some(size);
+        }
+        if let Some(theme) = self.string("theme")? {
+            data.style.theme = Some(theme);
+        }
+        if let Some(v) = self.get("line_numbers") {
+            data.style.line_numbers = Some(v.as_bool().ok_or_else(|| bad(self.cmd, "`line_numbers` must be true or false"))?);
+        }
+        if let Some(highlight) = self.highlight()? {
+            data.highlight = highlight;
+        }
+        if let Some(first_line) = self.count("first_line")? {
+            let view = data.view.get_or_insert(View { width_pt: 0.0, height_pt: 0.0, first_line: 1 });
+            view.first_line = first_line;
+        }
+        Ok(())
     }
 }
 
-/// The `rect` parameter: four finite numbers with a width and height of at least 1 pt.
-fn rect(p: &Value) -> Result<Option<Xfrm>, EngineError> {
-    let Some(v) = p.get("rect").filter(|v| !v.is_null()) else { return Ok(None) };
-    let n: Vec<f64> = v.as_array().map(|a| a.iter().filter_map(Value::as_f64).filter(|x| x.is_finite()).collect()).unwrap_or_default();
-    match n[..] {
-        [x, y, w, h] if w >= 1.0 && h >= 1.0 => Ok(Some(Xfrm::new(x, y, w, h))),
-        _ => Err(bad("`rect` must be [x, y, w, h] in points, with w and h at least 1")),
-    }
+/// The pictures of `data` drawn in a `w`×`h` window (keeping its first line).
+fn draw_at(cmd: &str, data: &mut CodeData, w: f64, h: f64) -> Result<(Fallback, String), EngineError> {
+    let first_line = data.view.map_or(1, |v| v.first_line);
+    data.view = Some(View { width_pt: w, height_pt: h, first_line });
+    kind::fallback(data).map_err(|e| bad(cmd, e))
 }
 
-fn data(p: &Value) -> Result<CodeData, EngineError> {
-    let text = string(p, "text")?.ok_or_else(|| bad("`text` is required"))?;
-    let size_pt = match p.get("size") {
-        None | Some(Value::Null) => None,
-        Some(v) => Some(v.as_f64().ok_or_else(|| bad("`size` must be a number of points"))?),
-    };
-    let style = CodeStyle { font: string(p, "font")?, size_pt, theme: string(p, "theme")?, ..Default::default() };
-    Ok(CodeData { language: string(p, "language")?.unwrap_or_default(), text, style, ..Default::default() })
+/// Store `pictures` as the picture of `shape` and `data` as its payload.
+fn dress(doc: &mut Presentation, cmd: &str, shape: &mut Shape, data: &CodeData, pictures: Fallback, syntax: &str) -> Result<(), EngineError> {
+    let full = || bad(cmd, "the presentation has no room for more objects");
+    let png = doc.add_media("code.png", "image/png", pictures.png).ok_or_else(full)?;
+    let svg = doc.add_media("code.svg", "image/svg+xml", pictures.svg).ok_or_else(full)?;
+    shape.kind = ShapeKind::Picture { fill: PictureFill { media: png, svg: Some(svg), ..Default::default() } };
+    let excerpt: String = data.text.chars().take(ALT_TEXT).collect();
+    shape.descr = format!("Code ({syntax}): {excerpt}");
+    let envelope = Envelope { kind: kind::KIND.into(), version: kind::VERSION, data: serde_json::to_value(data).map_err(|e| bad(cmd, e))? };
+    element::write(shape, &envelope).map_err(|e| bad(cmd, e))
 }
 
 fn insert_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
-    let data = data(p)?;
-    let rect = rect(p)?;
-    let (pictures, syntax) = kind::fallback(&data).map_err(bad)?;
-    let envelope = Envelope { kind: kind::KIND.into(), version: kind::VERSION, data: serde_json::to_value(&data).map_err(bad)? };
+    let params = Params { cmd: INSERT, p };
+    let mut data = CodeData::default();
+    params.string("text")?.ok_or_else(|| bad(INSERT, "`text` is required"))?;
+    params.apply(&mut data)?;
+    let rect = params.rect()?;
     let slide = s.doc()?.doc.slide_size;
-    // By default the block keeps its natural size, shrunk to fit 90 % of the slide, centred.
-    let rect = rect.unwrap_or_else(|| {
-        let k = (slide.width * 0.9 / pictures.width_pt).min(slide.height * 0.9 / pictures.height_pt).min(1.0);
-        let (w, h) = (pictures.width_pt * k, pictures.height_pt * k);
-        Xfrm::new((slide.width - w) / 2.0, (slide.height - h) / 2.0, w, h)
-    });
-    let excerpt: String = data.text.chars().take(ALT_TEXT).collect();
+    let (pictures, syntax, rect) = match rect {
+        Some(rect) => {
+            let (pictures, syntax) = draw_at(INSERT, &mut data, rect.w, rect.h)?;
+            (pictures, syntax, rect)
+        }
+        None => {
+            // The natural size, cut (never scaled) to fit the slide, centred.
+            let (whole, _) = kind::fallback(&CodeData { view: None, ..data.clone() }).map_err(|e| bad(INSERT, e))?;
+            let w = whole.width_pt.min(slide.width * MAX_SHARE).max(1.0);
+            let h = whole.height_pt.min(slide.height * MAX_SHARE).max(1.0);
+            let (pictures, syntax) = draw_at(INSERT, &mut data, w, h)?;
+            (pictures, syntax, Xfrm::new((slide.width - w) / 2.0, (slide.height - h) / 2.0, w, h))
+        }
+    };
     let id = s.edit(|doc, sel| {
-        let full = || bad("the presentation has no room for more objects");
-        let png = doc.add_media("code.png", "image/png", pictures.png).ok_or_else(full)?;
-        let svg = doc.add_media("code.svg", "image/svg+xml", pictures.svg).ok_or_else(full)?;
-        let id = ShapeId(doc.alloc_id().ok_or_else(full)?);
-        let mut shape = Shape {
-            id,
-            name: format!("Code {}", id.0),
-            descr: format!("Code ({syntax}): {excerpt}"),
-            xfrm: Some(rect),
-            kind: ShapeKind::Picture { fill: PictureFill { media: png, svg: Some(svg), ..Default::default() } },
-            ..Default::default()
-        };
-        element::write(&mut shape, &envelope).map_err(bad)?;
-        deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad("no slide"))?.push(shape);
+        let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(INSERT, "the presentation has no room for more objects"))?);
+        let mut shape = Shape { id, name: format!("Code {}", id.0), xfrm: Some(rect), ..Default::default() };
+        shape.kind = ShapeKind::Picture { fill: PictureFill::default() };
+        dress(doc, INSERT, &mut shape, &data, pictures, &syntax)?;
+        deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(INSERT, "no slide"))?.push(shape);
         sel.shapes = vec![id];
         sel.text = None;
         Ok(id)
     })?;
     Ok(json!({"id": id.0, "syntax": syntax}))
+}
+
+fn update_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let params = Params { cmd: UPDATE, p };
+    let id = params.count("id")?.and_then(|n| u32::try_from(n).ok()).ok_or_else(|| bad(UPDATE, "`id` (a shape id) is required"))?;
+    let not_code = || bad(UPDATE, format!("shape {id} is not a code block on the current slide"));
+    let shape = s.doc()?.current_slide().and_then(|slide| slide.shapes.iter().find(|x| x.id.0 == id)).cloned().ok_or_else(not_code)?;
+    let envelope = element::read(&shape).map_err(|e| bad(UPDATE, e))?.filter(|e| e.kind == kind::KIND).ok_or_else(not_code)?;
+    let mut data: CodeData = serde_json::from_value(envelope.data).map_err(|e| bad(UPDATE, e))?;
+    params.apply(&mut data)?;
+    let rect = params.rect()?;
+    let mut xfrm = shape.xfrm.unwrap_or_default();
+    if let Some(r) = rect {
+        (xfrm.x, xfrm.y, xfrm.w, xfrm.h) = (r.x, r.y, r.w, r.h);
+    }
+    if !kind::VIEW_RANGE.contains(&xfrm.w) || !kind::VIEW_RANGE.contains(&xfrm.h) {
+        return Err(bad(UPDATE, "the shape's size is outside 1–10000 pt; give a `rect`"));
+    }
+    let (pictures, syntax) = draw_at(UPDATE, &mut data, xfrm.w, xfrm.h)?;
+    s.edit(|doc, sel| {
+        let list = deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(UPDATE, "no slide"))?;
+        let mut target = list.iter().find(|x| x.id.0 == id).cloned().ok_or_else(not_code)?;
+        target.xfrm = Some(xfrm);
+        dress(doc, UPDATE, &mut target, &data, pictures, &syntax)?;
+        let list = deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(UPDATE, "no slide"))?;
+        if let Some(slot) = list.iter_mut().find(|x| x.id.0 == id) {
+            *slot = target;
+        }
+        Ok(())
+    })?;
+    Ok(json!({"id": id, "syntax": syntax}))
 }

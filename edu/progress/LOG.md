@@ -194,3 +194,17 @@ Entry format:
   the mermaid 11 parser (scratch install in /tmp, not in the repo).
 - Refs: F1, D-031 amendment.
 
+## 2026-12-20 — P1.6b: code window, line numbers, highlighted lines, edu.updateCode
+- Author's request: resizing a code block shows more or fewer lines/columns at the same type size;
+  line numbers; highlighted lines; later, click-by-click walkthrough steps (F1b, O7 pending).
+- `edu-core::fallback::TextBlock`: fixed size (window, SVG viewport clips), first line, number
+  gutter, bands. `edu.code` gains `view {width_pt, height_pt, first_line}`, `highlight`,
+  `style.line_numbers`; palettes gain a band colour (contrast ≥ 4.5:1 for every colour on it).
+- `edu.insertCode` never scales any more: natural size cut to 90 % of the slide, or `rect`.
+  New `edu.updateCode {id, …}` redraws at a new `rect` or at the shape's current size.
+- Tests: edu-core 12, edu-code 20 unit + 8 integration. CLI visual check (two windows on the same
+  listing, light and dark, numbers continuing from line 10, bands on 6–8 and 12) as expected.
+- Docs: VISION F1 criteria, F1b, O7; FORMATS `view`/`highlight`/`steps` (reserved); ROADMAP P1.6b,
+  P1.8 (re-render at handle drag end), P1.8b; DECISIONS D-033.
+- Refs: F1, F1b, O7, D-033.
+

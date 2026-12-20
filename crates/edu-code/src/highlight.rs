@@ -54,6 +54,8 @@ enum Class {
 struct Palette {
     name: &'static str,
     background: Rgb,
+    /// Behind highlighted lines; every text colour stays readable on it.
+    band: Rgb,
     colors: [(Class, Rgb); 8],
 }
 
@@ -61,6 +63,7 @@ const PALETTES: &[Palette] = &[
     Palette {
         name: "light",
         background: [250, 250, 248],
+        band: [255, 238, 170],
         colors: [
             (Class::Plain, [32, 34, 38]),
             (Class::Keyword, [138, 28, 158]),
@@ -75,13 +78,14 @@ const PALETTES: &[Palette] = &[
     Palette {
         name: "dark",
         background: [30, 32, 36],
+        band: [60, 56, 30],
         colors: [
             (Class::Plain, [222, 222, 218]),
             (Class::Keyword, [204, 150, 240]),
             (Class::Type, [96, 206, 206]),
             (Class::Function, [126, 174, 250]),
             (Class::String, [150, 206, 120]),
-            (Class::Comment, [146, 154, 166]),
+            (Class::Comment, [162, 170, 182]),
             (Class::Number, [242, 168, 100]),
             (Class::Meta, [240, 140, 160]),
         ],
@@ -108,6 +112,10 @@ pub fn language_names() -> Vec<&'static str> {
 pub struct Highlighted {
     pub lines: Vec<Vec<Span>>,
     pub background: Option<Rgb>,
+    /// The band behind highlighted lines.
+    pub band: Rgb,
+    /// The muted colour of comments, also used for line numbers.
+    pub muted: Rgb,
     /// The language's name; "Plain Text" when `language` matched none.
     pub syntax: String,
 }
@@ -126,6 +134,8 @@ pub fn highlight(text: &str, language: &str, theme: &str) -> Result<Highlighted,
     Ok(Highlighted {
         lines: lines(&tokens, palette),
         background: Some(palette.background),
+        band: palette.band,
+        muted: palette.color(Class::Comment),
         syntax: lang.map_or("Plain Text", |l| l.name).to_string(),
     })
 }

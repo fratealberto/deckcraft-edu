@@ -213,3 +213,16 @@ Every language gives back its input exactly on broken input (tested); 64 KiB of 
 lexes in milliseconds per language (measured once, not asserted: AGENTS.md rule 28).
 The code is split into `highlight/{lang,lexer,markup}.rs`.
 
+**D-033 · 2026-12-20 · A code block is a window: its size chooses what shows, never the text size.**
+`edu.code` stores `view {width_pt, height_pt, first_line}`; the fallback pictures are drawn at
+exactly that size (= the shape's size) with the element's font size, and text beyond the window is
+cut (the SVG viewport clips). Without `rect`, `edu.insertCode` uses the natural size of the code,
+cut to 90 % of the slide (it no longer scales the picture down). `edu.updateCode {id, …}` changes
+any field and redraws at the given `rect` or at the shape's current size, so a resize made by any
+means (handles, `shape.resize`, another app) is fixed by one call; P1.8 calls it when a handle drag
+ends. Line numbers sit in a gutter sized for the last line's number; highlighted lines get a band
+in the palette's `band` colour, chosen so every text colour keeps 4.5:1 contrast on it.
+Why: the author wants to show more or fewer lines and columns by resizing, with readable, unchanged
+type; stretching a picture of text is never right on a teaching slide.
+Instead of: scaling to fit (changes the type size), or wrapping (planned separately as `style.wrap`).
+

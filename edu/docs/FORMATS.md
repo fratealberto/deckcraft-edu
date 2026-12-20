@@ -25,11 +25,17 @@ can be recognised without parsing the payload. On mismatch the payload wins and 
   "env": "tf215",                       // optional: environment name; default = the deck's env
   "style": { "preset": "code-small",    // optional: named preset defined at deck level (F8)
              "font": "…", "size_pt": 14, "theme": "…", "line_numbers": true,
-             "wrap": false, "scroll_x": true, "scroll_y": true }
+             "wrap": false, "scroll_x": true, "scroll_y": true },
+  "view": { "width_pt": 480, "height_pt": 200,   // optional: the window on the code (D-033);
+            "first_line": 12 },                  // absent = natural size; first_line 1-based, default 1
+  "highlight": [[3, 5], [9, 9]],        // optional: 1-based inclusive line ranges drawn on a band
+  "steps": [ … ]                        // reserved for walkthrough steps (F1b, O7); not read yet
 }
 ```
-Implemented in v1 (P1.6): `language`, `text`, `style.font` (default Courier New), `style.size_pt`
-(default 14, 4–200), `style.theme` (`light` default, `dark`). Every other key is kept unchanged on
+Implemented in v1 (P1.6, P1.6b): `language`, `text`, `style.font` (default Courier New),
+`style.size_pt` (default 14, 4–200), `style.theme` (`light` default, `dark`), `style.line_numbers`
+(default false), `view` and `highlight`. The fallback pictures are always drawn at `view`'s size,
+which equals the shape's size, so they are never stretched; text outside the window is cut. Every other key is kept unchanged on
 rewrite (`#[serde(flatten)]`), so later fields never get lost by an older build.
 
 `style` fields are optional. Resolution order: element field → preset → deck theme. The same

@@ -47,15 +47,101 @@ fn insert_code_adds_a_selected_element_with_both_pictures_in_one_undo_step() {
 }
 
 #[test]
-fn a_given_rect_is_kept_and_long_code_is_shrunk_onto_the_slide() {
+fn a_given_rect_is_kept_and_long_code_is_cut_to_the_slide_at_its_own_size() {
     let mut s = session();
     let r = s.execute("edu.insertCode", &json!({"text": "x = 1", "rect": [10, 20, 300, 40]})).unwrap();
     let rect = shape(&s, &r["id"]).xfrm.unwrap();
     assert_eq!((rect.x, rect.y, rect.w, rect.h), (10.0, 20.0, 300.0, 40.0));
     let long: String = (0..200).map(|i| format!("print({i})\n")).collect();
     let r = s.execute("edu.insertCode", &json!({"text": long, "language": "python"})).unwrap();
-    let rect = shape(&s, &r["id"]).xfrm.unwrap();
+    let x = shape(&s, &r["id"]);
+    let rect = x.xfrm.unwrap();
     assert!(rect.h <= s.doc().unwrap().doc.slide_size.height, "{rect:?}");
+    assert_eq!(view_of(&x), (rect.w, rect.h), "the pictures have the shape's size: nothing is stretched");
+    assert_eq!(code(&x).style.size_pt, None, "the default type size is kept");
+}
+
+fn code(x: &Shape) -> CodeData {
+    serde_json::from_value(element::read(x).unwrap().unwrap().data).unwrap()
+}
+
+fn view_of(x: &Shape) -> (f64, f64) {
+    let v = code(x).view.expect("a window");
+    (v.width_pt, v.height_pt)
+}
+
+fn svg_of(s: &Session, x: &Shape) -> String {
+    let ShapeKind::Picture { fill } = &x.kind else { panic!("a picture") };
+    String::from_utf8_lossy(&s.doc().unwrap().doc.media(fill.svg.unwrap()).unwrap().data).into_owned()
+}
+
+#[test]
+fn update_redraws_at_the_new_size_with_the_same_type_and_undoes_in_one_step() {
+    let mut s = session();
+    let text: String = (1..=40).map(|i| format!("value_{i} = {i} * 2\n")).collect();
+    let r = s.execute("edu.insertCode", &json!({"text": text, "language": "py", "size": 16, "rect": [20, 20, 200, 80]})).unwrap();
+    let small = shape(&s, &r["id"]);
+    s.execute("edu.updateCode", &json!({"id": r["id"], "rect": [20, 20, 600, 400]})).unwrap();
+    let big = shape(&s, &r["id"]);
+    assert_eq!(view_of(&big), (600.0, 400.0));
+    assert_eq!(code(&big).style.size_pt, Some(16.0), "the type size does not follow the window");
+    assert!(svg_of(&s, &big).matches("<path").count() > svg_of(&s, &small).matches("<path").count(), "a bigger window shows more code");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(shape(&s, &r["id"]).xfrm, small.xfrm);
+}
+
+#[test]
+fn update_without_a_rect_follows_a_resize_made_by_any_command() {
+    let mut s = session();
+    let r = s.execute("edu.insertCode", &json!({"text": "a = 1\nb = 2\n", "rect": [20, 20, 200, 80]})).unwrap();
+    s.edit(|doc, sel| {
+        let list = deckcraft_engine::shapes_mut(doc, sel).unwrap();
+        let x = list.iter_mut().find(|x| Some(x.id.0 as u64) == r["id"].as_u64()).unwrap();
+        x.xfrm.as_mut().unwrap().w = 320.0;
+        Ok(())
+    })
+    .unwrap();
+    s.execute("edu.updateCode", &json!({"id": r["id"]})).unwrap();
+    assert_eq!(view_of(&shape(&s, &r["id"])), (320.0, 80.0));
+}
+
+#[test]
+fn line_numbers_and_highlighted_lines_are_stored_and_drawn() {
+    let mut s = session();
+    let text: String = (1..=6).map(|i| format!("line {i}\n")).collect();
+    let r = s.execute("edu.insertCode", &json!({"text": text, "line_numbers": true, "highlight": [2, [4, 5]]})).unwrap();
+    let x = shape(&s, &r["id"]);
+    let data = code(&x);
+    assert_eq!((data.style.line_numbers, data.highlight.clone()), (Some(true), vec![[2, 2], [4, 5]]));
+    let band = |svg: &str| svg.matches("#ffeeaa").count();
+    assert_eq!(band(&svg_of(&s, &x)), 3, "one band per highlighted line");
+    s.execute("edu.updateCode", &json!({"id": r["id"], "highlight": [], "first_line": 3})).unwrap();
+    let x = shape(&s, &r["id"]);
+    assert_eq!((band(&svg_of(&s, &x)), code(&x).view.unwrap().first_line), (0, 3));
+}
+
+#[test]
+fn update_refuses_other_shapes_and_bad_parameters_without_changing_anything() {
+    let mut s = session();
+    let r = s.execute("edu.insertCode", &json!({"text": "x"})).unwrap();
+    let doc = s.doc().unwrap().doc.clone();
+    let other = s.doc().unwrap().current_slide().unwrap().shapes[0].id.0;
+    for p in [
+        json!({}),
+        json!({"id": other}),
+        json!({"id": 999_999}),
+        json!({"id": -1}),
+        json!({"id": r["id"], "size": 0}),
+        json!({"id": r["id"], "highlight": [0]}),
+        json!({"id": r["id"], "highlight": [[5, 2]]}),
+        json!({"id": r["id"], "highlight": "1-3"}),
+        json!({"id": r["id"], "first_line": 0}),
+        json!({"id": r["id"], "line_numbers": "yes"}),
+        json!({"id": r["id"], "rect": [0, 0, 1e6, 10]}),
+    ] {
+        assert!(s.execute("edu.updateCode", &p).is_err(), "{p}");
+    }
+    assert!(std::sync::Arc::ptr_eq(&doc, &s.doc().unwrap().doc), "nothing changed");
 }
 
 #[test]

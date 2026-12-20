@@ -251,10 +251,13 @@ fn contrast(a: Rgb, b: Rgb) -> f64 {
 }
 
 #[test]
-fn every_palette_colour_is_readable_on_its_background() {
+fn every_palette_colour_is_readable_on_its_background_and_on_its_band() {
     for p in PALETTES {
         for (class, rgb) in p.colors {
-            assert!(contrast(rgb, p.background) >= 4.5, "{} {class:?}: {:.2}", p.name, contrast(rgb, p.background));
+            for (place, under) in [("background", p.background), ("band", p.band)] {
+                assert!(contrast(rgb, under) >= 4.5, "{} {class:?} on {place}: {:.2}", p.name, contrast(rgb, under));
+            }
         }
+        assert!(p.band != p.background);
     }
 }

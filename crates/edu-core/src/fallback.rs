@@ -66,48 +66,105 @@ pub struct Fallback {
     pub height_pt: f64,
 }
 
-/// `lines` (each a sequence of spans) set in `style`, as SVG and PNG.
+/// A block of text lines as an element draws it: a window on the lines, with optional line
+/// numbers and highlighted lines.
+#[derive(Clone, Copy, Debug)]
+pub struct TextBlock<'a> {
+    pub lines: &'a [Vec<Span>],
+    pub style: &'a TextStyle,
+    /// The picture's size in points: a window on the text, which is cut at its edges. `None` fits
+    /// the whole text.
+    pub size: Option<(f64, f64)>,
+    /// Index (0-based) of the first line shown.
+    pub first_line: usize,
+    /// Colour of the line numbers (lines are numbered from 1), or `None` for no numbers.
+    pub numbers: Option<Rgb>,
+    /// 0-based inclusive line ranges drawn on a band of `band`.
+    pub bands: &'a [(usize, usize)],
+    pub band: Rgb,
+}
+
+/// `lines` (each a sequence of spans) set in `style`, whole, as SVG and PNG.
 pub fn text_lines(lines: &[Vec<Span>], style: &TextStyle) -> Result<Fallback, Error> {
-    let (svg, width_pt, height_pt) = text_svg(lines, style);
+    text_block(&TextBlock { lines, style, size: None, first_line: 0, numbers: None, bands: &[], band: [0, 0, 0] })
+}
+
+/// `block` as SVG and PNG.
+pub fn text_block(block: &TextBlock) -> Result<Fallback, Error> {
+    let (svg, width_pt, height_pt) = text_svg(block);
     let png = png(svg.as_bytes(), width_pt.max(height_pt))?;
     Ok(Fallback { svg: svg.into_bytes(), png, width_pt, height_pt })
 }
 
-/// The SVG of `lines` and its width and height in points.
-fn text_svg(lines: &[Vec<Span>], style: &TextStyle) -> (String, f64, f64) {
+/// Glyph outlines of `text` with its pen starting at `x` on `baseline`, and where the pen ends.
+fn run(face: &deckcraft_fonts::FontFace, k: f64, text: &str, mut x: f64, baseline: f64) -> (BezPath, f64) {
     let db = FontDb::global();
-    let face = db.document_face(&style.family, "Regular");
+    let mut path = BezPath::new();
+    for g in deckcraft_fonts::shape(face, text, &[], |c| c) {
+        let at = Affine::translate((x + g.x_offset as f64 * k, baseline - g.y_offset as f64 * k)) * Affine::scale(k);
+        path.extend(at * db.outline(face, g.gid).as_ref().clone());
+        x += g.x_advance as f64 * k;
+    }
+    (path, x)
+}
+
+/// The SVG of `b` and its width and height in points.
+fn text_svg(b: &TextBlock) -> (String, f64, f64) {
+    let style = b.style;
+    let face = FontDb::global().document_face(&style.family, "Regular");
     let k = style.size_pt / face.units_per_em();
     let (ascent, descent) = face.vertical_metrics();
     let pitch = style.size_pt * style.line_height;
+    let pad = style.padding_pt;
     // Centre the font's ascent + descent in each line's pitch.
-    let first_baseline = style.padding_pt + (pitch - (ascent + descent) * k) / 2.0 + ascent * k;
+    let first_baseline = pad + (pitch - (ascent + descent) * k) / 2.0 + ascent * k;
+    let first = b.first_line.min(b.lines.len());
+    let room = match b.size {
+        Some((_, h)) => ((h - pad) / pitch).ceil().max(0.0) as usize,
+        None => usize::MAX,
+    };
+    let shown = &b.lines[first..][..room.min(b.lines.len() - first)];
+    // The gutter fits the widest number shown; numbers are right-aligned in it.
+    let gutter = b.numbers.map(|_| {
+        let widest = (first + shown.len()).max(1).to_string().len();
+        run(&face, k, &"0".repeat(widest), 0.0, 0.0).1 + style.size_pt
+    });
+    let text_x = pad + gutter.unwrap_or(0.0);
     let mut paths: Vec<(Rgb, BezPath)> = Vec::new();
     let mut widest: f64 = 0.0;
-    for (i, line) in lines.iter().enumerate() {
-        let baseline = first_baseline + i as f64 * pitch;
-        let mut x = style.padding_pt;
+    for (j, line) in shown.iter().enumerate() {
+        let baseline = first_baseline + j as f64 * pitch;
+        if let (Some(color), Some(g)) = (b.numbers, gutter) {
+            let number = (first + j + 1).to_string();
+            let width = run(&face, k, &number, 0.0, 0.0).1;
+            paths.push((color, run(&face, k, &number, pad + g - style.size_pt - width, baseline).0));
+        }
+        let mut x = text_x;
         let mut column = 0;
         for span in line {
-            let text = expand_tabs(&span.text, &mut column);
-            let mut path = BezPath::new();
-            for g in deckcraft_fonts::shape(&face, &text, &[], |c| c) {
-                let at = Affine::translate((x + g.x_offset as f64 * k, baseline - g.y_offset as f64 * k)) * Affine::scale(k);
-                path.extend(at * db.outline(&face, g.gid).as_ref().clone());
-                x += g.x_advance as f64 * k;
-            }
+            let (path, end) = run(&face, k, &expand_tabs(&span.text, &mut column), x, baseline);
+            x = end;
             if !path.elements().is_empty() {
                 paths.push((span.color, path));
             }
         }
-        widest = widest.max(x - style.padding_pt);
+        widest = widest.max(x);
     }
-    let width = widest + 2.0 * style.padding_pt;
-    let height = lines.len().max(1) as f64 * pitch + 2.0 * style.padding_pt;
+    let (width, height) = b.size.unwrap_or((widest.max(text_x) + pad, shown.len().max(1) as f64 * pitch + 2.0 * pad));
     let mut svg =
         format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width:.2}pt\" height=\"{height:.2}pt\" viewBox=\"0 0 {width:.2} {height:.2}\">");
     if let Some(bg) = style.background {
         let _ = write!(svg, "<rect width=\"{width:.2}\" height=\"{height:.2}\" fill=\"{}\"/>", hex(bg));
+    }
+    for j in 0..shown.len() {
+        if b.bands.iter().any(|&(from, to)| (from..=to).contains(&(first + j))) {
+            let y = pad + j as f64 * pitch;
+            let _ = write!(svg, "<rect y=\"{y:.2}\" width=\"{width:.2}\" height=\"{pitch:.2}\" fill=\"{}\"/>", hex(b.band));
+        }
+    }
+    if let (Some(color), Some(g)) = (b.numbers, gutter) {
+        let x = pad + g - style.size_pt / 2.0;
+        let _ = write!(svg, "<rect x=\"{x:.2}\" width=\"0.6\" height=\"{height:.2}\" fill=\"{}\"/>", hex(color));
     }
     for (color, path) in paths {
         let _ = write!(svg, "<path fill=\"{}\" d=\"{}\"/>", hex(color), path.to_svg());
@@ -163,19 +220,19 @@ mod tests {
     #[test]
     fn text_becomes_coloured_paths_and_the_box_grows_with_the_text() {
         let short = vec![vec![span("def", BLUE), span(" f():", RED)]];
-        let (svg, w, h) = text_svg(&short, &style());
+        let (svg, w, h) = text_svg(&block(&short, &style()));
         assert!(!svg.contains("<text"), "text is drawn as paths");
         assert_eq!(svg.matches("<path").count(), 2, "one path per non-empty span");
         assert!(svg.contains("#0000dc") && svg.contains("#dc0000"));
         let longer = vec![vec![span("def", BLUE), span(" function_name():", RED)], vec![span("    return 1", RED)]];
-        let (_, w2, h2) = text_svg(&longer, &style());
+        let (_, w2, h2) = text_svg(&block(&longer, &style()));
         assert!(w2 > w && h2 > h, "{w}x{h} vs {w2}x{h2}");
     }
 
     #[test]
     fn a_monospace_tab_lines_up_with_spaces() {
-        let tab = text_svg(&[vec![span("\tx", RED)]], &style()).1;
-        let spaces = text_svg(&[vec![span("    x", RED)]], &style()).1;
+        let tab = text_svg(&block(&[vec![span("\tx", RED)]], &style())).1;
+        let spaces = text_svg(&block(&[vec![span("    x", RED)]], &style())).1;
         assert!((tab - spaces).abs() < 1e-6, "{tab} vs {spaces}");
     }
 
@@ -188,6 +245,36 @@ mod tests {
         assert!(img.width() as f64 >= fallback.width_pt * PNG_PX_PER_PT - 1.0, "sharper than 1 px per point");
         assert!(img.pixels().any(|p| p[0] > 180 && p[1] < 60 && p[2] < 60), "red text drawn");
         assert_eq!(img.get_pixel(0, 0).0, [255, 255, 255, 255], "background in the corner");
+    }
+
+    fn block<'a>(lines: &'a [Vec<Span>], style: &'a TextStyle) -> TextBlock<'a> {
+        TextBlock { lines, style, size: None, first_line: 0, numbers: None, bands: &[], band: [255, 240, 160] }
+    }
+
+    #[test]
+    fn a_window_has_its_own_size_and_cuts_the_text_without_scaling_it() {
+        let lines: Vec<Vec<Span>> = (0..20).map(|i| vec![span(&format!("line {i} with some words"), RED)]).collect();
+        let st = style();
+        let (_, w, h) = text_svg(&block(&lines, &st));
+        let (svg, ww, wh) = text_svg(&TextBlock { size: Some((w / 2.0, h / 4.0)), ..block(&lines, &st) });
+        assert_eq!((ww, wh), (w / 2.0, h / 4.0));
+        assert!(svg.matches("<path").count() < 20 / 2, "only the lines in the window are drawn");
+        let one = |svg: &str| svg.split("d=\"").nth(1).map(|d| d.chars().take(40).collect::<String>());
+        assert_eq!(one(&svg), one(&text_svg(&block(&lines, &st)).0), "the first line is drawn at the same place and size");
+    }
+
+    #[test]
+    fn line_numbers_add_a_gutter_and_bands_mark_lines() {
+        let lines = vec![vec![span("a", RED)], vec![span("b", RED)], vec![span("c", RED)]];
+        let st = style();
+        let (plain, w, _) = text_svg(&block(&lines, &st));
+        let (numbered, wn, _) = text_svg(&TextBlock { numbers: Some(BLUE), ..block(&lines, &st) });
+        assert!(wn > w, "the gutter widens the block");
+        assert_eq!(numbered.matches("#0000dc").count() - plain.matches("#0000dc").count(), 3 + 1, "three numbers and a rule");
+        let (banded, _, _) = text_svg(&TextBlock { bands: &[(1, 2)], ..block(&lines, &st) });
+        assert_eq!(banded.matches("#fff0a0").count(), 2);
+        let (scrolled, _, _) = text_svg(&TextBlock { first_line: 2, bands: &[(0, 1)], ..block(&lines, &st) });
+        assert_eq!((scrolled.matches("<path").count(), scrolled.matches("#fff0a0").count()), (1, 0), "lines above the window are gone");
     }
 
     #[test]
