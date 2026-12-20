@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-20 (4th session) · **Phase:** 3 (Markdown and math) done except math (P3.3, P3.3b) · **Branch:** `edu/main`
+**Updated:** 2026-12-20 (4th session, autonomous) · **Phase:** 4 (tools and execution) done except P4.7 · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -51,7 +51,8 @@ confirm" and listed under **Deferred to the author** below.
   GUI-checked on the test config. Renderers/providers not editable in the pane yet.
 - [x] P4.3 embedded copy (D-056): Embed in the Tools pane, notice on open, Import… → command shown
   → Confirm. GUI-checked (embed, reopen with a config lacking the runner, import).
-- [ ] P4.5c interactive console in the show (REPL of a runner, overlay, stops with the show).
+- [x] P4.5c interactive console in the show (D-057): Ctrl+J, Python `-i -q -u` or runner `repl`,
+  `repl_init`, stops with the show. GUI-checked.
 
 ## Deferred to the author
 - D-051: Windows PID by command-line marker (works, ~2 s Stop); confirm, or prefer the D-027 shim.
@@ -64,26 +65,32 @@ confirm" and listed under **Deferred to the author** below.
   need a write root around it; confirm.
 - D-056: the deck's copy of its tools is embedded on request (not at every save), lives in
   `EDU_SETTINGS.tools`; import only after confirmation; confirm.
+- D-057: show console on Ctrl+J (no context-menu entry: needs an upstream seam); runner keys
+  `repl`/`repl_init` added to tools.toml; confirm. Your `python`/`python-win` runners work
+  without changes (Python default arguments).
+- P4.7 (`edu-runner` HTTP/WebSocket service for the web build) not started: it opens a local
+  network service, so its security model (token, Origin, allowlist) should be agreed first.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. Phase 3 is done except math: P3.3/P3.3b wait for the author's engine decision (D-046: own
-   engine on craft-math + an OFL math font from craft-fonts (recommended), an RFC, or a trimmed
-   Typst fork). The author's `~/.config/deckcraft-edu/tools.toml` has no `[renderers]` yet: ask
-   before adding one (README "Diagram renderers"). Then Phase 4 (P4.1 `tools.toml` model).
-2. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`); presenter-window
-   buttons and the first slide bypass interactive highlights (D-040).
-3. P1.8c: the craft-libs issue texts are in `/tmp/educheck/craft-libs-issue.md` and
-   `craft-libs-issue-2.md` (Cmd+Enter in a multi-line field); `gh` is not installed, the author
-   opens them or installs `gh`.
-Preview binary for the author: `~/edu-preview/deckcraft` (copy refreshed after each GUI step).
-GUI check recipe: `./target/release/deckcraft --sample --control 7990 --control-token-file /tmp/educheck/tok`,
-then `deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`
-(`--method ui.screenshot|ui.accessTree|ui.click|ui.pointer`). Send each pointer event of a drag
-in its own request: one request is one frame.
+1. Author review of the "Deferred to the author" list (D-051…D-057), then mark them final or
+   change them. Try the preview binary: `~/edu-preview/deckcraft` (Edu tab: Launch Button, Tools
+   Pane; in the show Ctrl+J).
+2. Phase 4 left: P4.7 `edu-runner` (needs the security model agreed first). Small gaps: launch
+   buttons can't be pressed by keyboard in the show; show console has no history and no
+   context-menu entry (needs an upstream seam); renderers not editable in the Tools pane.
+3. Phase 3 math (P3.3/P3.3b) still waits for the engine decision (D-046). The author's
+   `tools.toml` has no `[renderers]`: ask before adding one.
+4. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`; `gh` is not
+   installed); presenter-window buttons bypass interactive highlights (D-040).
+GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
+--control-token-file /tmp/educheck/tok > app.log 2>&1 & echo $! > app.pid)`, then
+`deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`
+(`--method ui.screenshot|ui.accessTree|ui.click|ui.key {"key":"J","ctrl":true}|ui.type`); stop
+with `kill $(cat app.pid)`. One request is one frame.
 
 ## Pending decisions / blockers
 - O1 product name (not blocking). O6 HTML views (optional wish, not scheduled). O3 in Phase 3. O2, O5 closed by D-022; O4 by D-023.

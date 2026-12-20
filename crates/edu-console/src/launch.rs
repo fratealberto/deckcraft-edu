@@ -449,24 +449,19 @@ fn status(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let id = id_param(STATUS, p)?;
     let uid = s.doc()?.uid;
     let Some(snap) = last_run(uid, id).and_then(run::snapshot) else { return Ok(json!({"running": false})) };
-    let lines: Vec<Value> = snap
-        .lines
-        .iter()
-        .rev()
-        .take(50)
-        .rev()
-        .map(|(k, t)| {
-            let s = match k {
-                Stream::Out => "out",
-                Stream::Err => "err",
-                Stream::In => "in",
-            };
-            json!({"s": s, "t": t})
-        })
-        .collect();
+    let lines: Vec<Value> = snap.lines.iter().rev().take(50).rev().map(|(k, t)| json!({"s": stream_name(*k), "t": t})).collect();
     Ok(
         json!({"running": running(uid, id), "run": snap.id, "state": state_name(&snap.state), "status": crate::command::status(&snap, None), "lines": lines}),
     )
+}
+
+/// The stored name of an output stream.
+pub(crate) fn stream_name(k: Stream) -> &'static str {
+    match k {
+        Stream::Out => "out",
+        Stream::Err => "err",
+        Stream::In => "in",
+    }
 }
 
 fn runners(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {

@@ -14,7 +14,7 @@
 //! - running code ([`console`]): live output over the console, program input, Run and Stop;
 //! - launch buttons ([`launch`]): their pane, and starting or stopping their program by a click
 //!   in the show;
-//! - in the slide show, the highlighted ranges of an `interactive` block one at a time ([`show`]);
+//! - in the slide show, the interactive console ([`repl`], Ctrl+J), and the highlighted ranges of an `interactive` block one at a time ([`show`]);
 //! - the redraw of a code block after a resize ([`fit`]: handles, Size and Position…), so it shows
 //!   more or fewer lines and columns instead of stretching the picture (D-033).
 //!
@@ -44,6 +44,7 @@ mod launch;
 mod md_pane;
 mod overlay;
 mod pane;
+mod repl;
 pub mod show;
 mod tab;
 mod tools_pane;

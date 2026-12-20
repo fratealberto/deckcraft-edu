@@ -490,3 +490,14 @@ Entry format:
 - Tests: edu-code unit (band follows line and scroll), edu-console integration (sh error line 2,
   cleared by a run that works).
 
+## 2026-12-20 — P4.5c interactive console in the show (D-057)
+- `edu-console/src/repl.rs` (one interactive run per app, runner choice, `repl`/`repl_init` keys
+  in `edu-tools` Runner), commands `edu.replStart/Send/Output/Stop`.
+- `edu-ui/src/repl.rs`: Ctrl+J toggles a panel over the slide's lower part with output and an
+  input field (`FocusRequest::Take` on open and after each line); stopped at show end.
+- GUI check: Ctrl+J → `python3 -i -q -u`; typed `b = 3; print(b*14)` → 42 (B did not blacken the
+  screen), a list comprehension; Ctrl+J closed (process gone), reopened, show end stopped it.
+  First try: `memory.request_focus` on the field's id did not focus it (craft fields take a
+  `request_focus(FocusRequest::Take)` instead); the panel covered the show's bar (now the slide's box).
+- Test: integration with `sh -i` (repl_init then a typed line, stop, send refused after).
+

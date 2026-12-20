@@ -15,7 +15,7 @@ fn session() -> Session {
         edu_code::register().expect("code");
         edu_console::register().expect("console");
         let tools =
-            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\n")
+            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\nrepl = [\"-i\"]\nrepl_init = [\"X=41\"]\n")
                 .unwrap();
         edu_tools::config::set_override(Some(tools));
     });
@@ -205,4 +205,22 @@ fn a_failed_run_keeps_the_error_line_while_the_code_is_unchanged() {
     let fixed = block(&mut s, "echo ok\n");
     let r = s.execute("edu.run", &json!({"id": fixed, "wait": 10})).unwrap();
     assert_eq!(console(&s, &r["console"]).error_line, None, "a run that works marks no line");
+}
+
+#[test]
+fn the_interactive_console_types_its_start_lines_then_ours() {
+    let mut s = session();
+    s.execute("edu.replStart", &json!({"runner": "sh"})).unwrap();
+    s.execute("edu.replSend", &json!({"text": "echo answer $((X+1))"})).unwrap();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let out = s.execute("edu.replOutput", &json!({})).unwrap();
+        if out["lines"].as_array().unwrap().iter().any(|l| l["s"] == "out" && l["t"].as_str().unwrap_or_default().contains("answer 42")) {
+            break;
+        }
+        assert!(std::time::Instant::now() < until, "{out}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(s.execute("edu.replStop", &json!({})).unwrap()["stopped"], true);
+    assert!(s.execute("edu.replSend", &json!({"text": "x"})).is_err(), "nothing to type into once stopped");
 }

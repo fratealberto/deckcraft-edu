@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Interactive console in the slide show** (Ctrl+J; `edu.replStart` and friends): try code live
+  in a Python prompt (or another runner with `repl` arguments) over the slide.
 - After a failed run, the **line of the error** is marked in the code block (editor and slide
   show) until the code changes.
 - **Tools travel with the deck** (`edu.embedTools`, `edu.deckTools`, `edu.importTools`): embed

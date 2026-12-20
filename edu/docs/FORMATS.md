@@ -169,7 +169,9 @@ See [../templates/tools.example.toml](../templates/tools.example.toml).
   tool started from WSL the runner passes `env_vars` through `WSLENV` (D-026).
 - `[runners.<name>]`: `label`, `platform` (`"linux"` default | `"windows"`), `cmd` (may be
   `"{python}"` = the selected env's interpreter), `args[]`, `env_vars{}`, `cwd`, `extensions[]`,
-  `timeout_s`, `stdin` (bool), `default_env`.
+  `timeout_s`, `stdin` (bool), `default_env`, `repl[]` (arguments that start it interactively
+  for the show's console, F5f; a Python runner without them gets `-i -q -u`), `repl_init[]`
+  (lines typed in when the interactive console starts).
 - `[docs.providers.<name>]`: `label`, `platform`, `cmd`, `args[]`, `env_vars{}`.
 - `[renderers.<name>]` (diagrams): either `urls = ["http://local-kroki:8000", "https://kroki.io"]`
   (tried in order; `POST {url}/{language}/svg`, `options{}` sent as `Kroki-Diagram-Options-*`

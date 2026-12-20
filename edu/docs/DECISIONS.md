@@ -553,3 +553,19 @@ Date: 2026-12-20 · Refs: F4, C5, P4.3 · **provisional, taken without the autho
   hash of the code that ran) and marked in the block, in the editor and the show, by a band
   painted over it while the block holds the same code. Not marked when lines wrap (rows move).
 
+## D-057 — The show's interactive console: Ctrl+J, one per app, runner `repl` arguments
+Date: 2026-12-20 · Refs: F5f, P4.5c · **provisional, taken without the author (to confirm)**
+- Opened and closed in the show by **Ctrl+J** (Cmd+J on macOS), a chord the show does not use;
+  F5f's "slide context menu" entry needs a seam in upstream's show menu and is left for later.
+  The field takes the keyboard while open, so letters like B or W do not reach the show.
+- One interactive program per app (`edu_console::repl`), over the lower 42 % of the slide; the
+  deck's folder is its working directory; it stops on Ctrl+J, at the end of the show and when the
+  app closes. Commands `edu.replStart/Send/Output/Stop` do the same for automation.
+- Which program: the runner named (commands), else the runner for the language of a code block
+  on the shown slide, else the first runner with `repl` arguments, else the first Python one;
+  with the runner's `default_env`. New optional runner keys: `repl` (arguments replacing `args`;
+  Python default `-i -q -u`) and `repl_init` (lines typed in first). A non-Python runner without
+  `repl` is refused with a hint.
+- Known limits: Python's prompts arrive on stderr without line breaks, so they collect as
+  `>>> >>>` on the last line; no history (Up arrow); no live-region announcement of new output.
+

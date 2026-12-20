@@ -7,7 +7,7 @@
 //! (`edu-ui`) draws its output live; the deck keeps the last output, so it shows without running.
 //! The `edu.launch` button ([`launch`]) starts a demo program from the deck's folder; `tools`
 //! reads, changes and tests the user's `tools.toml` (the Tools pane);
-//! `deck_tools` keeps a copy of the tools a deck uses in the deck, and imports it on confirmation.
+//! [`repl`] is the interactive console of the slide show; `deck_tools` keeps a copy of the tools a deck uses in the deck, and imports it on confirmation.
 //!
 //! ## Libraries used and why
 //! `edu-tools` (runners and runs), `edu-code` (the block), `edu-core` (envelope and pictures).
@@ -25,6 +25,7 @@ mod command;
 mod deck_tools;
 pub mod kind;
 pub mod launch;
+pub mod repl;
 mod tools;
 
 pub use command::{finished, run_of};
@@ -39,5 +40,6 @@ pub fn register() -> Result<(), &'static str> {
     deckcraft_engine::register_specs(command::specs)?;
     deckcraft_engine::register_specs(launch::specs)?;
     deckcraft_engine::register_specs(tools::specs)?;
-    deckcraft_engine::register_specs(deck_tools::specs)
+    deckcraft_engine::register_specs(deck_tools::specs)?;
+    deckcraft_engine::register_specs(repl::specs)
 }

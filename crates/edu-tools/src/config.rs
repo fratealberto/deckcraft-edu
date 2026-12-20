@@ -81,6 +81,12 @@ pub struct Runner {
     pub stdin: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_env: Option<String>,
+    /// Arguments that start the program interactively (the show's console, F5f), in place of `args`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub repl: Vec<String>,
+    /// Lines typed into the interactive program when it starts (`import numpy as np`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub repl_init: Vec<String>,
 }
 
 /// `[docs]`: documentation providers (F6).

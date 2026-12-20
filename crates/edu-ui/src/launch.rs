@@ -113,13 +113,14 @@ pub(crate) fn frame(app: &mut SlideApp) {
         (None, true) => *showing = Some(uid),
         (Some(was), false) => {
             launch::stop_document(was);
+            edu_console::repl::stop();
             *showing = None;
         }
         _ => {}
     }
 }
 
-fn deck_dir(uid: u64) -> Option<PathBuf> {
+pub(crate) fn deck_dir(uid: u64) -> Option<PathBuf> {
     DECKS.lock().unwrap_or_else(PoisonError::into_inner).get(&uid).cloned().flatten()
 }
 
