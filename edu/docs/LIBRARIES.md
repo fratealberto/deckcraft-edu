@@ -22,15 +22,15 @@
 | AsciiMath → Typst | AsciiMath notation (F7a) | Existing crate if maintained and allowlisted, else our own small translator (D-042) | ✔ | to evaluate in P3.1 |
 | `craft-svg` (craft-libs, feature `draw`) | Draw SVG pictures in `render` (seam S2) | The craft-libs bounded entry point to usvg/resvg 0.48.1, already in `Cargo.lock` through the UI; its manifest asks apps to use it instead of usvg directly. MIT OR Apache-2.0. | ✔ | adopted (P1.3) |
 | `usvg` / `resvg` | Parse/convert SVG, text→paths, PNG fallback | Only through the `craft-svg` re-exports (never a direct dependency). | ✔ | via craft-svg |
-| `toml_edit` | Edit `tools.toml` preserving comments (F4) | Format-preserving, unlike `toml` | ✔ | proposed |
-| `directories` | User config paths per OS | Small and standard | n/a | proposed (desktop) |
+| `toml_edit` 0.25 (feature `serde`) | Edit `tools.toml` preserving comments (F4, P4.1) | Format-preserving, unlike `toml`; already in `Cargo.lock` through `toml`; MIT OR Apache-2.0. | ✔ | adopted (edu-tools) |
+| `directories` | User config paths per OS | Not needed: `edu_tools::config::user_path` follows XDG / APPDATA / macOS in a few lines | n/a | not used |
 | `sha2` | Snapshot/source hashes | Check whether upstream already has a hash crate and use that | ✔ | proposed |
 | `sha2` 0.10 | Hash of file-backed snapshots (P2.3, D-036) | Already in `Cargo.lock` through craft-automation; MIT OR Apache-2.0; pure Rust, WASM. | ✔ | adopted (P2.3) |
 | `similar` | Diffs for write-back preview (F3) | Simple API, used by `insta` | ✔ | not used: licence not verifiable against the allowlist offline; own LCS line diff in `edu_code::diff` (D-038) |
 | `notify` | Watch source files for changes | Standard cross-platform watcher | — | proposed (desktop) |
 | `thiserror` | Error enums | Already used upstream, so stay consistent | ✔ | adopted (edu-core) |
 | `tiny_http` + `tungstenite` | `edu-runner` HTTP + WebSocket (F5c) | Small, synchronous, few dependencies. The alternative `axum` + `tokio` is more capable but heavy for a localhost helper. Check whether upstream's control channel already has a reusable server. | — | evaluate |
-| `wait-timeout` / std `Child` | Process timeouts and kill | Prefer std; add a crate only if needed | — | evaluate |
+| `wait-timeout` / std `Child` | Process timeouts and kill | std only (P4.4): a watcher thread polls `try_wait`; Unix `process_group(0)` + `kill -KILL -<pgid>`; `taskkill /T /F` for Windows | — | std (no crate) |
 | `ureq` 3 (rustls, ring, platform verifier) | Kroki HTTP calls (F7b, P3.5) | Blocking, small, rustls; already in `Cargo.lock` through craft-libs with these features, so no new package; MIT OR Apache-2.0. | — (desktop only) | adopted (edu-tools) |
 | `toml` 1 | Read `tools.toml` (P3.5) | Already in `Cargo.lock` through craft-libs; MIT OR Apache-2.0. Editing with comments kept still needs `toml_edit` (P4.1). | ✔ | adopted (edu-tools) |
 | `roxmltree` 0.21 | Read a rendered SVG to outline its `<text>` (P3.5, D-048) | Read-only XML tree with byte ranges, DTDs refused; already in `Cargo.lock` through craft-svg; MIT OR Apache-2.0. | ✔ | adopted (edu-diagram) |

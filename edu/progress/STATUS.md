@@ -32,6 +32,28 @@ Author's requests 2026-12-20 (F14, F1c):
   GUI-checked on a blank deck (insert code → editor + pane; Diagram → pane; Check → status; tree).
 - [x] P3.7 Reindent (D-050): `edu-code/src/indent.rs`, `edu.reindentCode`, pane button (GUI-checked).
 
+Phase 4 (author 2026-12-20: "proceed with Phase 4 autonomously; defer every decision that needs
+me to a later phase"). Decisions taken alone are recorded in DECISIONS with "provisional, to
+confirm" and listed under **Deferred to the author** below.
+- [x] P4.1 `edu-tools` model: envs, runners, providers (serde read), placeholders, WSL detection and
+  path translation (`/mnt/c/…` → `C:\…`, else `\\wsl.localhost\<distro>\…`), `toml_edit` writer
+  that keeps comments (add/replace/remove one table).
+- [x] P4.4 runner (desktop): spawn with expanded args, env (WSLENV for Windows tools, PYTHONUTF8),
+  stdout/stderr streamed by line (CRLF stripped), stdin, timeout, Stop (Windows: taskkill /T /F on
+  the Windows PID found by a marker in the command line), registry of runs.
+- [ ] P4.5 `edu.console` element + `edu.run` (code block → runner by language/extension → console);
+  live output drawn by `edu-ui`, final output stored in the console element; Run in Edu tab/pane.
+- [ ] P4.5b diagnostics in the console (exit code/signal, stderr tail, traceback lines → block lines,
+  command used, Retry).
+- [ ] P4.6 `edu.launch` element (file, args, cwd, single instance, Stop).
+- [ ] P4.2 Tools pane (envs/runners list, edit fields, Test = run `--version`), writes via toml_edit.
+- [ ] P4.3 embedded copy in the deck (entries used) + import dialog (shows commands, confirm).
+- [ ] P4.5c interactive console in the show (REPL of a runner, overlay, stops with the show).
+
+## Deferred to the author
+- D-051: Windows PID by command-line marker (works, ~2 s Stop); confirm, or prefer the D-027 shim.
+- D-052: `activate = "conda"` refused; confirm a prefix is enough for your envs.
+
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).

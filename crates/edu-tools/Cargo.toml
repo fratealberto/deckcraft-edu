@@ -13,6 +13,8 @@ serde = { workspace = true }
 thiserror = { workspace = true }
 # Already in the graph through craft (MIT OR Apache-2.0): reads tools.toml.
 toml = "1"
+# Already in the graph through `toml` (MIT OR Apache-2.0): edits tools.toml keeping its comments.
+toml_edit = { version = "0.25", features = ["serde"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Already in the graph through craft-update, with the same features (MIT OR Apache-2.0): Kroki

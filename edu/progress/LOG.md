@@ -420,3 +420,12 @@ Entry format:
 - Note: an earlier GUI check left an app instance running (I had killed the wrapper shell's PID,
   not the app's); found by the port check and stopped by its own PID.
 
+## 2026-12-20 — Phase 4 start: P4.1 tools model, P4.4 runner (D-051, D-052)
+- Author: proceed with Phase 4 alone for ~5 h; defer decisions. Plan in STATUS.
+- `edu-tools`: `config` (envs, runners, docs providers), `platform` (WSL detection, path
+  translation), `plan` (placeholders, WSLENV, PYTHONUTF8, prefix activation, wsl.exe -e),
+  `edit` (toml_edit, keeps comments), `run` (registry, line streaming, stdin, timeout, Stop of
+  the process tree). No new packages (toml_edit already locked).
+- Real check WSL → Windows Python 3.11 with a child process: Stop by marker + taskkill ends both
+  (~2 s). The author's tools.toml still parses. 18 unit tests.
+

@@ -454,3 +454,22 @@ only rescaled level by level, because their indentation is their structure. Appl
 command `edu.reindentCode {id, width?}` (one undo step); the pane button rewrites its draft, so
 the change shows before Apply.
 
+## D-051 — Windows PID of a run started from WSL: look it up by the run's marker
+Date: 2026-12-20 · Refs: F5, P4.4, D-026 point 3 · **provisional, taken without the author (to confirm)**
+Interop does not expose the Windows PID, and `taskkill /T /F` needs it. At Stop (or timeout) the
+runner asks PowerShell for the processes whose command line contains the run's *marker* (the
+path of the file it runs, unique for a temporary copy) and runs `taskkill /T /F` on each before
+killing the WSL side. Tested with the author's Windows Python 3.11: a script with a child
+process stops completely in about 2 s (most of it PowerShell start-up). Limits: a marker that
+is not unique (the same demo file launched twice) matches both runs; a program whose command
+line hides the path is not found (then only the direct process ends, as before). The injected
+shim of D-027 (the program reports its PID) stays the later, exact solution for Python demos.
+On Linux and macOS a run leads its own process group, which gets `SIGKILL` as a whole.
+
+## D-052 — `activate = "conda"` is refused for now
+Date: 2026-12-20 · Refs: F4b, P4.1 · **provisional (to confirm)**
+FORMATS listed `activate = "conda"` (PATH set up for a conda env). Doing it right for a Windows
+env started from WSL means passing a translated `PATH` through `WSLENV`; D-026 found it is not
+needed for the author's envs. `edu-tools` accepts a command prefix (`activate = ["mamba", "run",
+"-n", "x"]`) and refuses the name `"conda"` with a hint, instead of ignoring it (rule 15).
+

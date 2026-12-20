@@ -3,7 +3,8 @@
 //! ## What it does
 //! [`load`] reads `$XDG_CONFIG_HOME/deckcraft-edu/tools.toml` (`%APPDATA%\deckcraft-edu` on
 //! Windows, `~/Library/Application Support/deckcraft-edu` on macOS); a missing file is an empty
-//! configuration. Only `renderers` is interpreted so far; the other sections are kept as they are.
+//! configuration. It holds environments (`envs`), runners, documentation providers and diagram
+//! renderers; [`Tools::runner_for`] finds the runner of a file extension.
 //! [`set_override`] replaces the file for this process (tests, embedders).
 //!
 //! ## Libraries used and why
@@ -17,9 +18,10 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::Error;
+use crate::platform::Platform;
 
 /// The largest `tools.toml` read, in bytes.
 const MAX_FILE: u64 = 1 << 20;
@@ -28,7 +30,80 @@ const MAX_FILE: u64 = 1 << 20;
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct Tools {
     #[serde(default)]
+    pub envs: BTreeMap<String, Env>,
+    #[serde(default)]
+    pub runners: BTreeMap<String, Runner>,
+    #[serde(default)]
+    pub docs: Docs,
+    #[serde(default)]
     pub renderers: BTreeMap<String, Renderer>,
+}
+
+/// An interpreter environment (venv, conda, a system Python).
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Env {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    #[serde(default)]
+    pub platform: Platform,
+    /// The interpreter, as this host starts it (`~` is expanded).
+    #[serde(default)]
+    pub python: String,
+    /// A command put in front of the runner's (`["mamba", "run", "-n", "x"]`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "activate")]
+    pub activate: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env_vars: BTreeMap<String, String>,
+}
+
+/// A program that runs code: `cmd` and `args` with placeholders (FORMATS.md §3).
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Runner {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    #[serde(default)]
+    pub platform: Platform,
+    pub cmd: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env_vars: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
+    /// File extensions it runs, without the dot.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extensions: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeout_s: Option<u64>,
+    /// The console may type into the program.
+    #[serde(default)]
+    pub stdin: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_env: Option<String>,
+}
+
+/// `[docs]`: documentation providers (F6).
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Docs {
+    #[serde(default)]
+    pub providers: BTreeMap<String, Runner>,
+}
+
+/// `activate`: a command prefix. The name `"conda"` (PATH set up for a conda env) is not
+/// supported yet, so it is refused with a hint rather than ignored (rule 15).
+fn activate<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Activate {
+        Prefix(Vec<String>),
+        Named(String),
+    }
+    match Activate::deserialize(d)? {
+        Activate::Prefix(v) => Ok(v),
+        Activate::Named(name) => Err(serde::de::Error::custom(format!(
+            "activate = \"{name}\" is not supported yet: give a command prefix such as [\"conda\", \"run\", \"-n\", \"ENV\"]"
+        ))),
+    }
 }
 
 /// A diagram renderer: Kroki `urls` tried in order, or a local `cmd` with `args`.
@@ -95,6 +170,24 @@ pub fn load() -> Result<Tools, Error> {
 }
 
 impl Tools {
+    /// The runner `name`, or an error listing the ones there are.
+    pub fn runner(&self, name: &str) -> Result<&Runner, Error> {
+        self.runners.get(name).ok_or_else(|| Error::Unknown("runner", name.to_string(), list(self.runners.keys())))
+    }
+
+    /// The environment `name`, or an error listing the ones there are.
+    pub fn env(&self, name: &str) -> Result<&Env, Error> {
+        self.envs.get(name).ok_or_else(|| Error::Unknown("environment", name.to_string(), list(self.envs.keys())))
+    }
+
+    /// The first runner (by name) that runs files with one of `extensions`.
+    pub fn runner_for<'a>(&'a self, extensions: &[&str]) -> Option<(&'a str, &'a Runner)> {
+        self.runners
+            .iter()
+            .find(|(_, r)| r.extensions.iter().any(|e| extensions.iter().any(|x| x.eq_ignore_ascii_case(e.trim_start_matches('.')))))
+            .map(|(name, r)| (name.as_str(), r))
+    }
+
     /// The renderer `name`, or an error listing the ones there are.
     pub fn renderer(&self, name: &str) -> Result<&Renderer, Error> {
         self.renderers.get(name).ok_or_else(|| {
@@ -106,6 +199,16 @@ impl Tools {
             };
             Error::UnknownRenderer(name.to_string(), hint)
         })
+    }
+}
+
+/// " (names: a, b)", or a hint when there are none.
+fn list<'a>(names: impl Iterator<Item = &'a String>) -> String {
+    let names: Vec<&str> = names.map(String::as_str).collect();
+    if names.is_empty() {
+        " (tools.toml lists none: see edu/templates/tools.example.toml)".into()
+    } else {
+        format!(" (there are: {})", names.join(", "))
     }
 }
 
@@ -135,6 +238,17 @@ mod tests {
         assert_eq!(tools.renderer("graphviz").unwrap().cmd.as_deref(), Some("dot"));
         let e = tools.renderer("nope").unwrap_err().to_string();
         assert!(e.contains("graphviz") && e.contains("kroki"), "{e}");
+    }
+
+    #[test]
+    fn the_template_reads_and_runners_are_found_by_extension() {
+        let tools = parse(include_str!("../../../edu/templates/tools.example.toml")).unwrap();
+        assert!(tools.envs.len() >= 2 && tools.runners.len() >= 3 && !tools.docs.providers.is_empty());
+        assert_eq!(tools.runner_for(&["PY"]).map(|(n, _)| n), Some("python"));
+        assert_eq!(tools.runner_for(&["cc", "cpp"]).map(|(n, _)| n), Some("cpp"));
+        assert!(tools.runner_for(&["rs"]).is_none());
+        assert!(tools.env("nope").unwrap_err().to_string().contains("tf215"));
+        assert!(parse("[envs.x]\nactivate = \"conda\"").unwrap_err().to_string().contains("prefix"));
     }
 
     #[test]

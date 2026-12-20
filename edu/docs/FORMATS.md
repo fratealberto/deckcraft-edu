@@ -142,7 +142,8 @@ See [../templates/tools.example.toml](../templates/tools.example.toml).
 
 - `[envs.<name>]`: `label`, `platform` (`"linux"` | `"windows"`), `python` (path to the
   interpreter), `activate` (optional, off by default: `"conda"` adds the env's `Library/bin` etc. to
-  `PATH`, or a command prefix such as `["mamba", "run", "-n", "X"]`), `env_vars{}`. For a Windows
+  `PATH` — not supported yet, refused with a hint, D-052 — or a command prefix such as
+  `["mamba", "run", "-n", "X"]`, put before the runner's command), `env_vars{}`. For a Windows
   tool started from WSL the runner passes `env_vars` through `WSLENV` (D-026).
 - `[runners.<name>]`: `label`, `platform` (`"linux"` default | `"windows"`), `cmd` (may be
   `"{python}"` = the selected env's interpreter), `args[]`, `env_vars{}`, `cwd`, `extensions[]`,

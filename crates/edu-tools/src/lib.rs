@@ -22,7 +22,11 @@
 #![forbid(unsafe_code)]
 
 pub mod config;
+pub mod edit;
+pub mod plan;
+pub mod platform;
 pub mod render;
+pub mod run;
 
 /// What can go wrong reading the tools or rendering.
 #[derive(Debug, thiserror::Error)]
@@ -31,6 +35,10 @@ pub enum Error {
     Config(String),
     #[error("no renderer `{0}` in tools.toml{1}")]
     UnknownRenderer(String, String),
+    #[error("no {0} `{1}` in tools.toml{2}")]
+    Unknown(&'static str, String, String),
+    #[error("{0}")]
+    Plan(String),
     #[error("{0}")]
     Render(String),
     #[error("rendering diagrams needs the desktop app: the web version can't run programs or reach Kroki")]
