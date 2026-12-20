@@ -9,7 +9,7 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-_Nothing._ P1.4 done (svgBlip round trip test, seam S3 applied).
+P1.5 `edu-core`: a done (`element` module). Next sub-steps b and c below.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps) since `../craft-fonts` was cloned (2026-12-20).
@@ -17,12 +17,8 @@ Any failure is now a regression.
 
 ## Next action
 P1.5 `edu-core`, in sub-steps (plan them under "In progress" when starting):
-- a. Envelope (`kind`, `version`, `data: serde_json::Value`) and the `EDU_KIND`/`EDU_VERSION`/
-  `EDU_PAYLOAD` tag codec on `deckcraft_model::Shape` (read, write, "payload wins" repair,
-  FORMATS.md §1); `is_edu_element(&Shape)` = picture + `EDU_KIND`. Deps: serde, serde_json,
-  deckcraft-model (add the `[workspace.dependencies]` row for model use only if needed: model is
-  already one). Tests: round trip, mismatch repair, non-picture with tags is not an element,
-  malformed payload is an error not a panic.
+- a. ~~Envelope + tag codec~~ done: `crates/edu-core/src/element.rs` (`Envelope`, `is_element`,
+  `read`, `write`, `repair_tags`, 4 tests).
 - b. `ExtensionKind` trait + registry (kind id, current version, migrate, build fallback).
 - c. Fallback helpers: placement question first. Text-as-paths needs `text`/`fonts` (L1–L2) and the
   PNG raster needs `render` (L3), but `edu-core` is L2. Options: move rasterising helpers to a new

@@ -138,3 +138,11 @@ Entry format:
 - Finding: the full gate runs test binaries one after another (`cargo test`); `xtask ci` uses
   `cargo nextest` when installed, which would use the 16 cores much better.
 - Next: P1.5 edu-core (envelope, tag codec, registry, fallback helpers).
+
+## 2026-12-20 — P1.5a: element envelope and tag codec
+- Done: `edu-core::element`: `Envelope {kind, version, data}`, `EDU_KIND`/`EDU_VERSION`/`EDU_PAYLOAD`
+  constants, `is_element` (picture + `EDU_KIND`), `read` (payload authoritative; `Ok(None)` for
+  non-elements, error for broken payloads), `write` (keeps other tags, never duplicates),
+  `repair_tags` (payload wins). Deps: deckcraft-model, serde, serde_json, thiserror. 4 tests;
+  `check.sh` ok incl. wasm.
+- Next: P1.5b `ExtensionKind` registry; P1.5c needs the fallback-helper placement decision (D-030).
