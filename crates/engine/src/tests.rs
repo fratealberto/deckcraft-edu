@@ -8184,6 +8184,39 @@ fn moving_a_group_child_refits_the_group() {
     assert_eq!((x.x, x.y, x.w), (20.0, 20.0, 480.0), "{x:?}");
 }
 
+// EDU-SEAM(S1): Change Picture drops the old SVG version, which no longer matches (edu/docs/SEAMS.md).
+#[test]
+fn change_picture_drops_the_old_svg_version() {
+    let png = |rgb: [u8; 3]| {
+        let mut img = image::RgbaImage::new(4, 4);
+        img.pixels_mut().for_each(|p| *p = image::Rgba([rgb[0], rgb[1], rgb[2], 255]));
+        let mut out = Vec::new();
+        image::DynamicImage::ImageRgba8(img).write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
+        out
+    };
+    let mut s = Session::with_new();
+    s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+    s.execute("insert.picture", &json!({"name": "a.png", "data": cmd::base64_encode(&png([200, 0, 0]))})).unwrap();
+    let svg_of = |s: &Session| match &s.doc().unwrap().selected_shapes()[0].kind {
+        deckcraft_model::ShapeKind::Picture { fill } => fill.svg,
+        _ => panic!("not a picture"),
+    };
+    s.edit(|doc, sel| {
+        let svg = doc.add_media("a.svg", "image/svg+xml", b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec());
+        let id = sel.shapes[0];
+        if let Some(sh) = crate::shapes_mut(doc, sel).and_then(|l| deckcraft_model::find_shape_mut(l, id))
+            && let deckcraft_model::ShapeKind::Picture { fill } = &mut sh.kind
+        {
+            fill.svg = svg;
+        }
+        Ok(())
+    })
+    .unwrap();
+    assert!(svg_of(&s).is_some(), "fixture: the picture has an SVG version");
+    s.execute("picture.change", &json!({"name": "b.png", "data": cmd::base64_encode(&png([0, 0, 200]))})).unwrap();
+    assert_eq!(svg_of(&s), None);
+}
+
 /// HH9: Reset Picture discards the picture's formatting (adjustments, artistic effect, picture
 /// style effects and outline) but not the frame's shape (Change Shape / Crop to Shape).
 #[test]

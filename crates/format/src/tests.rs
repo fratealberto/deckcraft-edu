@@ -253,6 +253,29 @@ fn roundtrip_with_media() {
     assert_eq!(serde_json::to_value(&q.slides).unwrap(), serde_json::to_value(&p.slides).unwrap());
 }
 
+// EDU-SEAM(S1): a picture's SVG version survives native saves; files without one are unchanged
+// (edu/docs/SEAMS.md).
+#[test]
+fn picture_svg_version_survives_native_save_and_stays_absent_when_unset() {
+    use deckcraft_model::style::PictureFill;
+    use deckcraft_model::{Shape, ShapeKind};
+    let mut p = Presentation::default();
+    let png = p.add_media("a.png", "image/png", vec![1, 2, 3]).expect("png");
+    let svg = p.add_media("a.svg", "image/svg+xml", b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec()).expect("svg");
+    let picture = |svg| Shape { kind: ShapeKind::Picture { fill: PictureFill { media: png, svg, ..Default::default() } }, ..Default::default() };
+    Arc::make_mut(&mut p.slides[0]).shapes = vec![picture(Some(svg)), picture(None)];
+    let q = load(&save(&p).expect("save")).expect("load");
+    let svg_of = |i: usize| match &q.slides[0].shapes[i].kind {
+        ShapeKind::Picture { fill } => fill.svg,
+        _ => None,
+    };
+    assert_eq!(svg_of(0), Some(svg));
+    assert_eq!(q.media(svg).map(|m| m.content_type.as_str()), Some("image/svg+xml"));
+    assert_eq!(svg_of(1), None);
+    let json = serde_json::to_value(&q.slides[0].shapes[1]).expect("json");
+    assert!(json.to_string().find("\"svg\"").is_none(), "an unset SVG adds nothing to the file");
+}
+
 #[test]
 fn garbage_is_an_error_not_a_panic() {
     assert!(load(b"").is_err());

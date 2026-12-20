@@ -36,6 +36,12 @@ The script is safe to re-run. It:
 > Keep the clone on the **Linux file system** (`~/…`), not under `/mnt/c`: Rust builds there are much faster.
 > The first build compiles hundreds of crates and takes minutes.
 
+Then clone the fonts beside the repo, so builds embed them and the full gate passes (upstream's
+`.cargo/config.toml` points `CRAFT_FONTS_DIR` at `../craft-fonts`; D-025):
+```bash
+git clone --depth 1 https://github.com/storytold/craft-fonts ../craft-fonts   # from the repo folder, ~150 MB
+```
+
 ### A3. First run
 ```bash
 cd ~/dev/deckcraft-edu

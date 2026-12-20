@@ -44,12 +44,14 @@ interactive teaching material, while keeping full compatibility with upstream De
 | F10 | **Export lessons**: slides and chapters (from speaker notes) to PDF and HTML, keeping as much interactivity as possible | HTML: highlighted code, copy buttons, collapsible sections, run/launch buttons through `edu-runner` (F5c) or optional in-browser run (Pyodide; JS is acceptable in *exported output*). PDF via Typst (no headless browser): vector, bookmarks, links, source files as attachments. Chapters are generated from the notes, with **per-chapter figure numbering** and cross-references. |
 | F11 | **Lesson folder**: a deck plus its resources form a self-contained unit | Layout `lesson.deckcraft` + `demo/` + `imgs/` + `src/`. All references are relative. Export copies the needed resources and never rewrites paths afterwards. |
 | F12 | **Live video from a demo inside the slide** (`edu.live`; later: after the first demonstrator is stable) | Frames produced by a demo (e.g. an OpenCV webcam pipeline running on Windows Python) appear in the slide, in the editor and in the slide show, without a separate window. Unmodified demos that call `cv2.imshow` work through a shim injected by the runner. The last frame becomes the static fallback (PDF, PowerPoint, upstream). Target latency and frame rate measured before choosing the transport. |
+| F13 | **HTML views** (`edu.html`), *optional wish, decision pending (O6)*: show a web link or a piece of HTML code in the slide, preferably using what the system already has rather than an internal engine | To be defined when O6 is decided. Constraint: no webview inside the app (C2). |
 
 ## Explicitly out of scope (for now)
 
 | Item | Reason |
 |------|--------|
 | Debugging (DAP) | Postponed by decision. Revisit after F5. |
+| Live, interactive web page inside the slide | Needs a webview (forbidden by upstream rules, C2) or an internal HTML engine (rejected by the author). Alternatives in O6. |
 | Native Mermaid rendering | Expected from upstream soon. Until then Mermaid works through `edu.diagram` (F7b). |
 | Android native app | The web build is enough. |
 | Nightly CI | The workflow is prepared but manual only. Sync is a manual command plus a reminder. |
@@ -66,3 +68,4 @@ interactive teaching material, while keeping full compatibility with upstream De
 | O3 | Math renderer: Typst (+ mitex) vs a lighter crate. WASM binary size matters. | to decide in Phase 3 |
 | O4 | Windows build of the desktop app: cross-compile from WSL (`x86_64-pc-windows-gnu` or `cargo-xwin`/MSVC) vs a native Windows clone. | **decided: D-023** (GNU target cross-compiled in WSL) |
 | O5 | Edu element carrier: new `ShapeKind` variant or `Picture` + shape tags. | **decided: D-022 + D-024** (Picture + tags first; `ShapeKind::Extension` later, complementary) |
+| O6 | HTML views (F13): how to show a link or HTML code. Candidates: (a) a headless system browser (Edge/Chrome `--headless --screenshot`, command in `tools.toml` like F7b renderers) renders an image fallback, and a click opens the live page in the system browser; (b) open only, no in-slide preview; (c) a pure-Rust HTML engine (author prefers not to). Embedding WebView2/WebKitGTK is excluded by C2. | pending (optional wish, not scheduled) |

@@ -106,3 +106,18 @@ Entry format:
 - Note: the `[workspace.dependencies]` row was dropped: cargo warns about unused workspace
   dependencies; it is added when a crate depends on `edu-core`.
 - Next: P1.2 seam S1 (`PictureFill.svg`).
+
+## 2026-12-20 — HTML views recorded as an optional wish (F13, O6)
+- Done: F13 (`edu.html`, link or HTML code in the slide) added to VISION as an optional wish;
+  open question O6 lists the options (headless system browser image + open in browser; open only;
+  internal engine, not preferred). Not scheduled: listed in the ROADMAP backlog. No webview (C2).
+- Next: unchanged (P1.2 gate, then P1.3).
+
+## 2026-12-20 — P1.2: PictureFill.svg (seam S1); craft-fonts cloned
+- Done: `PictureFill.svg: Option<MediaId>` (absent from JSON when unset), reported by the media
+  walker, cleared by Change Picture and Remove Background (D-028); PPTX convert maps it both ways
+  (S3, partly). Tests: native round trip + absence (format), walker visit/rewrite (engine),
+  Change Picture drops it (engine); `svg: None` added to one exhaustive upstream test literal.
+  Cloned `storytold/craft-fonts` beside the repo (D-025 amendment, DEVELOPER_GUIDE §A2).
+  `check.sh --full`: all 8 steps pass.
+- Next: P1.3 seam S2 (draw SVG through craft-svg).

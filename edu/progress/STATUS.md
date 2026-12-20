@@ -3,32 +3,30 @@
 **Updated:** 2026-12-20 (3rd session) · **Phase:** 0 — Setup · **Branch:** `edu/main`
 
 ## State
-Phase 1 started (P1.1 done). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
+Phase 1: P1.1–P1.2 done. Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
 `ShapeKind::Extension` later as a complement (D-024, Phase 4b). Fonts deferred (D-025, Phase 4c).
 Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-026). The author's
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-_Nothing._ P1.1 done: `crates/edu-core` exists (empty, documented), registered at L2 in
-`xtask/src/layers.rs` (`EDU-SEAM(S6)`).
+_Nothing._ P1.2 done (seam S1 applied, S3 mapping in place).
 
-## Full gate result (2026-12-20, upstream 68caaba7 + kit, no Edu code)
-`cargo xtask ci`: fmt, pdf-deps, clippy ok; tests 2 failures, both in `deckcraft-ui-egui` and both
-from the missing `../craft-fonts` (system fonts only): `tests::interface_text_in_every_shipped_script_has_ink`
-("lacks Hangul at Body") and `ui_soak_tests::ui_soak_random_input_keeps_the_app_sound` (no glyph for
-U+2713). Run separately: layers, assets, wasm ok. Environmental, not an upstream bug: the full gate
-needs craft-fonts (see D-025 / Phase 4c). Until then, judge `--full` by "only these 2 tests fail".
+## Full gate
+`check.sh --full` passes completely (all 8 steps) since `../craft-fonts` was cloned (2026-12-20).
+Any failure is now a regression.
 
 ## Next action
-P1.2, seam S1: add `svg: Option<MediaId>` to `PictureFill` in `crates/model/src/style.rs:168-184`
-with `#[serde(default, skip_serializing_if = "Option::is_none")]` (check how the struct's other
-optional fields and its `Default` are written), mark it `EDU-SEAM(S1)`; report it in
-`crates/engine/src/media_refs.rs:29-34` (`picture()`). Search for struct literals
-`PictureFill {` across the workspace: each needs `..` or the new field (`git grep -n "PictureFill {"`).
-Tests: `.deckcraft` round-trip keeps `svg` (crates/format tests), a file without `svg` still loads,
-media pruning keeps an svg-only media item (engine). Then `check.sh --full` (seam touched; baseline:
-only the 2 font tests fail).
+P1.3, seam S2: draw SVG pictures.
+1. Read craft-libs `craft-svg` (`~/.cargo/git/checkouts/craft-libs-*/c7f3ca3/crates/svg`): features
+   `tree` + `draw`, the `tree::draw::render` API, limits; how `crates/render/src/metafile.rs`
+   rasterises at a target size (model for the new branch).
+2. `crates/render/Cargo.toml`: add `craft-svg` (workspace dep at the craft-libs rev; check licence,
+   LIBRARIES.md row). Check that the `draw` feature builds for wasm32.
+3. `crates/render/src/images.rs` `decode_at`: SVG branch (sniff `<svg`/content type) → RGBA at the
+   target size, through the same cache. `paint::picture`: use `fill.svg` when set and decodable and
+   `fill.artistic` is None (D-028), else `fill.media`.
+4. Tests (render): an SVG-only picture draws its colours, not the "missing" box; a picture with
+   both draws the SVG; with an artistic effect it draws the raster. Then `check.sh --full`, incl. wasm.
 
 ## Pending decisions / blockers
-- O1 product name (not blocking). O3 in Phase 3. O2, O5 closed by D-022; O4 by D-023.
-- `../craft-fonts` is missing: builds use system fonts. Deferred by D-025 to Phase 4c (after Phases 1, 2, 4).
+- O1 product name (not blocking). O6 HTML views (optional wish, not scheduled). O3 in Phase 3. O2, O5 closed by D-022; O4 by D-023.

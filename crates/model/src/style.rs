@@ -181,6 +181,11 @@ pub struct PictureFill {
     /// picture; the original is kept to change or remove the effect.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub artistic: Option<Artistic>,
+    // EDU-SEAM(S1): vector version of the picture (edu/docs/SEAMS.md).
+    /// Optional SVG version of the picture (DrawingML `asvg:svgBlip`); `media` stays its raster
+    /// fallback. Cleared when the picture is replaced.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub svg: Option<MediaId>,
 }
 
 /// An applied artistic effect: its `a14` name (e.g. `artisticBlur`) and the original picture.

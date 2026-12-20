@@ -15,7 +15,7 @@
 
 ## Phase 1 — Proof of concept: tagged-picture element (C1, C3, F1, F9; D-022)
 - [x] P1.1 Seam S6 (part): `edu-core` crate in workspace and layers (empty crate with docs header)
-- [ ] P1.2 Seam S1: `PictureFill.svg` + media walker; model/format round-trip test (old files still load)
+- [x] P1.2 Seam S1: `PictureFill.svg` + media walker; model/format round-trip test (old files still load)
 - [ ] P1.3 Seam S2: draw SVG pictures through craft-svg; render test (SVG picture is drawn, not the missing box); check WASM
 - [ ] P1.4 Seam S3: PPTX round-trip of `svgBlip`; test
 - [ ] P1.5 `edu-core`: envelope, `EDU_*` tag codec, `ExtensionKind` trait and registry, element detection and re-validation, fallback (SVG + PNG) helpers
@@ -61,7 +61,7 @@
 - [ ] P4b.4 `edu-core`: one element API over both carriers; rule for choosing the carrier (size/binary data)
 
 ## Phase 4c — Embedded fonts (D-025; only after Phases 1, 2 and 4)
-- [ ] P4c.1 Clone `storytold/craft-fonts` beside the repo; build with `CRAFT_FONTS_DIR`; check licences (upstream `standards/licences.md`)
+- [ ] P4c.1 ~~Clone `storytold/craft-fonts` beside the repo~~ (done 2026-12-20, D-025 amendment); check licences (upstream `standards/licences.md`)
 - [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
 
 ## Phase 5 — Library documentation (F6)
@@ -81,5 +81,6 @@
 - [ ] P7.2 PR with seams S1–S5, if welcomed
 
 ## Backlog (not scheduled)
+Optional wishes with a pending decision: HTML views (F13, O6) ·
 Import of legacy AsciiDoc lessons (custom macros → Edu elements) · bilingual decks IT/EN ·
 smart navigation (LSP/tree-sitter) · remote Jupyter kernel runner · debugging (DAP) · nightly CI

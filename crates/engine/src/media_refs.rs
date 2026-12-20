@@ -31,6 +31,10 @@ macro_rules! walkers {
             if let Some(a) = &$($m)? p.artistic {
                 f(&$($m)? a.original);
             }
+            // EDU-SEAM(S1): the SVG version is a reference too (edu/docs/SEAMS.md).
+            if let Some(svg) = &$($m)? p.svg {
+                f(svg);
+            }
         }
 
         pub fn fill(x: &$($m)? Fill, f: &mut F) {
@@ -392,6 +396,17 @@ mod tests {
         let mut got = slide_media(&s);
         got.sort();
         assert_eq!(got, (9101..=9108).map(MediaId).collect::<Vec<_>>());
+    }
+
+    // EDU-SEAM(S1): a picture's SVG version is found and remapped like its raster (edu/docs/SEAMS.md).
+    #[test]
+    fn a_pictures_svg_version_is_a_reference() {
+        let mut pic = Shape { kind: ShapeKind::Picture { fill: PictureFill { svg: Some(MediaId(9201)), ..pf(9200) } }, ..Default::default() };
+        assert_eq!(shapes_media(std::slice::from_ref(&pic)), vec![MediaId(9200), MediaId(9201)]);
+        let mut slide = Slide { shapes: vec![pic.clone()], ..Default::default() };
+        visit_mut::slide(&mut slide, &mut |id: &mut MediaId| id.0 += 100);
+        pic = slide.shapes.remove(0);
+        assert_eq!(shapes_media(std::slice::from_ref(&pic)), vec![MediaId(9300), MediaId(9301)]);
     }
 
     /// SmartArt and OLE objects keep their parts as media items (#209); those count as used.

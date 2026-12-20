@@ -146,3 +146,15 @@ three WSL micromamba envs. Rules for `edu-tools` (P4.4):
 - Slide changes are detected by `edu-ui` from the show state each frame, without a new seam.
 Why: useful but not essential; recording the design now keeps it from being lost and lets P1.8 and
 P4.4 leave room for it (slideshow overlay hook, process registry, PID message).
+
+**D-028 · 2026-12-20 · `PictureFill.svg` follows the picture: cleared when the image is replaced, kept when only its encoding changes.**
+`picture.change` and Remove Background clear `svg` (the SVG would show the old image).
+Compress Pictures keeps it (same image, smaller raster). An artistic effect keeps it but the
+renderer ignores `svg` while `artistic` is set (rule for S2, P1.3), so removing the effect brings
+the vector back. Copies of a fill (reuse slides, copy formatting) carry `svg` along.
+Why: once S2 prefers the SVG, a stale one would show the wrong picture; upstream commands are
+touched only where the image really changes (two one-line seams).
+
+**D-025 amendment · 2026-12-20:** the author asked to clone `storytold/craft-fonts` beside the repo
+now (shallow clone, ~150 MB), so the full gate passes and builds embed the craft-fonts set.
+Phase 4c keeps the Edu-specific font work (monospace fonts for code, WASM size, licence review).
