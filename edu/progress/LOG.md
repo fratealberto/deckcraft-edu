@@ -508,3 +508,14 @@ Entry format:
   `has_focus` stayed false: first GUI try recalled nothing).
 - GUI check: `x = 6`, `print(x*7)`, Up Up Down Enter → `print(x*7)` sent again, 42.
 - Test: unit `history_walks_back_and_forth`.
+
+## 2026-12-20 — G2 launch buttons by keyboard in the show
+- `edu-ui/src/launch.rs`: each button in the show is an egui focusable stop
+  (`Sense::focusable_noninteractive`) named by its label (", running" appended while its program
+  runs: the access tree does not carry `selected`); Enter on it is consumed and starts/stops the
+  program; a two-ring focus mark (dark + theme selection colour) shows on any slide.
+- First try took `Intent::Submit` from the window intents: never offered while a plain egui stop
+  has focus, so nothing happened. Raw `consume_key(Enter)` works and the slide does not advance.
+- GUI check: Tab reaches the button (after the slide canvas; the runtime's Tab order visits the
+  canvas twice first), Enter → `hello.py --camera 0` in `demo/`, name "Run the demo, running",
+  Enter again stops it; show end stops it.

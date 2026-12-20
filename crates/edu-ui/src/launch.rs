@@ -5,7 +5,9 @@
 //!   arguments, label, runner and environment of the selected button, or of a new one; **Launch**
 //!   and **Stop** run `edu.launch` / `edu.stopLaunch`.
 //! - In the slide show ([`show_overlay`]), a click on a button starts its program, a click while
-//!   it runs stops it; a running button shows a stop mark. A failure (no runner, missing file) is
+//!   it runs stops it; a running button shows a stop mark. Each button is also a keyboard stop:
+//!   Tab reaches it (a focus ring shows), Enter starts or stops it, and assistive technology reads
+//!   it as a button named by its label. A failure (no runner, missing file) is
 //!   written under the button for a few seconds, so the presenter sees why nothing happened.
 //! - [`frame`] remembers each open deck's folder (the show has no path) and stops the programs
 //!   launched from a deck when its show ends.
@@ -166,9 +168,25 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         let (Some(data), Some(x)) = (data_of(shape), shape.xfrm) else { continue };
         let rect = screen_rect(view, x);
         let id = shape.id.0;
-        if let Some(p) = click
-            && rect.contains(p)
-        {
+        // A focusable, named stop over the picture, so Tab reaches the button and a screen
+        // reader finds it; clicks stay with the pointer check below (the show already routes them).
+        let response = ui.interact(rect, egui::Id::unique("edu.launch.show").with((f.doc_uid, id)), egui::Sense::focusable_noninteractive());
+        let running = launch::running(f.doc_uid, id);
+        let name = if data.label.is_empty() { data.file.clone() } else { data.label.clone() };
+        // The state goes in the name too: the access tree does not carry a button's `selected`.
+        let name = if running { format!("{name}, {}", tl!("running")) } else { name };
+        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, running, &name));
+        // Enter on the focused button (taken, so nothing else reads it). The runtime does not offer it
+        // as a window intent while this plain egui stop holds the focus.
+        let pressed = response.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+        if response.has_focus() {
+            // Two rings, dark then the theme's selection colour, so one contrasts with any slide.
+            let radius = rect.height() * 0.2;
+            let painter = ui.painter();
+            painter.rect_stroke(rect.expand(2.0), radius, egui::Stroke::new(3.0, rgb(edu_console::kind::BACKGROUND)), egui::StrokeKind::Outside);
+            painter.rect_stroke(rect.expand(5.0), radius, egui::Stroke::new(3.0, ui.visuals().selection.bg_fill), egui::StrokeKind::Outside);
+        }
+        if pressed || click.is_some_and(|p| rect.contains(p)) {
             if launch::running(f.doc_uid, id) {
                 launch::stop(f.doc_uid, id);
             } else if let Err(e) = launch::start(f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data) {

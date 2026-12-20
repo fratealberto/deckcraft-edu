@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   pane after seeing their commands and confirming.
 - **Tools pane** (`edu.tools`, `edu.setTool`, `edu.removeTool`, `edu.testTool`): edit and test
   the environments and runners of your `tools.toml` inside the app; comments are kept.
+- Launch buttons in the slide show work by keyboard (Tab, then Enter) and are read as buttons
+  named by their label, with "running" while their program runs.
 - **Launch buttons** (`edu.insertLaunch`, `edu.launch`, Edu tab ▸ Launch Button): a button that
   starts a demo program of the lesson's folder with your runner; click it in the slide show to
   start or stop the program; one instance at a time; programs stop when the show ends.

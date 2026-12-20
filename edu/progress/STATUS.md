@@ -46,7 +46,7 @@ confirm" and listed under **Deferred to the author** below.
 - [x] P4.5b diagnostics in the console (D-053) (exit code/signal, traceback lines → block lines,
   command used, Retry, failing line marked in the block in editor and show).
 - [x] P4.6 `edu.launch` button (D-054): pane, click in the show to start/stop, stop at show end.
-  GUI-checked. Gaps: keyboard activation in the show; animated-hidden buttons still clickable.
+  GUI-checked. Gap: animated-hidden buttons still clickable.
 - [x] P4.2 Tools pane (D-055): list, edit, save (one table, comments kept), delete, Test `--version`.
   GUI-checked on the test config. Renderers/providers not editable in the pane yet.
 - [x] P4.3 embedded copy (D-056): Embed in the Tools pane, notice on open, Import… → command shown
@@ -57,7 +57,7 @@ confirm" and listed under **Deferred to the author** below.
 Author 2026-12-20 night: "finish as much as possible without me; leave the questions for the
 morning". Small gaps, no decisions needed:
 - [x] G1 show console history (Up/Down while the field has focus).
-- [ ] G2 launch buttons pressed by keyboard in the show.
+- [x] G2 launch buttons pressed by keyboard in the show (Tab, Enter; named in the access tree).
 - [ ] G3 renderers editable in the Tools pane.
 
 ## Deferred to the author
