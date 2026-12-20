@@ -42,7 +42,10 @@ hidden and build folders skipped) that still has the selection (relink), else th
 
 Implemented in v1 (P1.6, P1.6b): `language`, `text`, `style.font` (default Courier New),
 `style.size_pt` (default 14, 4–200), `style.theme` (`light` default, `dark`), `style.line_numbers`
-(default false), `view` and `highlight`. The fallback pictures are always drawn at `view`'s size,
+(default false), `view` and `highlight`; `style.wrap` (P2.6, default false: long lines are cut at
+the window's edge; true: they continue on the next rows, which have no number and share the line's
+band; `first_line` and `highlight` still count file lines). `scroll_x`/`scroll_y` are reserved for
+the slide-show overlay (F1b/F12) and not read yet. The fallback pictures are always drawn at `view`'s size,
 which equals the shape's size, so they are never stretched; text outside the window is cut. Every other key is kept unchanged on
 rewrite (`#[serde(flatten)]`), so later fields never get lost by an older build.
 

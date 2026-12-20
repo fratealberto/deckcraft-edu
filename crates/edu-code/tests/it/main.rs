@@ -137,6 +137,7 @@ fn update_refuses_other_shapes_and_bad_parameters_without_changing_anything() {
         json!({"id": r["id"], "highlight": "1-3"}),
         json!({"id": r["id"], "first_line": 0}),
         json!({"id": r["id"], "line_numbers": "yes"}),
+        json!({"id": r["id"], "wrap": 1}),
         json!({"id": r["id"], "rect": [0, 0, 1e6, 10]}),
     ] {
         assert!(s.execute("edu.updateCode", &p).is_err(), "{p}");
@@ -361,4 +362,16 @@ fn code_edited_on_the_slide_goes_back_to_its_file_only_when_confirmed_and_safe()
     // A plain code block has no file to write to.
     let plain = s.execute("edu.insertCode", &json!({"text": "x = 1\n"})).unwrap()["id"].clone();
     assert!(s.execute("edu.writeSource", &json!({"id": plain})).is_err());
+}
+
+#[test]
+fn a_wrapped_block_shows_its_long_line_on_more_rows_in_the_same_window() {
+    let mut s = session();
+    let text = "values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]\n";
+    let r = s.execute("edu.insertCode", &json!({"text": text, "highlight": [1], "rect": [40, 40, 160, 120]})).unwrap();
+    let band = |s: &Session| svg_of(s, &shape(s, &r["id"])).matches("#ffeeaa").count();
+    assert_eq!(band(&s), 1);
+    s.execute("edu.updateCode", &json!({"id": r["id"], "wrap": true})).unwrap();
+    assert_eq!(code(&shape(&s, &r["id"])).style.wrap, Some(true));
+    assert!(band(&s) > 1, "the line's rows all carry its band");
 }

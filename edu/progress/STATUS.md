@@ -25,8 +25,15 @@ Phase 2 (autonomous run up to P2.6; the author watches the credit limit):
   also starts the show (craft-libs issue text in `/tmp/educheck/craft-libs-issue-2.md`).
 - [x] P2.5 Write-back: `edu.writeSource {id, confirm?}` → own line diff, refuses moved/changed/
   read-only files and parts with markers inside; pane "Write to File…" shows the diff (D-038).
-- [ ] P2.6 Style model: `wrap`, theme from deck tokens, deck-level presets (storage to decide),
-  `style.preset` resolution element → preset → defaults.
+- [ ] P2.6 Style model, in three commits:
+  - [x] a. `style.wrap`: long lines wrap at the window's width (continuation rows unnumbered,
+    bands and `first_line` stay on logical lines); pane checkbox.
+  - [ ] b. Deck presets: presentation tag `EDU_SETTINGS` (`{presets: {name: style}}`, round-trips
+    PPTX `p:custDataLst`); `edu_core::settings`, `ExtensionKind::fallback(envelope, &Context)`;
+    `style.preset` resolution element → preset → defaults; `edu.presets`, `edu.setPreset
+    {name, style|null}` (redraws users; deleting a used preset refused); pane preset picker.
+  - [ ] c. `theme: "deck"`: palette from the deck theme colours (lt1/dk1/accents), raised to 4.5:1.
+  - scroll_x/scroll_y: deferred to the slide-show overlay work (F1b/F12), noted in FORMATS.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

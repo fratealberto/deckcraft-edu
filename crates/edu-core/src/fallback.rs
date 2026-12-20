@@ -82,11 +82,14 @@ pub struct TextBlock<'a> {
     /// 0-based inclusive line ranges drawn on a band of `band`.
     pub bands: &'a [(usize, usize)],
     pub band: Rgb,
+    /// Lines longer than the window's width continue on the next rows (only with a `size`):
+    /// continuation rows have no number and share their line's band.
+    pub wrap: bool,
 }
 
 /// `lines` (each a sequence of spans) set in `style`, whole, as SVG and PNG.
 pub fn text_lines(lines: &[Vec<Span>], style: &TextStyle) -> Result<Fallback, Error> {
-    text_block(&TextBlock { lines, style, size: None, first_line: 0, numbers: None, bands: &[], band: [0, 0, 0] })
+    text_block(&TextBlock { lines, style, size: None, first_line: 0, numbers: None, bands: &[], band: [0, 0, 0], wrap: false })
 }
 
 /// `block` as SVG and PNG.
@@ -108,6 +111,57 @@ fn run(face: &deckcraft_fonts::FontFace, k: f64, text: &str, mut x: f64, baselin
     (path, x)
 }
 
+/// One row of the picture: a line, or the continuation of a wrapped one.
+struct Row {
+    /// The line's index (0-based).
+    line: usize,
+    /// The first row of its line (numbered).
+    starts: bool,
+    spans: Vec<Span>,
+}
+
+/// The rows of `b` from its first line, at most `room` of them; `fit` is the width a wrapped row
+/// may take, and `advance` the width of one character.
+fn rows(b: &TextBlock, room: usize, fit: Option<f64>, advance: &mut dyn FnMut(char) -> f64) -> Vec<Row> {
+    let mut out = Vec::new();
+    for (line, spans) in b.lines.iter().enumerate().skip(b.first_line) {
+        if out.len() >= room {
+            break;
+        }
+        let mut column = 0;
+        let spans: Vec<Span> = spans.iter().map(|sp| Span { text: expand_tabs(&sp.text, &mut column), color: sp.color }).collect();
+        let Some(fit) = fit else {
+            out.push(Row { line, starts: true, spans });
+            continue;
+        };
+        let mut row: Vec<Span> = Vec::new();
+        let mut x = 0.0;
+        let mut starts = true;
+        for sp in spans {
+            let mut piece = String::new();
+            for c in sp.text.chars() {
+                let w = advance(c);
+                // At least one character per row, so a narrow window still progresses.
+                if x + w > fit && x > 0.0 {
+                    if !piece.is_empty() {
+                        row.push(Span { text: std::mem::take(&mut piece), color: sp.color });
+                    }
+                    out.push(Row { line, starts, spans: std::mem::take(&mut row) });
+                    (starts, x) = (false, 0.0);
+                }
+                piece.push(c);
+                x += w;
+            }
+            if !piece.is_empty() {
+                row.push(Span { text: piece, color: sp.color });
+            }
+        }
+        out.push(Row { line, starts, spans: row });
+    }
+    out.truncate(room);
+    out
+}
+
 /// The SVG of `b` and its width and height in points.
 fn text_svg(b: &TextBlock) -> (String, f64, f64) {
     let style = b.style;
@@ -118,31 +172,32 @@ fn text_svg(b: &TextBlock) -> (String, f64, f64) {
     let pad = style.padding_pt;
     // Centre the font's ascent + descent in each line's pitch.
     let first_baseline = pad + (pitch - (ascent + descent) * k) / 2.0 + ascent * k;
-    let first = b.first_line.min(b.lines.len());
     let room = match b.size {
         Some((_, h)) => ((h - pad) / pitch).ceil().max(0.0) as usize,
         None => usize::MAX,
     };
-    let shown = &b.lines[first..][..room.min(b.lines.len() - first)];
-    // The gutter fits the widest number shown; numbers are right-aligned in it.
+    // The gutter fits the widest number that can be shown; numbers are right-aligned in it.
     let gutter = b.numbers.map(|_| {
-        let widest = (first + shown.len()).max(1).to_string().len();
+        let widest = (b.first_line + room.min(b.lines.len())).min(b.lines.len()).max(1).to_string().len();
         run(&face, k, &"0".repeat(widest), 0.0, 0.0).1 + style.size_pt
     });
     let text_x = pad + gutter.unwrap_or(0.0);
+    let fit = b.size.filter(|_| b.wrap).map(|(w, _)| (w - text_x - pad).max(0.0));
+    let mut widths = std::collections::HashMap::new();
+    let mut advance = |c: char| *widths.entry(c).or_insert_with(|| run(&face, k, c.encode_utf8(&mut [0; 4]), 0.0, 0.0).1);
+    let shown = rows(b, room, fit, &mut advance);
     let mut paths: Vec<(Rgb, BezPath)> = Vec::new();
     let mut widest: f64 = 0.0;
-    for (j, line) in shown.iter().enumerate() {
+    for (j, row) in shown.iter().enumerate() {
         let baseline = first_baseline + j as f64 * pitch;
-        if let (Some(color), Some(g)) = (b.numbers, gutter) {
-            let number = (first + j + 1).to_string();
+        if let (Some(color), Some(g), true) = (b.numbers, gutter, row.starts) {
+            let number = (row.line + 1).to_string();
             let width = run(&face, k, &number, 0.0, 0.0).1;
             paths.push((color, run(&face, k, &number, pad + g - style.size_pt - width, baseline).0));
         }
         let mut x = text_x;
-        let mut column = 0;
-        for span in line {
-            let (path, end) = run(&face, k, &expand_tabs(&span.text, &mut column), x, baseline);
+        for span in &row.spans {
+            let (path, end) = run(&face, k, &span.text, x, baseline);
             x = end;
             if !path.elements().is_empty() {
                 paths.push((span.color, path));
@@ -156,8 +211,8 @@ fn text_svg(b: &TextBlock) -> (String, f64, f64) {
     if let Some(bg) = style.background {
         let _ = write!(svg, "<rect width=\"{width:.2}\" height=\"{height:.2}\" fill=\"{}\"/>", hex(bg));
     }
-    for j in 0..shown.len() {
-        if b.bands.iter().any(|&(from, to)| (from..=to).contains(&(first + j))) {
+    for (j, row) in shown.iter().enumerate() {
+        if b.bands.iter().any(|&(from, to)| (from..=to).contains(&row.line)) {
             let y = pad + j as f64 * pitch;
             let _ = write!(svg, "<rect y=\"{y:.2}\" width=\"{width:.2}\" height=\"{pitch:.2}\" fill=\"{}\"/>", hex(b.band));
         }
@@ -248,7 +303,7 @@ mod tests {
     }
 
     fn block<'a>(lines: &'a [Vec<Span>], style: &'a TextStyle) -> TextBlock<'a> {
-        TextBlock { lines, style, size: None, first_line: 0, numbers: None, bands: &[], band: [255, 240, 160] }
+        TextBlock { lines, style, size: None, first_line: 0, numbers: None, bands: &[], band: [255, 240, 160], wrap: false }
     }
 
     #[test]
@@ -282,5 +337,20 @@ mod tests {
         let fallback = text_lines(&[], &style()).unwrap();
         assert!(fallback.width_pt > 0.0 && fallback.height_pt > 0.0);
         assert!(image::load_from_memory(&fallback.png).is_ok());
+    }
+
+    #[test]
+    fn wrapped_lines_continue_on_unnumbered_rows_that_share_the_band() {
+        let st = style();
+        let long = vec![vec![span("x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]", RED)], vec![span("y", BLUE)]];
+        let window = TextBlock { size: Some((120.0, 200.0)), numbers: Some(BLUE), bands: &[(0, 0)], ..block(&long, &st) };
+        let (cut, _, _) = text_svg(&window);
+        let (wrapped, w, _) = text_svg(&TextBlock { wrap: true, ..window });
+        assert_eq!(cut.matches("<rect y=").count(), 1, "unwrapped: one row on the band");
+        assert!(wrapped.matches("<rect y=").count() >= 3, "every row of the wrapped line is on the band");
+        assert_eq!(wrapped.matches("#0000dc").count(), cut.matches("#0000dc").count(), "no extra numbers on continuation rows");
+        assert!(w == 120.0);
+        let unwrapped_fit = TextBlock { wrap: true, size: None, ..window };
+        assert_eq!(text_svg(&unwrapped_fit).0.matches("<rect y=").count(), 1, "without a window there is nothing to wrap to");
     }
 }

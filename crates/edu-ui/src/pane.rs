@@ -52,6 +52,7 @@ struct Draft {
     size: f64,
     theme: String,
     line_numbers: bool,
+    wrap: bool,
     highlight: String,
     first_line: f64,
     /// The source file (empty: code typed on the slide) and selection as typed in the form.
@@ -80,6 +81,7 @@ impl Draft {
             size: data.style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
             theme: data.style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
             line_numbers: data.style.line_numbers.unwrap_or(false),
+            wrap: data.style.wrap.unwrap_or(false),
             highlight: ranges_text(&data.highlight),
             first_line: data.view.map_or(1, |v| v.first_line) as f64,
             path: data.source.as_ref().map(|s| s.path.clone()).unwrap_or_default(),
@@ -105,6 +107,7 @@ impl Draft {
             "size": self.size,
             "theme": self.theme,
             "line_numbers": self.line_numbers,
+            "wrap": self.wrap,
             "highlight": highlight,
             "first_line": self.first_line.max(1.0).round() as u64,
         });
@@ -345,6 +348,9 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
     number(ui, tl!("Size (pt)"), &mut draft.size);
     if let Some(on) = Checkbox::new(Bind::given(draft.line_numbers)).label(Word::plain(tl!("Line numbers"))).show(ui).events.committed() {
         draft.line_numbers = *on;
+    }
+    if let Some(on) = Checkbox::new(Bind::given(draft.wrap)).label(Word::plain(tl!("Wrap long lines"))).show(ui).events.committed() {
+        draft.wrap = *on;
     }
     Field::new(Word::plain(tl!("Highlighted lines"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Highlighted lines")), Bind::bound(&mut draft.highlight))

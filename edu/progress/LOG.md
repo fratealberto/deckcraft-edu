@@ -332,3 +332,9 @@ Entry format:
   the region was rewritten, markers kept, status back to ok/not edited.
 - Tests: round-trip replace(extract) = file (incl. CRLF), reindent, refusals; integration test for
   preview / confirm / read-only / drift / plain block.
+
+## 2026-12-20 — P2.6a style.wrap (F8)
+- `edu_core::fallback::TextBlock.wrap`: `text_svg` now lays out visual rows (tabs expanded first,
+  per-character advances cached); continuation rows unnumbered and banded with their line.
+- `style.wrap` in `CodeStyle`, `wrap` param on insert/update, pane checkbox "Wrap long lines".
+- Tests: edu-core rows/bands/numbers relation; edu-code wrapped block has more banded rows.

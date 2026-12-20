@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Wrap long lines** (Code Block pane checkbox, `wrap: true`): long lines continue on the next rows
+  instead of being cut at the block's edge.
 - **Write code back to its file**: after editing a file-backed block on the slide, **Write to File…**
   in the Code Block pane shows the changes and writes them on **Write**. Refused when the file
   changed meanwhile, moved or is read-only. Headless: `edu.writeSource {id, confirm?}`.

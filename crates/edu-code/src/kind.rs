@@ -79,6 +79,9 @@ pub struct CodeStyle {
     pub theme: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_numbers: Option<bool>,
+    /// Long lines continue on the next rows instead of being cut at the window's edge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrap: Option<bool>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
 }
@@ -170,6 +173,7 @@ pub fn fallback(data: &CodeData) -> Result<(Fallback, String), Error> {
         numbers: data.style.line_numbers.unwrap_or(false).then_some(h.muted),
         bands: &bands,
         band: h.band,
+        wrap: data.style.wrap.unwrap_or(false),
     };
     Ok((fallback::text_block(&block)?, h.syntax))
 }
