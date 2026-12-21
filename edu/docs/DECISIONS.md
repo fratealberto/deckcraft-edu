@@ -637,3 +637,9 @@ random per-start token in it, as notebook servers do). It listens on 127.0.0.1 o
 the runners of the user's `tools.toml` (never commands sent by a page or a deck), refuses
 requests without the token, and refuses other Origins. Details (token transport, embedded-tool
 trust over the web) are fixed when P4.7 starts.
+Addendum (author, 2026-12-21): the web build must also work **without** the server (opened from
+static hosting or a plain file). Then everything that needs the local machine (Run, launch
+buttons, the show console, tool tests, renderers that are local programs, doc providers) is
+disabled and says why, with the hint to start `edu-runner` (rule 15); viewing, editing and the
+stored outputs keep working. The page detects the server only when it is served by it (same
+origin, token in the URL).

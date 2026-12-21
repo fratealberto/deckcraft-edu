@@ -72,7 +72,8 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 - [ ] P4.5d "Interactive Console" in the show's context menu (new seam, register in SEAMS).
 - Then Phase 4b (native carrier): doc bundles are stored **inside the deck**, so P5.3 import and
   P5.4 wait for it. Providers run from `tools.toml` only on request, after confirmation.
-- P4.7 model decided (D-060): user-started server serving app + run API, URL with token printed.
+- P4.7 model decided (D-060): user-started server serving app + run API, URL with token printed. The web build also
+  works without the server; Run/Launch/console are then disabled with a hint.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With

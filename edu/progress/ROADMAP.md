@@ -64,7 +64,7 @@
 - [ ] P4.5d "Interactive Console" entry in the show's context menu (D-059; new seam)
 - [x] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop; D-054)
 - [ ] P4.6b Launch output on the slide: `console` field of `edu.launch` (D-059)
-- [ ] P4.7 `edu-runner` service started by the user: serves the web build and the run API on 127.0.0.1, prints a URL with a token, only `tools.toml` runners (D-060)
+- [ ] P4.7 `edu-runner` service started by the user: serves the web build and the run API on 127.0.0.1, prints a URL with a token, only `tools.toml` runners (D-060); the web build also runs without it, with the local features disabled and explained
 
 ## Phase 4d — Live demos (F12, F5d; D-027) — start only after the first demonstrator (P1.9) is stable and P4.4 exists
 - [ ] P4d.1 Measure the interop pipe: JPEG vs raw frames, throughput and camera-to-slide latency
