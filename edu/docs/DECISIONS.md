@@ -756,3 +756,35 @@ Date: 2026-12-21 · Refs: F6, P5.3c, D-061, C5 · decided while building (author
   common one (subheadings sit left of it). NAME → Brief, SYNOPSIS → Signature, option heads
   (leading `-` words) → Parameters, EXIT STATUS → Returns, EXAMPLES, SEE ALSO, others by title. A
   text without man headings (`--help`, pydoc of a function) becomes one Description text block.
+
+## D-065 — Edu panes as tabs of one Edu pane
+Date: 2026-12-21 · Refs: F14b, UX15 · author's choice (of: tabs for every pane, which needs a seam in upstream's dock)
+- Upstream shows one task pane at a time. Edu registers **one** extension pane (`edu`) whose body
+  is a tab bar plus the active tab's body (the existing pane bodies, unchanged). The old pane ids
+  stay as aliases that open the Edu pane on that tab (commands, ribbon buttons, saved views).
+- Selection follows: when the Edu pane is open and the selection becomes an Edu element, its tab
+  comes forward (once per selection change, so the user can still switch tab by hand).
+
+## D-066 — Labels are shape names
+Date: 2026-12-21 · Refs: F14c, UX16 · author's request, design decided while planning
+- A label is the shape's name (upstream's Selection pane and `shape.rename` already edit it), so
+  no new field and PowerPoint keeps it. Prefixes: `code`, `md`, `doc`, `diag`, `con`, `run`, `fig`;
+  the number is the lowest free one in the deck. Given at insert when the shape has no name;
+  names other than the default are never changed.
+- Links keep shape ids in payloads (renames don't break them); panes show and pick by label.
+- The tag over the selection is drawn by the Edu canvas hook (editor only) with theme tokens.
+
+## D-067 — More palettes and Edu application themes
+Date: 2026-12-21 · Refs: F8b, UX17, UX18 · author's request (code and application colours; rounder, compact, contrast, grouping)
+- Code palettes are our own values (Solarized's published palette is free to use), each checked
+  with the existing contrast function in a test (4.5:1 on background and band).
+- Application themes are `craft-design-theme` files (seeds, `shape.radius`, compact size) shipped
+  in `edu/themes/` and copied into the suite theme folder by `edu.installThemes` on request; no
+  change to upstream or craft-libs. Names are our own (hue words), no product names.
+
+## D-068 — Figures from code
+Date: 2026-12-21 · Refs: F5g, UX19 · author's choice (a linked figure element, not images in the console)
+- Opt-in per runner (`figures = true`). The run gets an empty temp folder in `EDU_FIGURES`; for
+  Python the runner also sets `MPLBACKEND=Agg` and puts a small startup hook on `PYTHONPATH` that
+  saves each `plt.show()` figure there. After the run the newest PNG/SVG goes into the
+  `edu.figure` linked to the block (inserted on first capture), one undo step.

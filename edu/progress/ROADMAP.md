@@ -97,6 +97,16 @@
 - [ ] UX13 Diagram pane: choose where a diagram is drawn — the local renderer of `tools.toml` when there is one, or kroki.io beside it (the source is sent online, so the choice is shown) (author 2026-12-21, later)
 - [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
 
+
+## Preview feedback 2 (author, 2026-12-21 evening)
+- [x] UX14 Docsets folder: status always "0 docsets", Import list not refreshed after Save (+ **Refresh Lists**); docset pages from the author's real docsets (numpydoc parameters, signature language, `printf` ranking); Runner/Environment lists include trusted deck tools; Import section shows its steps
+- [ ] UX15 One **Edu pane with tabs** (Code, Markdown, Diagram, Console, Launch, Documentation, Tools); the selected Edu element brings its tab forward; double-click opens it (F14b, D-065)
+- [ ] UX16 **Labels**: shape names `code#1`, `md#1`… given at insert (unique), a tag over the selected element in the editor, a **Label** field in each tab (`shape.rename`); console / launch / figure pick their code block **by label** (F14c, D-066)
+- [ ] UX17 Code-block palettes: Solarized light/dark and light/dark per hue (blue, green, amber, violet, rose), contrast-checked (F8b, D-067)
+- [ ] UX18 Edu application themes (theme files in several hues, rounder, compact, stronger accents) and `edu.installThemes`; Edu panes in titled collapsible groups (F8b, D-067)
+- [ ] UX19 Figures from code: `edu.figure` element, runner `figures = true`, matplotlib capture through `EDU_FIGURES` and `MPLBACKEND=Agg` + a `plt.show` hook; newest figure into the linked element after each run (F5g, D-068)
+- [ ] UX20 (= P5.6, moved up by the author) mini-editor (colour, font, format) on a text selection in Markdown and documentation elements
+- Windows note: the Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`, separate from WSL's `~/.config/deckcraft-edu/tools.toml` (README).
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
 Reworked by the author 2026-12-21 (D-061): one imported page per element, stored as static
