@@ -112,10 +112,15 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
     }
 }
 
-/// A double-click on a code block, Markdown text or diagram edits it instead of opening the Format pane.
+/// A double-click on an Edu element opens the Edu pane on its tab instead of the Format pane, and
+/// a code block, Markdown text or diagram is also edited on the slide.
 pub(crate) fn frame(app: &mut SlideApp) {
     let format = |r: &UiRequest| matches!(r, UiRequest::Pane { id } if id == "format");
-    if app.session.ui_requests.iter().any(format) && open(app) {
+    if !app.session.ui_requests.iter().any(format) {
+        return;
+    }
+    let edits = open(app);
+    if crate::tabs::open_selected(app) || edits {
         app.session.ui_requests.retain(|r| !format(r));
     }
 }

@@ -19,6 +19,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **One Edu pane with tabs** (Code, Markdown, Diagram, Launch, Docs, Tools): every Edu pane now
+  shows the tab row and opens in the same place. While it is open, selecting an Edu element brings
+  its tab forward; a double-click on an Edu element opens the pane on its tab (and edits code,
+  Markdown and diagrams on the slide as before).
 - **Documentation from a command** (`man`, `pydoc`, PowerShell `Get-Help`): Documentation pane ▸
   Source ▸ *A command*, from `[docs.providers]` entries of your `tools.toml` (examples in
   `edu/templates/tools.full.example.toml`); man pages become the usual sections (options as

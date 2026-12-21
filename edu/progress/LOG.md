@@ -833,3 +833,12 @@ Entry format:
   documentation lookups still use the user's file only, so the Import list filters `from: deck`.
 - Real docsets checked (NumPy, C): numpydoc nested `dl` parameters (test), `=<no value>` not C++,
   page titles fenced `text`, comma-list names ranked after exact matches. Refs: F6, P5.4.
+
+## 2026-12-21 — UX15 Edu pane with tabs
+- `edu-ui/src/tabs.rs`: the six Edu pane ids share the title "Edu" and draw a `Segmented` tab row
+  (upstream's Format pane pattern; icons only when narrow, names in the access tree) before their
+  body; a pick runs `view.pane`. `frame` follows the selection once per change while an Edu tab is
+  open; `overlay::frame` turns a double-click's Format request into the element's tab. Checked in
+  the app (Docs tab open → select the code block → Code tab). Refs: F14b, D-065.
+- Noticed: the demo's slide 1 shows its layout's empty title placeholders behind the text (fix in
+  the demo generator).

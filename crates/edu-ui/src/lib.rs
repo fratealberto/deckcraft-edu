@@ -54,19 +54,13 @@ mod pane;
 mod repl;
 pub mod show;
 mod tab;
+mod tabs;
 mod tools_pane;
 
-use deckcraft_ui_egui::extensions::{Extension, ExtensionPane, ExtensionTab, register_extension};
+use deckcraft_ui_egui::extensions::{Extension, ExtensionTab, register_extension};
 
 static EXTENSION: Extension = Extension {
-    panes: &[
-        ExtensionPane { id: pane::ID, title: "Code Block", body: pane::body },
-        ExtensionPane { id: md_pane::ID, title: "Markdown Text", body: md_pane::body },
-        ExtensionPane { id: diag_pane::ID, title: "Diagram", body: diag_pane::body },
-        ExtensionPane { id: launch::ID, title: "Launch Button", body: launch::body },
-        ExtensionPane { id: tools_pane::ID, title: "Tools", body: tools_pane::body },
-        ExtensionPane { id: docs_pane::ID, title: "Documentation", body: docs_pane::body },
-    ],
+    panes: tabs::PANES,
     ribbon_tab: Some(ExtensionTab { id: tab::ID, title: "Edu", body: tab::body }),
     shape_menu: Some(shape_menu),
     canvas: Some(canvas),
@@ -96,6 +90,7 @@ fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craf
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     overlay::frame(app);
+    tabs::frame(app);
     console::frame(app);
     launch::frame(app);
     tools_pane::frame(app);
