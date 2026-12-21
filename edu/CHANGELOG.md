@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **One console in the slide show for the interactive prompt and launched programs**: a launch
+  button's program shows its output there and reads your answers (`input()`); the console can be
+  minimized to a strip (which shows "Waiting for input" when the program asks) and restored;
+  **Console** button in the show's control bar; button setting `console` (open, minimized,
+  none) and `edu.launchInput` for automation.
+- A prompt and its answer now share a line in every console (`name? Ada`, `>>> 6*7`).
 - **Interactive console in the slide show** (Ctrl+J; `edu.replStart` and friends; Up/Down history): try code live
   in a Python prompt (or another runner with `repl` arguments) over the slide.
 - After a failed run, the **line of the error** is marked in the code block (editor and slide

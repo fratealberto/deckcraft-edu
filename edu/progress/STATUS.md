@@ -63,13 +63,23 @@ morning". Small gaps, no decisions needed:
 - [x] G4 launch buttons hidden by an animation can't be pressed (nor reached by Tab).
 - [x] G3 renderers editable in the Tools pane (+ reload on file change, quote fix in argument fields).
 
+Author 2026-12-21: "start with the console seam; it must be minimisable when not needed and
+interactive when a program asks for input (STDIN); then P3.8 and the following":
+- [x] C1 `edu.launch` field `console`: `open` (default) | `minimized` | `none`; with a console the
+  program gets a piped stdin (edu-console/launch.rs, FORMATS, tests).
+- [x] C2 one show console panel (edu-ui/repl.rs): source = REPL or a launched program; states
+  hidden/open/minimized; title buttons Minimize/Restore and Close (stops the REPL, only hides a
+  launched program); input field → stdin of the shown program; Ctrl+J: start REPL / toggle.
+- [x] C3 seam S5 `show_bar` hook (extensions.rs + show/bars.rs) → "Console" toggle in the show bar
+  (instead of a context menu: the show has none upstream).
+- [x] C4 GUI check (show: REPL, minimise, launch with `input()`), checkpoint.
+
 ## Decided with the author 2026-12-21 (D-059, D-060)
 D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order):
 - [ ] P3.8 Edu tab buttons icon-only (label as tooltip + access name); "Panes" drop-down if still too wide.
 - [ ] P4.3b deck tools usable without a global entry/`tools.toml`; first use → Use the Deck's Tools /
   Also Copy to My Tools / Cancel (C5); the user's entry wins when both exist.
-- [ ] P4.6b launch output on the slide (`console` field of `edu.launch`).
-- [ ] P4.5d "Interactive Console" in the show's context menu (new seam, register in SEAMS).
+- [x] P4.6b, P4.5d done with C1–C4 (one show console; Console button in the show bar).
 - Then Phase 4b (native carrier): doc bundles are stored **inside the deck**, so P5.3 import and
   P5.4 wait for it. Providers run from `tools.toml` only on request, after confirmation.
 - P4.7 model decided (D-060): user-started server serving app + run API, URL with token printed. The web build also

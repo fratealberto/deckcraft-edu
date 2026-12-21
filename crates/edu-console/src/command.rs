@@ -344,7 +344,7 @@ pub(crate) fn state_name(state: &State) -> &'static str {
 
 /// The status line of a run that ended, with where a traceback points in the block (F5e). Plain
 /// words only: the console's monospace fonts lack symbols such as ✔.
-pub(crate) fn status(snap: &run::Snapshot, first_line: Option<usize>) -> String {
+pub fn status(snap: &run::Snapshot, first_line: Option<usize>) -> String {
     let t = format!("{:.1} s", snap.elapsed.as_secs_f64());
     let mut line = match &snap.state {
         State::Running => "running…".to_string(),

@@ -68,6 +68,7 @@ static EXTENSION: Extension = Extension {
     frame: Some(frame),
     show_step: Some(show::step),
     show_overlay: Some(show::overlay),
+    show_bar: Some(repl::show_bar),
     leave: Some(console::leave),
 };
 

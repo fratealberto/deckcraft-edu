@@ -606,9 +606,17 @@ path; an env that needs activation uses an explicit prefix such as
 `micromamba` is not on a non-interactive PATH), D-053 (runs outside the document), D-055 (the
 Tools pane writes the user's `tools.toml`).
 Changes:
-- **D-054 launch output:** the launched program's output is shown on the slide again: the
-  FORMATS `console` field of `edu.launch` is implemented (a console element linked to the button
-  shows the live output and keeps the last output, as `edu.run` does).
+- **D-054 launch output:** the launched program's output is shown in the show again, in the
+  **same show console** as the interactive prompt (one panel, not a console element on the
+  slide: a demo's output is live state, and the author asked that it can be minimised when not
+  needed and answer the program's questions). `edu.launch` field `console`: `open` (default),
+  `minimized`, `none`; with a console the program's stdin is the console's input field
+  (`edu.launchInput` for automation). The panel's title strip has Minimize/Restore and Close;
+  Close stops the interactive prompt but only hides a launched program. Minimised, the strip
+  says "Waiting for input" when the program has printed a prompt without a line break.
+- Prompts: `edu_tools::run` keeps the text after the last line break in the run's record, and
+  a line sent joins the waiting prompt (`name? Ada`, `>>> 6*7`): this also ends D-057's
+  `>>> >>>` limit.
 - **D-056 deck tools are usable without a global config.** Order: the user's `tools.toml` entry
   wins when both exist (it carries this machine's paths); otherwise the deck's embedded entry is
   used, also when there is no `tools.toml` at all. C5: the first Run/Launch that needs an
@@ -616,8 +624,9 @@ Changes:
   deck file while the app runs; nothing written), **Also Copy to My Tools** (writes the entries
   to the user's `tools.toml`), **Cancel**. Nothing goes into the global file without that
   explicit choice. Automation needs `confirm: true` for the same step.
-- **D-057 menu entry:** besides Ctrl+J, the show's context menu gets an "Interactive Console"
-  entry; this needs a small seam in upstream's show menu (to register in SEAMS).
+- **D-057 menu entry:** besides Ctrl+J, the show offers the console with the mouse. Done as a
+  **Console** toggle in the show's floating control bar (S5 `show_bar` hook): upstream's show
+  has no context menu, and adding one would be a large seam.
 - **D-058 bundle storage: inside the deck.** Imported doc bundles are stored in the deck file, so
   a lesson travels with its documentation. Bundles are large (tens of MB), so this needs the
   native carrier of Phase 4b (D-024): Phase 4b moves before P5.3 import and P5.4. Reading a

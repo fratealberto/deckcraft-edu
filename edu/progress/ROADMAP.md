@@ -61,9 +61,9 @@
 - [x] P4.5 `edu.console` element + Run button on `edu.code`
 - [x] P4.5b Run diagnostics on screen (F5e), first part: exit code/signal, command used, error line of the code, Run again (D-053); the failing line is marked in the block (editor and show)
 - [x] P4.5c Interactive console in the slide show (F5f; D-057; Ctrl+J): context-menu/keyboard entry, REPL of a `tools.toml` runtime with its start-up commands, panel/overlay, stops with the show
-- [ ] P4.5d "Interactive Console" entry in the show's context menu (D-059; new seam)
+- [x] P4.5d Console toggle in the show's control bar (D-059; S5 `show_bar`); console minimisable
 - [x] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop; D-054)
-- [ ] P4.6b Launch output on the slide: `console` field of `edu.launch` (D-059)
+- [x] P4.6b Launch output and input in the show console: `console` field of `edu.launch` (D-059)
 - [ ] P4.7 `edu-runner` service started by the user: serves the web build and the run API on 127.0.0.1, prints a URL with a token, only `tools.toml` runners (D-060); the web build also runs without it, with the local features disabled and explained
 
 ## Phase 4d — Live demos (F12, F5d; D-027) — start only after the first demonstrator (P1.9) is stable and P4.4 exists

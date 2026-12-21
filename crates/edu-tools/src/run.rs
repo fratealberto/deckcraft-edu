@@ -86,6 +86,9 @@ pub struct Snapshot {
     pub state: State,
     pub elapsed: Duration,
     pub stdin: bool,
+    /// The program reads input and has printed a prompt (text without a line break) since the
+    /// last line sent: it is probably waiting for an answer.
+    pub prompt: bool,
 }
 
 #[derive(Default)]
@@ -97,8 +100,9 @@ struct Record {
     started: Option<std::time::Instant>,
     ended: Option<Duration>,
     stop: bool,
-    /// Text after the last line break of stdout and stderr (a prompt waiting for input).
-    partial: [String; 2],
+    /// Bytes after the last line break of stdout and stderr (a prompt waiting for input). Kept
+    /// here, not in the readers, so `send` can put a prompt and its answer on one line.
+    partial: [Vec<u8>; 2],
     #[cfg(not(target_arch = "wasm32"))]
     stdin: Option<std::process::ChildStdin>,
 }
@@ -120,6 +124,11 @@ impl Record {
             self.dropped += 1;
         }
     }
+}
+
+/// `bytes` as text, without the line-end characters.
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).trim_end_matches(['\n', '\r']).to_string()
 }
 
 type Shared = Arc<Mutex<Record>>;
@@ -145,13 +154,23 @@ pub fn snapshot(id: u64) -> Option<Snapshot> {
     let stdin = r.stdin.is_some();
     #[cfg(target_arch = "wasm32")]
     let stdin = false;
+    let prompt = stdin && r.partial.iter().any(|p| !p.is_empty());
     let mut lines: Vec<(Stream, String)> = r.lines.iter().cloned().collect();
-    for (stream, text) in [(Stream::Out, &r.partial[0]), (Stream::Err, &r.partial[1])] {
-        if !text.is_empty() {
-            lines.push((stream, text.clone()));
+    for (stream, bytes) in [(Stream::Out, &r.partial[0]), (Stream::Err, &r.partial[1])] {
+        if !bytes.is_empty() {
+            lines.push((stream, text(bytes)));
         }
     }
-    Some(Snapshot { id, command: r.command.clone(), lines, dropped: r.dropped, state: r.state.clone().unwrap_or(State::Running), elapsed, stdin })
+    Some(Snapshot {
+        id,
+        command: r.command.clone(),
+        lines,
+        dropped: r.dropped,
+        state: r.state.clone().unwrap_or(State::Running),
+        elapsed,
+        stdin,
+        prompt,
+    })
 }
 
 /// Ask run `id` to end; `false` when there is no such run or it already ended.
@@ -276,7 +295,10 @@ mod desktop {
             r.stdin = None;
             return Err(Error::Plan(format!("the program no longer reads input: {e}")));
         }
-        r.push(Stream::In, text.to_string());
+        // The prompt waiting on the line (`name? `, Python's `>>> `) goes with its answer, as a
+        // terminal shows it.
+        let prompt: Vec<u8> = r.partial.iter_mut().flat_map(std::mem::take).collect();
+        r.push(Stream::In, format!("{}{text}", super::text(&prompt)));
         Ok(())
     }
 
@@ -284,31 +306,27 @@ mod desktop {
     /// (so a prompt shows before its input is typed).
     fn read(mut pipe: Box<dyn Read + Send>, stream: Stream, run: &Shared) {
         let slot = usize::from(stream == Stream::Err);
-        let mut pending: Vec<u8> = Vec::new();
         let mut chunk = [0u8; 8192];
         loop {
             let n = pipe.read(&mut chunk).unwrap_or(0);
+            let mut r = lock(run);
             if n == 0 {
-                let mut r = lock(run);
-                if !pending.is_empty() {
-                    r.push(stream, String::from_utf8_lossy(&pending).trim_end_matches('\r').to_string());
+                let rest = std::mem::take(&mut r.partial[slot]);
+                if !rest.is_empty() {
+                    r.push(stream, super::text(&rest));
                 }
-                r.partial[slot].clear();
                 return;
             }
-            pending.extend_from_slice(chunk.get(..n).unwrap_or_default());
-            let mut r = lock(run);
-            while let Some(at) = pending.iter().position(|b| *b == b'\n') {
-                let line: Vec<u8> = pending.drain(..=at).collect();
-                r.push(stream, String::from_utf8_lossy(&line).trim_end_matches(['\n', '\r']).to_string());
+            r.partial[slot].extend_from_slice(chunk.get(..n).unwrap_or_default());
+            while let Some(at) = r.partial[slot].iter().position(|b| *b == b'\n') {
+                let line: Vec<u8> = r.partial[slot].drain(..=at).collect();
+                r.push(stream, super::text(&line));
             }
             // A partial line too long to wait for becomes a line of its own.
-            if pending.len() > MAX_LINE {
-                let text = String::from_utf8_lossy(&pending).into_owned();
-                pending.clear();
-                r.push(stream, text);
+            if r.partial[slot].len() > MAX_LINE {
+                let rest = std::mem::take(&mut r.partial[slot]);
+                r.push(stream, super::text(&rest));
             }
-            r.partial[slot] = String::from_utf8_lossy(&pending).trim_end_matches('\r').to_string();
         }
     }
 
@@ -438,8 +456,14 @@ mod desktop {
                 assert!(std::time::Instant::now() < until, "{:?}", snapshot(id).unwrap().lines);
                 std::thread::sleep(Duration::from_millis(10));
             }
+            assert!(snapshot(id).unwrap().prompt, "a prompt is waiting for its answer");
             send(id, "x").unwrap();
-            assert!(wait(id, Duration::from_secs(5)).unwrap().state.ok());
+            assert!(!snapshot(id).unwrap().prompt, "answered");
+            let s = wait(id, Duration::from_secs(5)).unwrap();
+            assert!(s.state.ok());
+            // The prompt and its answer share a line, as in a terminal; the prompt is not shown again.
+            let texts: Vec<&str> = s.lines.iter().map(|(_, t)| t.as_str()).collect();
+            assert_eq!(texts, ["name? x", "ok"], "{:?}", s.lines);
             assert!(start(&plan("/no/such/program", &[]), None).is_err());
         }
     }

@@ -10,7 +10,8 @@
 //! - [`LaunchData`] is the payload (FORMATS.md §1), [`fallback`] draws it as a button.
 //! - [`start`], [`stop`] and [`running`] work without a `Session`, so the show (which has no
 //!   session) uses them too; the commands wrap them.
-//! - `edu.insertLaunch`, `edu.updateLaunch`, `edu.launch`, `edu.stopLaunch`, `edu.launchStatus`,
+//! - `edu.insertLaunch`, `edu.updateLaunch`, `edu.launch`, `edu.stopLaunch`, `edu.launchInput`,
+//!   `edu.launchStatus`,
 //!   and `edu.runners` (the runners and environments of `tools.toml`, for pickers).
 //!
 //! A program only starts on a click or a command, from the user's tools (C5).
@@ -69,6 +70,7 @@ const UPDATE: &str = "edu.updateLaunch";
 const LAUNCH: &str = "edu.launch";
 const STOP: &str = "edu.stopLaunch";
 const STATUS: &str = "edu.launchStatus";
+const INPUT: &str = "edu.launchInput";
 const RUNNERS: &str = "edu.runners";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -86,6 +88,9 @@ pub struct LaunchData {
     pub env: Option<String>,
     #[serde(default = "yes")]
     pub single_instance: bool,
+    /// How the show's console shows the program's output and takes its input (D-059).
+    #[serde(default, skip_serializing_if = "ConsoleMode::is_default")]
+    pub console: ConsoleMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size_pt: Option<f64>,
     /// The button's size in points (the shape's), so the label is never stretched.
@@ -97,6 +102,26 @@ pub struct LaunchData {
 
 fn yes() -> bool {
     true
+}
+
+/// Where a launched program's output goes. With a console the program's standard input is the
+/// console's input field, so `input()` works; without one it reads nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ConsoleMode {
+    /// The show's console opens on the program.
+    #[default]
+    Open,
+    /// The show's console follows the program, reduced to its title strip until opened.
+    Minimized,
+    /// No console: the output is kept for `edu.launchStatus` only.
+    None,
+}
+
+impl ConsoleMode {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 impl LaunchData {
@@ -200,6 +225,12 @@ pub fn stop(uid: u64, id: u32) -> bool {
     list.into_iter().fold(false, |any, r| run::stop(r) | any)
 }
 
+/// Type `line` into the running program of button `id` (its console's input field).
+pub fn send(uid: u64, id: u32, line: &str) -> Result<(), String> {
+    let run = last_run(uid, id).filter(|_| running(uid, id)).ok_or("the button's program is not running")?;
+    run::send(run, line).map_err(|e| e.to_string())
+}
+
 /// Stop every program started by a launch button of document `uid` (the show ended).
 pub fn stop_document(uid: u64) {
     let ids: Vec<u32> = runs().keys().filter(|(u, _)| *u == uid).map(|(_, id)| *id).collect();
@@ -231,6 +262,7 @@ pub fn plan_for(deck_dir: Option<&Path>, data: &LaunchData) -> Result<(Plan, Str
     let mut planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| e.to_string())?;
     planned.args.extend(data.args.iter().cloned());
     planned.timeout_s = None;
+    planned.stdin = data.console != ConsoleMode::None;
     Ok((planned.clone(), marker(&planned, &file)))
 }
 
@@ -288,7 +320,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             INSERT,
             "Insert Launch Button",
-            "{file: program, relative to the deck's folder, label?, args?: [string], runner?, env?, single_instance?: bool (default true), size?: pt, rect?: [x,y,w,h]} → {id}",
+            "{file: program, relative to the deck's folder, label?, args?: [string], runner?, env?, single_instance?: bool (default true), console?: \"open\"|\"minimized\"|\"none\" (default open; the show's console shows the output and sends its input line to the program), size?: pt, rect?: [x,y,w,h]} → {id}",
             has_slide,
             insert,
             true,
@@ -297,7 +329,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             UPDATE,
             "Update Launch Button",
-            "{id, file?, label?, args?, runner?, env?, single_instance?, size?, rect?} → {id}",
+            "{id, file?, label?, args?, runner?, env?, single_instance?, console?, size?, rect?} → {id}",
             has_slide,
             update,
             true,
@@ -313,6 +345,15 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             false,
         ),
         spec(STOP, "Stop Launched Program", "{id} → {stopped: bool}", always, stop_cmd, false, false),
+        spec(
+            INPUT,
+            "Type into Launched Program",
+            "{id, text} → {} (a line to the program's standard input; refused when its button has `console: \"none\"`)",
+            has_doc,
+            input_cmd,
+            false,
+            false,
+        ),
         spec(STATUS, "Launch Status", "{id} → {running: bool, run?, state?, status?, lines?: [{s, t}] (the last 50)}", has_doc, status, false, false),
         spec(
             RUNNERS,
@@ -346,6 +387,9 @@ fn apply(cmd: &str, p: &Value, data: &mut LaunchData) -> Result<(), EngineError>
     }
     if let Some(b) = p.get("single_instance").filter(|v| !v.is_null()) {
         data.single_instance = b.as_bool().ok_or_else(|| bad(cmd, "`single_instance` must be true or false"))?;
+    }
+    if let Some(c) = p.get("console").filter(|v| !v.is_null()) {
+        data.console = serde_json::from_value(c.clone()).map_err(|_| bad(cmd, "`console` must be \"open\", \"minimized\" or \"none\""))?;
     }
     if let Some(s) = p.get("size").filter(|v| !v.is_null()) {
         data.size_pt = Some(s.as_f64().ok_or_else(|| bad(cmd, "`size` must be a number"))?);
@@ -387,6 +431,7 @@ fn insert(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         runner: String::new(),
         env: None,
         single_instance: true,
+        console: ConsoleMode::Open,
         size_pt: None,
         view: None,
         other: Map::new(),
@@ -443,6 +488,13 @@ fn launch(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
 fn stop_cmd(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let id = id_param(STOP, p)?;
     Ok(json!({"stopped": stop(s.doc()?.uid, id)}))
+}
+
+fn input_cmd(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let id = id_param(INPUT, p)?;
+    let text = string(INPUT, p, "text")?.ok_or_else(|| bad(INPUT, "`text` is required"))?;
+    send(s.doc()?.uid, id, &text).map_err(|e| bad(INPUT, e))?;
+    Ok(json!({}))
 }
 
 fn status(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {

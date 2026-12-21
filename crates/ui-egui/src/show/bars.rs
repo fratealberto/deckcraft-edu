@@ -59,6 +59,7 @@ pub(crate) fn show(ui: &mut Ui, show: &Show, doc: &Presentation, room: Rect, now
                 ToggleButton::command(ShowCommands::White).label(Word::plain("White")).show(ui);
                 ToggleButton::command(ShowCommands::Grid).label(Word::plain("All")).show(ui);
                 ToggleButton::command(ShowCommands::Zoom).show(ui);
+                crate::extensions::show_bar(ui); // EDU-SEAM(S5): extension controls (D-059)
                 Button::command(ShowCommands::End).label(Word::plain("End")).show(ui);
             },
         );

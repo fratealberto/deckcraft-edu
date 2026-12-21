@@ -116,6 +116,7 @@ pub(crate) fn frame(app: &mut SlideApp) {
         (Some(was), false) => {
             launch::stop_document(was);
             edu_console::repl::stop();
+            crate::repl::reset();
             *showing = None;
         }
         _ => {}
@@ -198,8 +199,13 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         if pressed || click.is_some_and(|p| rect.contains(p)) {
             if launch::running(f.doc_uid, id) {
                 launch::stop(f.doc_uid, id);
-            } else if let Err(e) = launch::start(f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data) {
-                ui.data_mut(|d| d.insert_temp(notice_key, (id, e, now)));
+            } else {
+                match launch::start(f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data) {
+                    Ok((run, _)) => crate::repl::follow_launch(run, data.caption(), data.console),
+                    Err(e) => {
+                        ui.data_mut(|d| d.insert_temp(notice_key, (id, e, now)));
+                    }
+                }
             }
         }
         if launch::running(f.doc_uid, id) {
@@ -275,6 +281,8 @@ struct Draft {
     runner: String,
     env: String,
     single_instance: bool,
+    /// `open`, `minimized` or `none` (the payload's `console`).
+    console: String,
     runners: Vec<String>,
     envs: Vec<String>,
     seen: Option<LaunchData>,
@@ -292,7 +300,7 @@ impl Draft {
                 (vec![], vec![])
             }
         };
-        let mut d = Draft { loaded: Some(id), runners, envs, single_instance: true, ..Draft::default() };
+        let mut d = Draft { loaded: Some(id), runners, envs, single_instance: true, console: "open".into(), ..Draft::default() };
         if let Some(data) = data {
             d.file = data.file.clone();
             d.label = data.label.clone();
@@ -300,6 +308,7 @@ impl Draft {
             d.runner = data.runner.clone();
             d.env = data.env.clone().unwrap_or_default();
             d.single_instance = data.single_instance;
+            d.console = serde_json::to_value(data.console).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
             d.seen = Some(data.clone());
         }
         d
@@ -342,6 +351,12 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     {
         draft.single_instance = *on;
     }
+    let consoles = [
+        Entry::new("open".to_string(), tl!("Show its output and input in the show")),
+        Entry::new("minimized".to_string(), tl!("Minimized: open it when needed")),
+        Entry::new("none".to_string(), tl!("None: the program reads no input")),
+    ];
+    crate::pane::select(ui, tl!("Console"), &mut draft.console, &consoles);
     let running = target.is_some_and(|id| app.session.active().is_some_and(|d| launch::running(d.uid, id)));
     let (mut submit, mut start, mut stop) = (false, false, false);
     Row::new().show(ui, |ui, _| {
@@ -357,7 +372,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     if submit {
         let mut params = json!({
             "file": draft.file.trim(), "label": draft.label, "args": split_args(&draft.args),
-            "runner": draft.runner, "env": draft.env, "single_instance": draft.single_instance,
+            "runner": draft.runner, "env": draft.env, "single_instance": draft.single_instance, "console": draft.console,
         });
         let command = match target {
             Some(id) => {

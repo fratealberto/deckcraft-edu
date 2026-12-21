@@ -113,6 +113,7 @@ anything (C5). Opening a deck never runs a console.
 { "label": "Webcam demo", "runner": "python-win", "env": "devel",
   "file": "demo/webcam_edges.py", "args": ["--camera", "0"],
   "single_instance": true,     // a new launch stops the previous one (default true)
+  "console": "open",           // "open" (default) | "minimized" | "none" (D-059)
   "size_pt": 18,               // label size (optional)
   "view": [200, 48] }          // the button's size in points (written by the app)
 ```
@@ -120,7 +121,11 @@ anything (C5). Opening a deck never runs a console.
   `extensions` list the file's, with its `default_env`.
 - The working directory is the file's folder; the runner's `timeout_s` does not apply.
 - The shape gets the action `PlayMedia` (a click in the show does not advance, D-054).
-- `console` and `style` (earlier drafts) are not implemented; unknown fields are kept.
+- `console`: the show's console follows the program: `open` shows it, `minimized` keeps it to
+  its title strip until opened, `none` shows nothing. With a console the program's standard input
+  is the console's input field (`input()` works; `edu.launchInput` for automation); with `none`
+  it reads nothing. Omitted when `open`.
+- `style` (an earlier draft) is not implemented; unknown fields are kept.
 
 ### `edu.diagram` v1
 `{ "renderer": "kroki", "language": "plantuml", "source": "…", "svg": "<svg …>…</svg>" }`

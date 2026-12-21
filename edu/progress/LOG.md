@@ -572,3 +572,19 @@ Entry format:
   icon-only (P3.8).
 - D-060: P4.7 runner = user-started local server serving the web build and the run API, URL with
   token printed at start.
+
+## 2026-12-21 — One show console: launched programs, minimise, input (P4.5d, P4.6b)
+- `edu-console/launch.rs`: `console` field (`open`/`minimized`/`none`), piped stdin unless
+  `none`, `edu.launchInput`.
+- `edu-tools/run.rs`: the partial line lives in the run's record; `send` joins it with the
+  answer (`choice? 2`, `>>> 6*7`, ending D-057's `>>> >>>`); `Snapshot::prompt`.
+- `edu-ui/repl.rs`: one panel for the interactive prompt or a launched program; Minimize/
+  Restore/Close in the title strip (dark theme scope, as the show bars); minimised strip says
+  "Waiting for input"; Ctrl+J and the show bar's Console button toggle; Launch pane picks the mode.
+- Seam S5 grows `show_bar` (`show/bars.rs`, before End). Upstream's show has no context menu.
+- GUI check: launch `ask.py` → console opens on "choice?", typed 2 and a name → "you chose 2,
+  Carlo"; minimise → strip; restore; Close; Console button → Python prompt, `6*7` → 42; no click
+  on the console's controls advanced the slide. First try painted nothing: a `Stack` without
+  `fill()` clipped the panel.
+- Tests: edu-console integration (launch reads input; `none` reads nothing; bad mode refused),
+  edu-tools unit (prompt joins its answer, `prompt` flag).

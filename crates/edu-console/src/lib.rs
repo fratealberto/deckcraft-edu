@@ -28,7 +28,7 @@ pub mod launch;
 pub mod repl;
 mod tools;
 
-pub use command::{finished, run_of};
+pub use command::{finished, run_of, status};
 
 static CONSOLE: kind::ConsoleKind = kind::ConsoleKind;
 static LAUNCH: launch::LaunchKind = launch::LaunchKind;

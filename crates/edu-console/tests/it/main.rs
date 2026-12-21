@@ -126,6 +126,28 @@ fn a_launch_button_restarts_its_single_program_and_stops_it() {
 }
 
 #[test]
+fn a_launched_program_reads_the_consoles_input_unless_the_button_has_none() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-launch-input-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("ask.sh");
+    std::fs::write(&file, "printf 'name? '\nread name\necho hello $name\n").unwrap();
+    let id = s.execute("edu.insertLaunch", &json!({"file": file})).unwrap()["id"].clone();
+    let run = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+    s.execute("edu.launchInput", &json!({"id": id, "text": "Ada"})).unwrap();
+    let done = edu_tools::run::wait(run, std::time::Duration::from_secs(10)).unwrap();
+    let text: Vec<&str> = done.lines.iter().map(|(_, t)| t.as_str()).collect();
+    assert!(text.iter().any(|t| t.contains("hello Ada")), "{text:?}");
+    s.execute("edu.updateLaunch", &json!({"id": id, "console": "none"})).unwrap();
+    let run = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+    assert!(s.execute("edu.launchInput", &json!({"id": id, "text": "Ada"})).is_err(), "no console, no input");
+    let done = edu_tools::run::wait(run, std::time::Duration::from_secs(10)).unwrap();
+    assert!(done.state.finished() && !done.lines.iter().any(|(_, t)| t.contains("hello Ada")));
+    assert!(s.execute("edu.updateLaunch", &json!({"id": id, "console": "maybe"})).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_tools_commands_change_one_entry_keep_comments_and_test_it() {
     let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut s = session();
