@@ -13,7 +13,13 @@
 //!   same name unless `replace` is set: the copy comes from the deck's author, and a runner is a
 //!   program that will run on this computer (C5).
 //!
-//! Nothing of the copy is ever run directly: runs read only the user's file.
+//! - `edu.trustDeckTools {confirm: true, copy?: bool}` lets runs use the copy's entries the
+//!   user lacks, for this open document while the app runs (D-059), after the user has seen
+//!   their commands; with `copy` they are also written into the user's `tools.toml`.
+//!
+//! Runs read [`tools_for`]: the user's file, plus, once the deck is trusted, the copy's entries
+//! the user lacks (the user's entry wins on a name both have: it has this computer's paths). A
+//! changed copy needs a new confirmation. Without `tools.toml` the trusted copy is enough.
 //!
 //! ## Libraries used and why
 //! `edu-core` settings (the deck-level tag), `edu-tools` (types, edit, save).
@@ -22,7 +28,9 @@
 //! - `BTreeSet` gathers names without duplicates, sorted, so the copy is written the same way
 //!   every time.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::hash::{Hash, Hasher};
+use std::sync::{Mutex, PoisonError};
 
 use deckcraft_engine::cmd::{CommandSpec, always, has_doc};
 use deckcraft_engine::model::Presentation;
@@ -40,6 +48,7 @@ use crate::launch::{self, LaunchData};
 const EMBED: &str = "edu.embedTools";
 const LIST: &str = "edu.deckTools";
 const IMPORT: &str = "edu.importTools";
+const TRUST: &str = "edu.trustDeckTools";
 /// The key of the copy in the deck's Edu settings.
 const KEY: &str = "tools";
 
@@ -68,6 +77,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             undoable: false,
         },
         CommandSpec {
+            id: TRUST,
+            label: "Use Presentation Tools",
+            menu: &[],
+            shortcut: None,
+            params: "{confirm: true, copy?: bool} → {trusted: [name], imported?: [name]} (runs may use the presentation's tools you lack, for this open presentation; copy also writes them into tools.toml)",
+            enabled: has_doc,
+            run: trust_cmd,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
             id: IMPORT,
             label: "Import Presentation Tools",
             menu: &[],
@@ -79,6 +99,80 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             undoable: false,
         },
     ]
+}
+
+/// Document uid → hash of the copy the user agreed to use.
+static TRUSTED: Mutex<BTreeMap<u64, u64>> = Mutex::new(BTreeMap::new());
+
+fn trusted() -> std::sync::MutexGuard<'static, BTreeMap<u64, u64>> {
+    TRUSTED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn hash(copy: &Map<String, Value>) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    Value::Object(copy.clone()).to_string().hash(&mut h);
+    h.finish()
+}
+
+/// The copy as tools (entries that don't read are left out: they can't run anyway).
+fn copy_tools(copy: &Map<String, Value>) -> Tools {
+    let mut t = Tools::default();
+    for (name, e) in copy.get("envs").and_then(Value::as_object).into_iter().flatten() {
+        if let Ok(env) = serde_json::from_value::<Env>(e.clone()) {
+            t.envs.insert(name.clone(), env);
+        }
+    }
+    for (name, r) in copy.get("runners").and_then(Value::as_object).into_iter().flatten() {
+        if let Ok(runner) = serde_json::from_value::<Runner>(r.clone()) {
+            t.runners.insert(name.clone(), runner);
+        }
+    }
+    t
+}
+
+/// The tools runs of document `uid` use: the user's, plus the deck's copy's entries the user
+/// lacks once the user trusted that copy.
+pub fn tools_for(uid: u64, doc: &Presentation) -> Result<Tools, String> {
+    let mut tools = config::load().map_err(|e| e.to_string())?;
+    let Ok(copy) = copy(doc) else { return Ok(tools) };
+    if copy.is_empty() || trusted().get(&uid) != Some(&hash(&copy)) {
+        return Ok(tools);
+    }
+    let deck = copy_tools(&copy);
+    for (name, env) in deck.envs {
+        tools.envs.entry(name).or_insert(env);
+    }
+    for (name, runner) in deck.runners {
+        tools.runners.entry(name).or_insert(runner);
+    }
+    Ok(tools)
+}
+
+/// The copy's entries the user lacks, with their command lines, while the deck is not trusted:
+/// what to show before asking to use them. Empty when there is nothing to confirm.
+pub fn pending(uid: u64, doc: &Presentation) -> Vec<(String, String)> {
+    let Ok(copy) = copy(doc) else { return vec![] };
+    if copy.is_empty() || trusted().get(&uid) == Some(&hash(&copy)) {
+        return vec![];
+    }
+    let user = config::load().unwrap_or_default();
+    let mut out = Vec::new();
+    for section in edit::SECTIONS {
+        for (name, entry) in copy.get(section).and_then(Value::as_object).into_iter().flatten() {
+            let have = if section == "envs" { user.envs.contains_key(name) } else { user.runners.contains_key(name) };
+            if !have {
+                out.push((name.clone(), command_line(section, entry)));
+            }
+        }
+    }
+    out
+}
+
+/// Let runs of document `uid` use its copy (the user saw its commands and agreed).
+pub fn trust(uid: u64, doc: &Presentation) {
+    if let Ok(copy) = copy(doc) {
+        trusted().insert(uid, hash(&copy));
+    }
 }
 
 /// The runner and environment names the deck's consoles and launch buttons use. A launch button
@@ -206,12 +300,30 @@ fn list(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
     Ok(json!({"entries": entries(&s.doc()?.doc, &tools).map_err(|e| bad(LIST, e))?}))
 }
 
-/// The deck's entries missing from the user's file, for a hint when a run can't find its runner.
-pub(crate) fn missing_hint(doc: &Presentation) -> Option<String> {
-    let tools = config::parse(&edit::read_user().ok()?).ok()?;
-    let names: Vec<String> =
-        entries(doc, &tools).ok()?.iter().filter(|e| e["state"] == "missing").filter_map(|e| e["name"].as_str().map(str::to_string)).collect();
-    (!names.is_empty()).then(|| format!(" (the presentation carries tools you don't have: {}; import them in the Tools pane)", names.join(", ")))
+/// The deck's entries the user lacks and has not agreed to use, for a hint when a run can't
+/// find its runner.
+pub(crate) fn missing_hint(uid: u64, doc: &Presentation) -> Option<String> {
+    let names: Vec<String> = pending(uid, doc).into_iter().map(|(n, _)| n).collect();
+    (!names.is_empty()).then(|| {
+        format!(
+            " (the presentation carries tools you don't have: {}; use them after reviewing their commands, in the Tools pane or with edu.trustDeckTools)",
+            names.join(", ")
+        )
+    })
+}
+
+fn trust_cmd(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    if p.get("confirm").and_then(Value::as_bool) != Some(true) {
+        return Err(bad(TRUST, "using the presentation's tools needs `confirm: true`, after showing the user their commands (edu.deckTools)"));
+    }
+    let d = s.doc()?;
+    let (uid, names): (u64, Vec<String>) = (d.uid, pending(d.uid, &d.doc).into_iter().map(|(n, _)| n).collect());
+    trust(uid, &s.doc()?.doc);
+    if p.get("copy").and_then(Value::as_bool) != Some(true) {
+        return Ok(json!({"trusted": names}));
+    }
+    let imported = copy_missing(&s.doc()?.doc).map_err(|e| bad(TRUST, e))?;
+    Ok(json!({"trusted": names, "imported": imported}))
 }
 
 fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
@@ -220,36 +332,55 @@ fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let replace = p.get("replace").and_then(Value::as_bool).unwrap_or(false);
     let wanted = p.get("entries").and_then(Value::as_array).ok_or_else(|| bad(IMPORT, "`entries` must be a list of {section, name}"))?;
-    let (text, tools) = user_tools(IMPORT)?;
-    let listed = entries(&s.doc()?.doc, &tools).map_err(|e| bad(IMPORT, e))?;
-    let mut file = ToolsFile::parse(&text).map_err(|e| bad(IMPORT, e))?;
+    let wanted: Vec<(String, String)> =
+        wanted.iter().map(|w| (w["section"].as_str().unwrap_or_default().to_string(), w["name"].as_str().unwrap_or_default().to_string())).collect();
+    let (imported, path) = import_entries(&s.doc()?.doc, &wanted, replace).map_err(|e| bad(IMPORT, e))?;
+    Ok(json!({"imported": imported, "path": path}))
+}
+
+/// Write the copy's entries `wanted` (section, name) into the user's `tools.toml`, keeping its
+/// comments; a different entry of the same name is replaced only with `replace`. The names
+/// written and the file's path. The caller has shown their commands and the user agreed (C5).
+pub fn import_entries(doc: &Presentation, wanted: &[(String, String)], replace: bool) -> Result<(Vec<String>, String), String> {
+    let text = edit::read_user().map_err(|e| e.to_string())?;
+    let tools = config::parse(&text).map_err(|e| e.to_string())?;
+    let listed = entries(doc, &tools)?;
+    let mut file = ToolsFile::parse(&text).map_err(|e| e.to_string())?;
     let mut imported = Vec::new();
-    for w in wanted {
-        let (section, name) = (w["section"].as_str().unwrap_or_default(), w["name"].as_str().unwrap_or_default());
+    for (section, name) in wanted {
         let e = listed
             .iter()
-            .find(|e| e["section"] == section && e["name"] == name)
-            .ok_or_else(|| bad(IMPORT, format!("the presentation carries no {section} entry `{name}`")))?;
+            .find(|e| e["section"] == section.as_str() && e["name"] == name.as_str())
+            .ok_or_else(|| format!("the presentation carries no {section} entry `{name}`"))?;
         match e["state"].as_str() {
             Some("same") => continue,
-            Some("different") if !replace => {
-                return Err(bad(IMPORT, format!("you already have a different `{name}`: pass `replace: true` to overwrite it")));
-            }
+            Some("different") if !replace => return Err(format!("you already have a different `{name}`: pass `replace: true` to overwrite it")),
             _ => {}
         }
-        let wrong = |e: serde_json::Error| bad(IMPORT, format!("`{name}` in the presentation is not valid: {e}"));
+        let wrong = |e: serde_json::Error| format!("`{name}` in the presentation is not valid: {e}");
         if section == "envs" {
             file.set(section, name, &serde_json::from_value::<Env>(e["entry"].clone()).map_err(wrong)?)
         } else {
             file.set(section, name, &serde_json::from_value::<Runner>(e["entry"].clone()).map_err(wrong)?)
         }
-        .map_err(|e| bad(IMPORT, e))?;
-        imported.push(name.to_string());
+        .map_err(|e| e.to_string())?;
+        imported.push(name.clone());
     }
     let path = if imported.is_empty() {
         config::user_path().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
     } else {
-        crate::tools::save(IMPORT, &file.text())?
+        crate::tools::save(IMPORT, &file.text()).map_err(|e| e.to_string())?
     };
-    Ok(json!({"imported": imported, "path": path}))
+    Ok((imported, path))
+}
+
+/// Write every entry of the copy the user lacks into the user's `tools.toml` (see [`import_entries`]).
+pub fn copy_missing(doc: &Presentation) -> Result<Vec<String>, String> {
+    let tools = config::parse(&edit::read_user().map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let missing: Vec<(String, String)> = entries(doc, &tools)?
+        .iter()
+        .filter(|e| e["state"] == "missing")
+        .map(|e| (e["section"].as_str().unwrap_or_default().to_string(), e["name"].as_str().unwrap_or_default().to_string()))
+        .collect();
+    import_entries(doc, &missing, false).map(|(names, _)| names)
 }

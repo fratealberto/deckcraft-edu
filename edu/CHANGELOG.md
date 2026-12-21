@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- A presentation's embedded tools run without a `tools.toml` entry once you accept them
+  (**Use the Deck's Tools**, in the Tools pane or in the slide show when a button needs them;
+  `edu.trustDeckTools`); nothing is written to your file unless you choose **Also Copy to My
+  Tools**. A changed copy asks again.
 - Edu tab: icon-only buttons (the name shows on hover) and one **Panes** menu, so the tab fits a
   1440 px window.
 - **One console in the slide show for the interactive prompt and launched programs**: a launch

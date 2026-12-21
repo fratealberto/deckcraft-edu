@@ -31,7 +31,6 @@ use deckcraft_engine::{EngineError, Session};
 use edu_code::kind::CodeData;
 use edu_core::element::{self, Envelope};
 use edu_core::fallback::Fallback;
-use edu_tools::config;
 use edu_tools::plan::{Vars, plan};
 use edu_tools::platform;
 use edu_tools::run::{self, State, Stream};
@@ -201,7 +200,7 @@ fn run_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
 pub(crate) fn with_hint(s: &Session, e: EngineError) -> EngineError {
     match e {
         EngineError::BadParams { cmd, msg } if msg.contains("runner") || msg.contains("environment") => {
-            let hint = s.doc().ok().and_then(|d| crate::deck_tools::missing_hint(&d.doc)).unwrap_or_default();
+            let hint = s.doc().ok().and_then(|d| crate::deck_tools::missing_hint(d.uid, &d.doc)).unwrap_or_default();
             EngineError::BadParams { cmd, msg: format!("{msg}{hint}") }
         }
         e => e,
@@ -226,7 +225,10 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
     {
         return Err(bad(RUN, "the code is already running: stop it first"));
     }
-    let tools = config::load().map_err(|e| bad(RUN, e))?;
+    let tools = {
+        let d = s.doc()?;
+        crate::deck_tools::tools_for(d.uid, &d.doc).map_err(|e| bad(RUN, e))?
+    };
     let wanted = string(RUN, p, "runner")?.or_else(|| console.as_ref().map(|(_, d)| d.runner.clone()).filter(|r| !r.is_empty()));
     let deck_dir = edu_code::file::deck_dir(s.doc()?.path.as_deref());
     let file_path = code.source.as_ref().map(|src| edu_code::file::full(deck_dir.as_deref(), &src.path));

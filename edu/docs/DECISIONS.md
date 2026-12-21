@@ -623,7 +623,11 @@ Changes:
   embedded entry shows its command lines and offers **Use the Deck's Tools** (trust for that
   deck file while the app runs; nothing written), **Also Copy to My Tools** (writes the entries
   to the user's `tools.toml`), **Cancel**. Nothing goes into the global file without that
-  explicit choice. Automation needs `confirm: true` for the same step.
+  explicit choice. Automation needs `confirm: true` for the same step (`edu.trustDeckTools
+  {confirm, copy?}`). Built (P4.3b): trust is kept per open document with a hash of the copy (a
+  changed copy asks again); in the show the request appears in the show console and the launch
+  or interactive console that needed it starts once accepted; in the editor the Tools pane offers
+  the same buttons and a failed Run says where.
 - **D-057 menu entry:** besides Ctrl+J, the show offers the console with the mouse. Done as a
   **Console** toggle in the show's floating control bar (S5 `show_bar` hook): upstream's show
   has no context menu, and adding one would be a large seam.

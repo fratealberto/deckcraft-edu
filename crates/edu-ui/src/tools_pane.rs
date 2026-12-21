@@ -384,6 +384,30 @@ fn deck_section(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
         }
         draft.deck = None;
     }
+    // The deck's entries you lack can run without importing them, once you agree (D-059).
+    let pending = app.session.active().map(|d| edu_console::deck_tools::pending(d.uid, &d.doc)).unwrap_or_default();
+    if !pending.is_empty() {
+        Text::new(tl!("Using the presentation's tools lets Run and its buttons start these programs on this computer:")).show(ui);
+        for (name, command) in &pending {
+            Text::new(format!("{name}: {command}")).shade(Shade::Muted).show(ui);
+        }
+        let (mut use_them, mut copy) = (false, false);
+        Row::new().show(ui, |ui, _| {
+            use_them = Button::new(tl!("Use the Deck's Tools"))
+                .tooltip(tl!("For this presentation while the app runs; nothing is written"))
+                .show(ui)
+                .clicked();
+            copy = Button::new(tl!("Also Copy to My Tools")).tooltip(tl!("Use them and add them to your tools.toml")).show(ui).clicked();
+        });
+        if use_them || copy {
+            match app.run("edu.trustDeckTools", json!({"confirm": true, "copy": copy})) {
+                Ok(_) => app.set_status(tl!("The presentation's tools are in use for this presentation.")),
+                Err(e) => app.set_status(e),
+            }
+            draft.tools = None;
+            draft.deck = None;
+        }
+    }
     let entries = draft.deck.clone().unwrap_or_default();
     if entries.is_empty() {
         Text::new(tl!("The presentation carries no tools. Embed them so it runs on another computer.")).shade(Shade::Muted).show(ui);
@@ -444,7 +468,7 @@ pub(crate) fn frame(app: &mut SlideApp) {
             "{} {} ({})",
             tl!("This presentation carries tools you don't have or that differ:"),
             missing.join(", "),
-            tl!("Edu ▸ Tools Pane")
+            tl!("Edu ▸ Panes ▸ Tools Pane")
         ));
     }
 }

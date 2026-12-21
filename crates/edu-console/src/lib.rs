@@ -22,7 +22,7 @@
 #![forbid(unsafe_code)]
 
 mod command;
-mod deck_tools;
+pub mod deck_tools;
 pub mod kind;
 pub mod launch;
 pub mod repl;

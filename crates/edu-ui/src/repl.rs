@@ -31,7 +31,7 @@ use craft::behavior::CanvasView;
 use craft::behavior::kurbo::Point;
 use craft::i18n::Word;
 use craft::theme::Mode;
-use craft::ui::buttons::{IconButton, ToggleButton};
+use craft::ui::buttons::{Button, IconButton, ToggleButton};
 use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, ThemeScope};
 use craft::ui::layout_components::Stack;
 use craft::ui::runtime::focus::FocusRequest;
@@ -57,6 +57,19 @@ enum Source {
         run: u64,
         caption: String,
     },
+    /// A start that needs the deck's tools: their names and commands, shown before using them (C5).
+    Trust {
+        entries: Vec<(String, String)>,
+        retry: Retry,
+    },
+}
+
+/// What to start again once the deck's tools are accepted.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Retry {
+    /// Launch button `id` of document `uid`.
+    Launch(u64, u32),
+    Repl,
 }
 
 #[derive(Default)]
@@ -68,6 +81,8 @@ struct Panel {
 static PANEL: Mutex<Panel> = Mutex::new(Panel { source: None, minimized: false });
 /// Set by the show bar's Console button, taken by the next overlay pass.
 static TOGGLE: AtomicBool = AtomicBool::new(false);
+/// A launch to start again (document uid, button id), taken by the launch buttons' pass.
+static LAUNCH_RETRY: Mutex<Option<(u64, u32)>> = Mutex::new(None);
 
 fn panel() -> std::sync::MutexGuard<'static, Panel> {
     PANEL.lock().unwrap_or_else(PoisonError::into_inner)
@@ -81,6 +96,23 @@ pub(crate) fn follow_launch(run: u64, caption: String, mode: ConsoleMode) {
     let mut p = panel();
     p.source = Some(Source::Launch { run, caption });
     p.minimized = mode == ConsoleMode::Minimized;
+}
+
+/// Ask, in the console, whether to use the deck's tools `entries` (name, command), then `retry`.
+pub(crate) fn ask_trust(entries: Vec<(String, String)>, retry: Retry) {
+    *panel() = Panel { source: Some(Source::Trust { entries, retry }), minimized: false };
+}
+
+/// The button of document `uid` to launch again, once.
+pub(crate) fn take_launch_retry(uid: u64) -> Option<u32> {
+    let mut r = LAUNCH_RETRY.lock().unwrap_or_else(PoisonError::into_inner);
+    match *r {
+        Some((u, id)) if u == uid => {
+            *r = None;
+            Some(id)
+        }
+        _ => None,
+    }
 }
 
 /// Forget what the console shows (the show ended).
@@ -113,6 +145,7 @@ fn run_of(source: &Source) -> Option<u64> {
     match source {
         Source::Repl => edu_console::repl::current(),
         Source::Launch { run, .. } => Some(*run),
+        Source::Trust { .. } => None,
     }
 }
 
@@ -142,17 +175,7 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
                 ui.data_mut(|d| d.insert_temp(had_focus_key, false));
             }
             None => {
-                let dir = crate::launch::deck_dir(f.doc_uid);
-                let languages = edu_console::repl::slide_languages(f.doc, f.state.slide);
-                match edu_console::repl::start(dir.as_deref(), None, &languages) {
-                    Ok(_) => {
-                        *panel() = Panel { source: Some(Source::Repl), minimized: false };
-                        ui.data_mut(|d| d.insert_temp(focus_key, true));
-                    }
-                    Err(e) => {
-                        ui.data_mut(|d| d.insert_temp(notice_key, (e, now)));
-                    }
-                }
+                start_repl(ui, f, notice_key, focus_key, now);
             }
         }
     }
@@ -184,6 +207,7 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         (Some(Source::Repl), Some(s)) => format!("{} · {}", tl!("Interactive console"), s.command),
         (Some(Source::Launch { caption, .. }), Some(s)) if live => format!("{caption} · {}", s.command),
         (Some(Source::Launch { caption, .. }), Some(s)) => format!("{caption} · {}", edu_console::status(s, None)),
+        (Some(Source::Trust { .. }), _) => tl!("This presentation's tools").to_string(),
         _ => tl!("Console").to_string(),
     };
     // Minimised, a program waiting for an answer says so first, so the presenter sees it.
@@ -230,6 +254,10 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         return;
     }
     let mut lines: Vec<(Color32, String)> = Vec::new();
+    if let Some((Source::Trust { entries, .. }, _)) = &current {
+        lines.push((rgb(kind::TEXT), tl!("Using them lets this presentation start these programs on this computer:").to_string()));
+        lines.extend(entries.iter().map(|(name, command)| (rgb(kind::INFO), format!("{name}: {command}"))));
+    }
     if let Some(s) = &snap {
         lines.extend(s.lines.iter().map(|(k, t)| {
             let c = match k {
@@ -244,7 +272,11 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         lines.push((rgb(kind::ERROR), text.clone()));
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
     }
-    let takes_input = live && snap.as_ref().is_some_and(|s| s.stdin);
+    let trust = match &current {
+        Some((Source::Trust { retry, .. }, _)) => Some(*retry),
+        _ => None,
+    };
+    let takes_input = trust.is_some() || (live && snap.as_ref().is_some_and(|s| s.stdin));
     let top = rect.min.y + pad / 4.0 + button + pad / 2.0;
     let bottom = if takes_input { rect.max.y - field_h - pad } else { rect.max.y - pad };
     let room = (((bottom - top) / pitch).floor().max(1.0)) as usize;
@@ -253,8 +285,12 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     for (i, (color, text)) in lines[first..].iter().enumerate() {
         painter.text(pos2(rect.min.x + pad, top + i as f32 * pitch), egui::Align2::LEFT_TOP, text, font.clone(), *color);
     }
-    let Some(run) = current.as_ref().and_then(|(s, _)| run_of(s)).filter(|_| takes_input) else { return };
     let strip = Rect::from_min_max(pos2(rect.min.x + pad, rect.max.y - field_h - pad / 2.0), pos2(rect.max.x - pad, rect.max.y - pad / 2.0));
+    if let Some(retry) = trust {
+        trust_buttons(ui, f, strip, retry, notice_key, focus_key, now);
+        return;
+    }
+    let Some(run) = current.as_ref().and_then(|(s, _)| run_of(s)).filter(|_| takes_input) else { return };
     let mut text = ui.data_mut(|d| d.get_temp::<String>(input_key).unwrap_or_default());
     let mut history = ui.data_mut(|d| d.get_temp::<History>(history_key).unwrap_or_default());
     // Up/Down are taken only while the field had the focus, so the show keeps its arrow keys otherwise.
@@ -293,6 +329,56 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         d.insert_temp(history_key, history);
         d.insert_temp(had_focus_key, focused);
     });
+}
+
+/// Start the interactive console; when it needs the deck's tools, ask first.
+fn start_repl(ui: &mut Ui, f: &ShowFrame<'_>, notice_key: egui::Id, focus_key: egui::Id, now: f64) {
+    let dir = crate::launch::deck_dir(f.doc_uid);
+    let languages = edu_console::repl::slide_languages(f.doc, f.state.slide);
+    let started =
+        edu_console::deck_tools::tools_for(f.doc_uid, f.doc).and_then(|tools| edu_console::repl::start(&tools, dir.as_deref(), None, &languages));
+    match started {
+        Ok(_) => {
+            *panel() = Panel { source: Some(Source::Repl), minimized: false };
+            ui.data_mut(|d| d.insert_temp(focus_key, true));
+        }
+        Err(e) => {
+            let pending = edu_console::deck_tools::pending(f.doc_uid, f.doc);
+            if pending.is_empty() {
+                ui.data_mut(|d| d.insert_temp(notice_key, (e, now)));
+            } else {
+                ask_trust(pending, Retry::Repl);
+            }
+        }
+    }
+}
+
+/// The deck's tools request: Use / Also Copy / Cancel, then the start that waited for it.
+fn trust_buttons(ui: &mut Ui, f: &ShowFrame<'_>, strip: Rect, retry: Retry, notice_key: egui::Id, focus_key: egui::Id, now: f64) {
+    let labels = [tl!("Use the Deck's Tools"), tl!("Also Copy to My Tools"), tl!("Cancel")];
+    let w = (strip.width() / 3.0).min(260.0);
+    let mut pressed = None;
+    for (i, label) in labels.iter().enumerate() {
+        let at = Rect::from_min_size(strip.min + vec2(i as f32 * (w + 8.0), 0.0), vec2(w, strip.height()));
+        if Button::new(*label).id_salt(("edu.repl.trust", i)).show_at(ui, at).clicked() {
+            pressed = Some(i);
+        }
+    }
+    let Some(i) = pressed else { return };
+    reset();
+    if i == 2 {
+        return;
+    }
+    edu_console::deck_tools::trust(f.doc_uid, f.doc);
+    if i == 1
+        && let Err(e) = edu_console::deck_tools::copy_missing(f.doc)
+    {
+        ui.data_mut(|d| d.insert_temp(notice_key, (e, now)));
+    }
+    match retry {
+        Retry::Launch(uid, id) => *LAUNCH_RETRY.lock().unwrap_or_else(PoisonError::into_inner) = Some((uid, id)),
+        Retry::Repl => start_repl(ui, f, notice_key, focus_key, now),
+    }
 }
 
 fn rgb([r, g, b]: [u8; 3]) -> Color32 {

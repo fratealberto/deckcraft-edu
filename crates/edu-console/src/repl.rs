@@ -27,7 +27,7 @@ use deckcraft_engine::cmd::{CommandSpec, always, has_doc};
 use deckcraft_engine::model::Presentation;
 use deckcraft_engine::{EngineError, Session};
 use edu_core::element;
-use edu_tools::config::{self, Runner, Tools};
+use edu_tools::config::{Runner, Tools};
 use edu_tools::plan::{Vars, plan};
 use edu_tools::{platform, run};
 use serde_json::{Value, json};
@@ -98,10 +98,9 @@ fn choose(tools: &Tools, wanted: Option<&str>, languages: &[String]) -> Result<(
 }
 
 /// Start the interactive console (stopping one that runs); its runner's name and command.
-pub fn start(deck_dir: Option<&Path>, wanted: Option<&str>, languages: &[String]) -> Result<(u64, String, String), String> {
+pub fn start(tools: &Tools, deck_dir: Option<&Path>, wanted: Option<&str>, languages: &[String]) -> Result<(u64, String, String), String> {
     stop();
-    let tools = config::load().map_err(|e| e.to_string())?;
-    let (name, mut runner) = choose(&tools, wanted, languages)?;
+    let (name, mut runner) = choose(tools, wanted, languages)?;
     runner.args = match (runner.repl.is_empty(), is_python(&runner)) {
         (false, _) => runner.repl.clone(),
         (true, true) => vec!["-i".into(), "-q".into(), "-u".into()],
@@ -137,7 +136,8 @@ fn start_cmd(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let d = s.doc()?;
     let deck_dir = edu_code::file::deck_dir(d.path.as_deref());
     let langs = languages(&d.doc, d.selection.slide);
-    let (id, runner, command) = start(deck_dir.as_deref(), string(START, p, "runner")?.as_deref(), &langs).map_err(|e| bad(START, e))?;
+    let tools = crate::deck_tools::tools_for(d.uid, &d.doc).map_err(|e| bad(START, e))?;
+    let (id, runner, command) = start(&tools, deck_dir.as_deref(), string(START, p, "runner")?.as_deref(), &langs).map_err(|e| bad(START, e))?;
     Ok(json!({"run": id, "runner": runner, "command": command}))
 }
 

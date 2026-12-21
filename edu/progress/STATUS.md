@@ -77,7 +77,7 @@ interactive when a program asks for input (STDIN); then P3.8 and the following":
 ## Decided with the author 2026-12-21 (D-059, D-060)
 D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order):
 - [x] P3.8 Edu tab buttons icon-only (label as tooltip + access name) + "Panes" menu.
-- [ ] P4.3b deck tools usable without a global entry/`tools.toml`; first use → Use the Deck's Tools /
+- [x] P4.3b deck tools usable without a global entry/`tools.toml`; first use → Use the Deck's Tools /
   Also Copy to My Tools / Cancel (C5); the user's entry wins when both exist.
 - [x] P4.6b, P4.5d done with C1–C4 (one show console; Console button in the show bar).
 - Then Phase 4b (native carrier): doc bundles are stored **inside the deck**, so P5.3 import and

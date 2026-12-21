@@ -40,7 +40,7 @@ use edu_core::element::{self, Envelope};
 use edu_core::fallback::{self, Fallback, Rgb};
 use edu_core::registry::ExtensionKind;
 use edu_core::settings::Context;
-use edu_tools::config;
+use edu_tools::config::{self, Tools};
 use edu_tools::plan::{Plan, Vars, plan};
 use edu_tools::platform;
 use edu_tools::run::{self, Stream};
@@ -242,10 +242,9 @@ pub fn stop_document(uid: u64) {
 /// The plan for `data`: the runner and environment named, else the runner of the file's
 /// extension; the file's folder as the working directory; no timeout (a demo runs until it ends
 /// or is stopped). Also the run's marker: the file as the program's command line shows it.
-pub fn plan_for(deck_dir: Option<&Path>, data: &LaunchData) -> Result<(Plan, String), String> {
+pub fn plan_for(tools: &Tools, deck_dir: Option<&Path>, data: &LaunchData) -> Result<(Plan, String), String> {
     data.check().map_err(|e| e.to_string())?;
     let file = resolve(deck_dir, &data.file)?;
-    let tools = config::load().map_err(|e| e.to_string())?;
     let ext = file.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
     let runner = if data.runner.is_empty() {
         tools
@@ -286,8 +285,8 @@ fn resolve(deck_dir: Option<&Path>, path: &str) -> Result<PathBuf, String> {
 }
 
 /// Start button `id`'s program; with `single_instance`, stop its running one first.
-pub fn start(uid: u64, id: u32, deck_dir: Option<&Path>, data: &LaunchData) -> Result<(u64, String), String> {
-    let (planned, marker) = plan_for(deck_dir, data)?;
+pub fn start(tools: &Tools, uid: u64, id: u32, deck_dir: Option<&Path>, data: &LaunchData) -> Result<(u64, String), String> {
+    let (planned, marker) = plan_for(tools, deck_dir, data)?;
     if data.single_instance {
         let old = runs().get(&(uid, id)).cloned().unwrap_or_default();
         for r in old.into_iter().filter(|r| run::stop(*r)) {
@@ -481,7 +480,8 @@ fn launch(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let (_, data) = read(s, LAUNCH, id)?;
     let doc = s.doc()?;
     let deck_dir = edu_code::file::deck_dir(doc.path.as_deref());
-    let (run, command) = start(doc.uid, id, deck_dir.as_deref(), &data).map_err(|e| crate::command::with_hint(s, bad(LAUNCH, e)))?;
+    let tools = crate::deck_tools::tools_for(doc.uid, &doc.doc).map_err(|e| bad(LAUNCH, e))?;
+    let (run, command) = start(&tools, doc.uid, id, deck_dir.as_deref(), &data).map_err(|e| crate::command::with_hint(s, bad(LAUNCH, e)))?;
     Ok(json!({"run": run, "command": command}))
 }
 
@@ -548,8 +548,8 @@ mod tests {
     #[test]
     fn a_relative_file_needs_a_saved_deck_and_an_existing_file() {
         let d = data("x");
-        assert!(plan_for(None, &d).unwrap_err().contains("save the presentation"));
-        assert!(plan_for(Some(Path::new("/nonexistent-edu")), &d).unwrap_err().contains("does not exist"));
+        assert!(plan_for(&Tools::default(), None, &d).unwrap_err().contains("save the presentation"));
+        assert!(plan_for(&Tools::default(), Some(Path::new("/nonexistent-edu")), &d).unwrap_err().contains("does not exist"));
     }
 
     #[test]

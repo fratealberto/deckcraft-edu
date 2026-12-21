@@ -242,6 +242,42 @@ fn a_deck_carries_the_tools_it_uses_and_imports_them_only_when_confirmed() {
 }
 
 #[test]
+fn deck_tools_run_without_a_user_entry_only_once_trusted_and_a_changed_copy_asks_again() {
+    let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-deck-trust-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (author, student, script) = (dir.join("author.toml"), dir.join("student.toml"), dir.join("demo.dsh"));
+    std::fs::write(&script, "echo from the deck\n").unwrap();
+    let runner = |args: &str| format!("[runners.deck-sh]\ncmd = \"sh\"\nargs = [{args}\"{{file}}\"]\nextensions = [\"dsh\"]\n");
+    std::fs::write(&author, runner("")).unwrap();
+    std::fs::write(&student, "# mine\n").unwrap();
+    edu_tools::config::set_user_path(Some(author.clone()));
+    let id = s.execute("edu.insertLaunch", &json!({"file": script, "runner": "deck-sh"})).unwrap()["id"].clone();
+    s.execute("edu.embedTools", &json!({})).unwrap();
+    edu_tools::config::set_user_path(Some(student.clone()));
+    let refused = s.execute("edu.launch", &json!({"id": id})).unwrap_err().to_string();
+    assert!(refused.contains("deck-sh") && refused.contains("edu.trustDeckTools"), "{refused}");
+    assert!(s.execute("edu.trustDeckTools", &json!({})).is_err(), "no use without confirmation");
+    assert_eq!(s.execute("edu.trustDeckTools", &json!({"confirm": true})).unwrap()["trusted"], json!(["deck-sh"]));
+    let run = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+    let done = edu_tools::run::wait(run, std::time::Duration::from_secs(10)).unwrap();
+    assert!(done.lines.iter().any(|(_, t)| t == "from the deck"), "{:?}", done.lines);
+    assert_eq!(std::fs::read_to_string(&student).unwrap(), "# mine\n", "using the deck's tools writes nothing");
+    // A different copy is not covered by the earlier confirmation.
+    std::fs::write(&author, runner("\"-e\", ")).unwrap();
+    edu_tools::config::set_user_path(Some(author));
+    s.execute("edu.embedTools", &json!({})).unwrap();
+    edu_tools::config::set_user_path(Some(student.clone()));
+    assert!(s.execute("edu.launch", &json!({"id": id})).is_err(), "the changed copy needs a new confirmation");
+    s.execute("edu.trustDeckTools", &json!({"confirm": true, "copy": true})).unwrap();
+    let text = std::fs::read_to_string(&student).unwrap();
+    assert!(text.contains("# mine") && text.contains("deck-sh"), "{text}");
+    edu_tools::config::set_user_path(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_failed_run_keeps_the_error_line_while_the_code_is_unchanged() {
     let mut s = session();
     let id = block(&mut s, "echo ok\nnosuchcommand-edu\nexit 3\n");

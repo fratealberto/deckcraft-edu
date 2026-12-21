@@ -598,3 +598,16 @@ Entry format:
   Block"; Panes ▸ Tools Pane opens the pane; access tree names every button.
 - Note for the author: with the Panes menu, the labelled buttons would also fit; switching back
   is a small change if the icons are too small to read.
+
+## 2026-12-21 — P4.3b deck tools without a global entry
+- `edu-console/deck_tools.rs`: `tools_for` (user tools + trusted copy's missing entries; user wins),
+  `pending`, `trust` (per document uid + hash of the copy), `import_entries`/`copy_missing`
+  (session-free, used by the show), command `edu.trustDeckTools {confirm, copy?}`; run, launch and
+  the interactive console resolve tools through `tools_for`; the hint names the new command.
+- `edu-ui`: Tools pane "Use the Deck's Tools" / "Also Copy to My Tools" with the commands listed;
+  in the show a launch or Ctrl+J that needs the deck's tools opens the request in the show
+  console; accepting starts what waited.
+- GUI check: deck embedding `python`, user file emptied → click on the button shows "python:
+  python3 -u {file}" with the three buttons; Use → `ask.py` starts; `tools.toml` unchanged.
+- Test: edu-console integration (refused with hint, no trust without confirm, runs once trusted,
+  file untouched, changed copy asks again, copy writes the entry).

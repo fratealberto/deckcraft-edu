@@ -169,6 +169,8 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     if buttons.is_empty() {
         return;
     }
+    // A button whose launch waited for the user to accept the deck's tools, now accepted.
+    let retry = crate::repl::take_launch_retry(f.doc_uid);
     // A button an animation has not shown yet (or has hidden) can't be pressed: the same timeline
     // the show draws with says whether it is visible at this step.
     let timeline = deckcraft_anim::ShowState::timeline(f.doc, f.state.slide);
@@ -196,14 +198,22 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             painter.rect_stroke(rect.expand(2.0), radius, egui::Stroke::new(3.0, rgb(edu_console::kind::BACKGROUND)), egui::StrokeKind::Outside);
             painter.rect_stroke(rect.expand(5.0), radius, egui::Stroke::new(3.0, ui.visuals().selection.bg_fill), egui::StrokeKind::Outside);
         }
-        if pressed || click.is_some_and(|p| rect.contains(p)) {
+        if pressed || retry == Some(id) || click.is_some_and(|p| rect.contains(p)) {
             if launch::running(f.doc_uid, id) {
                 launch::stop(f.doc_uid, id);
             } else {
-                match launch::start(f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data) {
+                let started = edu_console::deck_tools::tools_for(f.doc_uid, f.doc)
+                    .and_then(|tools| launch::start(&tools, f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data));
+                match started {
                     Ok((run, _)) => crate::repl::follow_launch(run, data.caption(), data.console),
                     Err(e) => {
-                        ui.data_mut(|d| d.insert_temp(notice_key, (id, e, now)));
+                        // The deck carries the tools it needs: ask before using them (C5).
+                        let pending = edu_console::deck_tools::pending(f.doc_uid, f.doc);
+                        if pending.is_empty() {
+                            ui.data_mut(|d| d.insert_temp(notice_key, (id, e, now)));
+                        } else {
+                            crate::repl::ask_trust(pending, crate::repl::Retry::Launch(f.doc_uid, id));
+                        }
                     }
                 }
             }
