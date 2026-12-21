@@ -124,8 +124,8 @@ Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python
    placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). P5.4 done (`edu.docs`). Next: P5.5.
 1. **P5.5** next: scroll for `edu.docs` and `edu.markdown` (`view.scroll_pt`, `edu.scrollElement`,
    wheel on the selected element in the editor; in the show wheel and ↑/↓/PgUp/PgDn after Tab).
-   Plan its sub-steps under In progress first. P5.4 done (D-063); symbol completion in the pane
-   (`edu.docsetSearch` as you type) is a small follow-up.
+   Plan its sub-steps under In progress first. P5.4 done (D-063), with docset symbol suggestions while typing.
+   Last full gate (`check.sh --full`) passed 2026-12-21 after P5.4c.
 2. Then P5.3c command source, P5.6 simplified WYSIWYG.
 3. Later: Phase 6b lesson library (F11b, O8 open). Web test build must be served over http
    (`~/edu-preview/web/serve.sh` or `serve.cmd`; `file://` cannot start WebAssembly); the

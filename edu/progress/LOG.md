@@ -793,3 +793,10 @@ Entry format:
   marked, Check the Source unchanged → changed (+/− lines) → Replace keeps highlights; `edu.check`
   clean. Not done: completion while typing the symbol (Look Up needs the exact name).
   Refs: F6, P5.4, D-061, D-063.
+
+## 2026-12-21 — Docset symbol suggestions; full gate
+- `check.sh --full` passed after P5.4c (all 8 CI steps, wasm, layers).
+- Documentation pane: while a docset is the source, typing 2+ characters lists up to 8 matching
+  names (`edu.docsetSearch`, asked only when the text changes); a click takes one and looks it
+  up. Python environments suggest nothing (listing would run the interpreter). Checked in the app.
+  Refs: F6, P5.4.

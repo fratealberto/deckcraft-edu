@@ -46,7 +46,13 @@ pub(crate) struct Draft {
     ticks: Vec<(String, bool)>,
     /// The selected page's reimport answer, and the id it is for.
     reimport: Option<(u32, Result<Value, String>)>,
+    /// Docset names matching the typed symbol, and the (docset, text) they were found for.
+    suggest_for: (String, String),
+    suggestions: Vec<String>,
 }
+
+/// Symbols offered under the field while typing.
+const SUGGESTIONS: u64 = 8;
 
 /// The one selected documentation page's id.
 fn selected_page(app: &SlideApp) -> Option<u32> {
@@ -94,6 +100,7 @@ pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             });
         });
     });
+    look_up |= suggest(app, ui, d);
     if d.tool.is_empty() {
         let hint = if d.source == "python" {
             tl!("No environment in tools.toml: add one in the Tools pane.")
@@ -161,6 +168,41 @@ pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             }
             Err(e) => app.set_status(e),
         }
+    }
+}
+
+/// A docset's names matching the symbol typed so far (`edu.docsetSearch`, only when the text
+/// changes); a click takes one and looks it up. Python environments offer none: listing a module
+/// would run its interpreter.
+fn suggest(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) -> bool {
+    let typed = d.symbol.trim().to_string();
+    if d.source != "docset" || d.tool.is_empty() || typed.chars().count() < 2 {
+        d.suggestions.clear();
+        return false;
+    }
+    let want = (d.tool.clone(), typed.clone());
+    if d.suggest_for != want {
+        d.suggestions = app
+            .run("edu.docsetSearch", json!({"docset": d.tool, "query": typed, "limit": SUGGESTIONS}))
+            .map(|v| v["results"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        d.suggest_for = want;
+    }
+    if d.suggestions.contains(&typed) {
+        return false;
+    }
+    let mut picked = None;
+    for name in &d.suggestions {
+        if Button::new(name.clone()).sizing(Sizing::FillWidth).show(ui).clicked() {
+            picked = Some(name.clone());
+        }
+    }
+    match picked {
+        Some(name) => {
+            d.symbol = name;
+            true
+        }
+        None => false,
     }
 }
 
