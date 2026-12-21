@@ -174,7 +174,6 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         TextField::new(Word::plain(tl!("Markdown")), Bind::bound(&mut draft.text))
             .mono()
             .lines(14)
-            .tab_inserts(true)
             .color_ranges(|text| crate::overlay::inks(text, "markdown"))
             .sizing(Sizing::FillWidth)
             .show(ui);

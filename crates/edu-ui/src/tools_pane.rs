@@ -193,6 +193,16 @@ fn field(ui: &mut Ui, label: &'static str, value: &mut String, mono: bool) {
     });
 }
 
+/// A path field with a **Browse…** button.
+fn path_field(ui: &mut Ui, label: &'static str, value: &mut String, pick: crate::browse::Pick) {
+    Field::new(Word::plain(label)).show(ui, |ui, _| {
+        Row::new().show(ui, |ui, _| {
+            TextField::new(Word::plain(label), Bind::bound(&mut *value)).mono().sizing(Sizing::FillWidth).show(ui);
+            crate::browse::button(ui, label, pick, None, value);
+        });
+    });
+}
+
 fn lines_field(ui: &mut Ui, label: &'static str, value: &mut String) {
     Field::new(Word::plain(label)).show(ui, |ui, _| {
         TextField::new(Word::plain(label), Bind::bound(value)).mono().lines(3).sizing(Sizing::FillWidth).show(ui);
@@ -277,14 +287,14 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         .shade(Shade::Muted)
         .show(ui);
     } else if draft.section == "envs" {
-        field(ui, tl!("Interpreter"), &mut draft.python, true);
+        path_field(ui, tl!("Interpreter"), &mut draft.python, crate::browse::Pick::File);
         field(ui, tl!("Command prefix (activation)"), &mut draft.activate, true);
     } else {
         field(ui, tl!("Program"), &mut draft.cmd, true);
         field(ui, tl!("Arguments"), &mut draft.args, true);
         Text::new(Word::plain(tl!("Placeholders: {file} {dir} {stem} {deck_dir} {module} {outdir} {python}"))).shade(Shade::Muted).show(ui);
         field(ui, tl!("File extensions"), &mut draft.extensions, false);
-        field(ui, tl!("Working folder"), &mut draft.cwd, true);
+        path_field(ui, tl!("Working folder"), &mut draft.cwd, crate::browse::Pick::Folder);
         field(ui, tl!("Timeout (seconds)"), &mut draft.timeout, false);
         let mut envs = vec![Entry::new(String::new(), tl!("None"))];
         envs.extend(tools.get("envs").and_then(Value::as_object).into_iter().flat_map(|m| m.keys()).map(|n| Entry::new(n.clone(), n.clone())));

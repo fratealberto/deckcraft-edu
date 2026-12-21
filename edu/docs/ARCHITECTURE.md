@@ -484,7 +484,7 @@ sha256 hashes; reads through `deckcraft_engine::io::read_file`, so automation ro
   `render: true`, or `edu.insertDiagram`. Without a renderer it says where to add one. The
   overlay edits the source on the slide too (D-048).
 - **`pane`** — the **Code Block** task pane (`view.pane {pane: "edu.code"}`, or "Code Block…" in the
-  canvas context menu of a block): code (monospace, Tab inserts), language, theme, font, size, line
+  canvas context menu of a block): code (monospace; Tab moves focus, UX1), language, theme, font, size, line
   numbers, highlighted lines (`3, 5-7`), first line shown; **Apply** runs `edu.updateCode`,
   **Revert** reloads the block. With no block selected the same form inserts one
   (`edu.insertCode`). The draft lives in egui memory, so typing changes nothing until Apply.

@@ -54,7 +54,7 @@ struct Draft {
 
 /// Count of docsets as a status line.
 fn docsets_status(v: &Value) -> String {
-    let n = v["docsets"].as_array().map_or_else(|| v["docsets"].as_u64().unwrap_or(0) as usize, Vec::len);
+    let n = v[tl!("Docsets folder")].as_array().map_or_else(|| v[tl!("Docsets folder")].as_u64().unwrap_or(0) as usize, Vec::len);
     format!("{n} {}", tl!("docsets found"))
 }
 
@@ -72,6 +72,7 @@ fn docsets_folder(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     Field::new(Word::plain(tl!("Docsets folder"))).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
             TextField::new(Word::plain(tl!("Docsets folder")), Bind::bound(&mut d.docsets)).mono().sizing(Sizing::FillWidth).show(ui);
+            crate::browse::button(ui, tl!("Docsets folder"), crate::browse::Pick::Folder, None, &mut d.docsets);
             if Button::new(tl!("Save")).show(ui).clicked() {
                 d.docsets_state =
                     Some(app.run("edu.docsSetFolder", json!({"path": d.docsets.trim()})).map(|v| docsets_status(&v)).map_err(|e| e.to_string()));
@@ -96,7 +97,10 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let mut d = ui.data_mut(|m| m.get_temp_mut_or_default::<Draft>(key).clone());
     docsets_folder(app, ui, &mut d);
     Field::new(Word::plain(tl!("Documentation folder"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Documentation folder")), Bind::bound(&mut d.path)).mono().sizing(Sizing::FillWidth).show(ui);
+        Row::new().show(ui, |ui, _| {
+            TextField::new(Word::plain(tl!("Documentation folder")), Bind::bound(&mut d.path)).mono().sizing(Sizing::FillWidth).show(ui);
+            crate::browse::button(ui, tl!("Documentation folder"), crate::browse::Pick::Folder, None, &mut d.path);
+        });
     });
     Field::new(Word::plain(tl!("Search"))).show(ui, |ui, _| {
         TextField::search(Word::plain(tl!("Search")), Bind::bound(&mut d.query)).sizing(Sizing::FillWidth).show(ui);

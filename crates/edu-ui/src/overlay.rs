@@ -6,8 +6,12 @@
 //! Markdown text). As when editing a text box, **Esc** or a click elsewhere leaves the field and
 //! applies the text through `edu.updateCode`, `edu.updateMarkdown` or `edu.updateDiagram` (which
 //! renders the diagram again), as one undo step, so **Undo** puts
-//! the old text back. Enter breaks the line and Tab inserts a tab. Style and file settings stay in
-//! the element's pane.
+//! the old text back. Enter breaks the line. Style and file settings stay in the element's pane.
+//!
+//! Tab moves the focus instead of inserting a tab, in this field and in the Edu panes' code,
+//! Markdown and diagram fields: with craft-libs' `tab_inserts`, a multi-line field keeps Tab but
+//! no longer keeps the arrow keys (`text_adapter::keys_of` keeps one `KeepKeys`), so the caret could
+//! not move (UX1). Arrows matter more; Reindent and spaces indent.
 //!
 //! Ctrl+Enter (Cmd+Enter) is not used to apply: the window's shortcut for "Play from Current
 //! Slide" is dispatched before the field sees the key (craft-libs: a multi-line field does not
@@ -137,7 +141,6 @@ pub(crate) fn canvas(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace)
     let mut field = TextField::new(Word::plain(label), Bind::bound(&mut e.text))
         .mono()
         .lines(lines)
-        .tab_inserts(true)
         .keeps_on_escape()
         .color_ranges(move |text| inks(text, &language))
         .id(egui::Id::unique(("edu.code.overlay", e.uid, e.id)));

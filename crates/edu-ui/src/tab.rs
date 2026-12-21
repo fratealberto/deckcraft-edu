@@ -3,8 +3,9 @@
 //! ## What it does
 //! The **Edu** tab, after View, puts every Edu action in one place, so an element can be added to
 //! any slide, an empty one too:
-//! Insert, Run and Elements are icon-only buttons (the name shows as a tooltip and is the
-//! accessible name), and the panes are one **Panes** menu, so the tab fits a 1440 px window (D-059).
+//! Buttons are large (icon over label), as upstream's tabs; craft's ribbon shrinks a group to
+//! compact and then to one collapsed button only when the window is too narrow (author's request
+//! 2026-12-21, replacing the icon-only buttons of D-059). The panes are one **Panes** menu.
 //! - **Insert**: Code Block and Markdown Text add an empty element in the middle of the slide and
 //!   open both the on-slide editor and the element's pane; Diagram clears the selection and opens
 //!   the Diagram pane, which inserts after a render (it needs a renderer, see `diag_pane`); Launch
@@ -27,11 +28,10 @@
 //! ## Upstream touch points
 //! `deckcraft_ui_egui::extensions::ExtensionTab` (seam S5); upstream icons (`Icon`).
 
-use craft::i18n::Word;
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger, clicked};
+use craft::ui::buttons::{Arrangement, Button};
+use craft::ui::contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
 use craft::ui::controls::disclosure::DisclosureGlyph;
 use craft::ui::menu::{Menu, MenuItem};
 use deckcraft_ui_egui::icons::Icon;
@@ -53,24 +53,25 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             (tl!("Diagram"), Icon::SmartArt, What::Diagram),
             (tl!("Launch Button"), Icon::Action, What::Launch),
         ] {
-            if icon_button(ui, icon, label, has_slide) {
+            if big_button(ui, icon, label, label, has_slide) {
                 insert(app, what);
             }
         }
     });
     row.group(RibbonGroup::new("edu.run", "Run", Icon::Play.id().into()), |ui| {
         let can_run = crate::console::can_run(app) || crate::launch::selected_running(app) == Some(false);
-        if icon_button(ui, Icon::Play, tl!("Run Code"), can_run) {
+        if big_button(ui, Icon::Play, tl!("Run Code"), tl!("Run Code"), can_run) {
             if crate::launch::selected(app).is_some() { crate::launch::launch_selected(app) } else { crate::console::run_selected(app) }
         }
         let can_stop = crate::console::can_stop(app) || crate::launch::selected_running(app) == Some(true);
-        if icon_button(ui, Icon::Stop, tl!("Stop"), can_stop) {
+        if big_button(ui, Icon::Stop, tl!("Stop"), tl!("Stop"), can_stop) {
             if crate::launch::selected(app).is_some() { crate::launch::stop_selected(app) } else { crate::console::stop_selected(app) }
         }
     });
     row.group(RibbonGroup::new("edu.panes", "Panes", Icon::SelectionPane.id().into()), |ui| {
         let opener = Button::new(tl!("Panes"))
             .icon(Icon::SelectionPane.id())
+            .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .tooltip(tl!("Open an Edu pane"))
@@ -91,21 +92,21 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         });
     });
     row.group(RibbonGroup::new("edu.elements", "Elements", Icon::Check.id().into()), |ui| {
-        if icon_button(ui, Icon::Check, tl!("Check Edu Elements"), true) {
+        if big_button(ui, Icon::Check, tl!("Check"), tl!("Check Edu Elements"), true) {
             check(app);
         }
-        if icon_button(ui, Icon::ResetPicture, tl!("Repair Edu Elements"), true) {
+        if big_button(ui, Icon::ResetPicture, tl!("Repair"), tl!("Repair Edu Elements"), true) {
             report(app, "edu.refresh", "repaired", tl!("Edu elements repaired:"));
         }
-        if icon_button(ui, Icon::Palette, tl!("Redraw All Edu Elements"), true) {
+        if big_button(ui, Icon::Palette, tl!("Redraw All"), tl!("Redraw All Edu Elements"), true) {
             report(app, "edu.redraw", "redrawn", tl!("Edu elements redrawn:"));
         }
     });
 }
 
-/// A button showing only `icon`; `label` is its tooltip and its accessible name. Whether it was clicked.
-fn icon_button(ui: &mut egui::Ui, icon: Icon, label: &'static str, enabled: bool) -> bool {
-    clicked(&IconButton::new(icon.id()).label(Word::plain(label)).tooltip(label).enabled(enabled).show(ui))
+/// A large ribbon button: `icon` over `label`, with `tip` as its tooltip. Whether it was clicked.
+fn big_button(ui: &mut egui::Ui, icon: Icon, label: &'static str, tip: &'static str, enabled: bool) -> bool {
+    Button::new(label).icon(icon.id()).arrangement(Arrangement::Stacked).tooltip(tip).enabled(enabled).show(ui).clicked()
 }
 
 #[derive(Clone, Copy)]

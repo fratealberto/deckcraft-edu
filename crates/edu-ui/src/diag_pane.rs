@@ -156,11 +156,6 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         crate::pane::select(ui, tl!("Renderer"), &mut draft.renderer, &renderers);
     }
     Field::new(Word::plain(tl!("Diagram source"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Diagram source")), Bind::bound(&mut draft.source))
-            .mono()
-            .lines(14)
-            .tab_inserts(true)
-            .sizing(Sizing::FillWidth)
-            .show(ui);
+        TextField::new(Word::plain(tl!("Diagram source")), Bind::bound(&mut draft.source)).mono().lines(14).sizing(Sizing::FillWidth).show(ui);
     });
 }

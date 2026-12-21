@@ -269,7 +269,8 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     if target.is_none() {
         Text::new(Word::plain(tl!("No code block is selected: these settings insert a new one."))).shade(Shade::Muted).show(ui);
     }
-    form(ui, &mut draft);
+    let base = crate::browse::deck_dir(app);
+    form(ui, &mut draft, base.as_deref());
     let label = if target.is_some() { tl!("Apply") } else { tl!("Insert Code Block") };
     let mut submit = false;
     Row::new().show(ui, |ui, _| {
@@ -370,9 +371,9 @@ fn diff_inks(text: &str) -> Vec<ColorRange> {
     out
 }
 
-fn form(ui: &mut Ui, draft: &mut Draft) {
+fn form(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
     Field::new(Word::plain(tl!("Code"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Code")), Bind::bound(&mut draft.text)).mono().lines(12).tab_inserts(true).sizing(Sizing::FillWidth).show(ui);
+        TextField::new(Word::plain(tl!("Code")), Bind::bound(&mut draft.text)).mono().lines(12).sizing(Sizing::FillWidth).show(ui);
     });
     let languages: Vec<Entry<String>> = std::iter::once(("", tl!("Plain text")))
         .chain(highlight::language_names().into_iter().map(|name| (name, name)))
@@ -413,10 +414,13 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
     }
     number(ui, tl!("First line shown"), &mut draft.first_line);
     Field::new(Word::plain(tl!("File"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("File")), Bind::bound(&mut draft.path))
-            .placeholder(Word::plain(tl!("Code typed on the slide")))
-            .sizing(Sizing::FillWidth)
-            .show(ui);
+        Row::new().show(ui, |ui, _| {
+            TextField::new(Word::plain(tl!("File")), Bind::bound(&mut draft.path))
+                .placeholder(Word::plain(tl!("Code typed on the slide")))
+                .sizing(Sizing::FillWidth)
+                .show(ui);
+            crate::browse::button(ui, tl!("File"), crate::browse::Pick::File, base, &mut draft.path);
+        });
     });
     Field::new(Word::plain(tl!("Part of the file"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Part of the file")), Bind::bound(&mut draft.select))

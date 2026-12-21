@@ -4,7 +4,14 @@ All notable user-visible changes of the Edu extension. Upstream DeckCraft change
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement IDs refer to `docs/VISION.md`.
 
 ## [Unreleased]
+### Fixed
+- The arrow keys move the caret again in the code, Markdown and diagram fields (on the slide and
+  in the panes). Tab now moves to the next control in these fields.
+
 ### Added
+- **Browse…** (folder icon) beside every file or folder field of the Edu panes: code block file,
+  launch button program, docsets and documentation folders, tool interpreter, program and working
+  folder.
 - **Documentation lookup** for automation and the CLI: `edu.docsLookup` reads a symbol's
   documentation from a Python environment of `tools.toml` (as the old `pyhelp`/`cvhelp`) or from
   Zeal/Dash docsets, and returns one tidy Markdown page (OpenCV formulas converted to Typst).
@@ -15,8 +22,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   (**Use the Deck's Tools**, in the Tools pane or in the slide show when a button needs them;
   `edu.trustDeckTools`); nothing is written to your file unless you choose **Also Copy to My
   Tools**. A changed copy asks again.
-- Edu tab: icon-only buttons (the name shows on hover) and one **Panes** menu, so the tab fits a
-  1440 px window.
+- Edu tab: large buttons (icon over name) that shrink only when the window is too narrow, and one
+  **Panes** menu.
 - **One console in the slide show for the interactive prompt and launched programs**: a launch
   button's program shows its output there and reads your answers (`input()`); the console can be
   minimized to a strip (which shows "Waiting for input" when the program asks) and restored;

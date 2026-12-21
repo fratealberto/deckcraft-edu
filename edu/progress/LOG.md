@@ -694,3 +694,16 @@ Entry format:
 - Author: `serve.cmd` works; students need one file. New F10b (single-file read-only viewer,
   P6.5–P6.6); O8 tree part decided (folders by default, Save Library Tree → editable
   `library.toml`). Measured today's wasm: 92 MB = 80 MB code + 12.6 MB data, 31 MB gzipped.
+
+## 2026-12-21 — UX1 arrows, Browse… buttons, large Edu tab buttons
+- UX1: reproduced through the control channel (on-slide editor and Code Block pane: arrows did
+  nothing; upstream's notes field worked). Cause in craft-libs `text_adapter::keys_of`: a field
+  keeps one `KeepKeys`, so `tab_inserts` (keeps Tab) drops `BlockArrows` and the focus service takes
+  the arrows. Edu fields no longer set `tab_inserts` (Tab moves focus); checked: arrows move the
+  caret on the slide. craft-libs issue text to prepare (rule 4: filing waits for the author).
+- UX3/UX11: `edu-ui/src/browse.rs`, a folder icon button (name "Browse… <field>") beside every path
+  field, through `craft::host` files (folder or file; deck-relative where the format says so).
+  Checked that the picker opens (the window waits on the native panel, as File › Open does).
+- UX12 (author): Edu tab buttons large and stacked, as upstream's tabs; craft's ribbon compacts or
+  collapses groups only when the window is narrow. Checked at 1440 px (fits) and 2560 px; the
+  narrow case could not be forced under WSLg (resize ignored). Supersedes D-059 icon-only.

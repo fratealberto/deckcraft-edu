@@ -83,16 +83,17 @@
 - [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
 
 ## Preview feedback — Windows test build (author, 2026-12-21)
-- [ ] UX1 **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
+- [x] UX1 (2026-12-21: craft-libs `keys_of` keeps Tab *or* the arrows; Edu fields no longer set `tab_inserts`; craft-libs issue to file) **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
 - [ ] UX2 Code Block pane: **Runner** and **Environment** choosers listing the `tools.toml` and deck entries (Tools pane list), saved as the payload's `runner`/`env` (FORMATS §1), so different programs run with different interpreters
-- [ ] UX3 Code Block pane: **Browse…** file chooser next to the File field (desktop; find upstream's file dialog route first: `rfd` is only in `apps/deckcraft`, L6 rule)
+- [x] UX3 **Browse…** (folder icon) beside every path field: code File, launch Program file (both kept relative to the deck), Docsets folder, Documentation folder, Tools pane Interpreter/Program/Working folder; through `craft::host` files (`edu-ui/src/browse.rs`)
 - [ ] UX4 Code Block pane layout: labels and options aligned in one label column, consistent widths
 - [ ] UX5 Code field with no side label (full pane width) and a semi-transparent placeholder ("Type or paste code") while empty; accessible name kept. Same for the Markdown pane's text field
 - [ ] UX6 Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
 - [ ] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
 - [ ] UX8 Tools menu **Import Tools from File…**: read an external `tools.toml` and embed its entries in the deck (deck copy only, never the user's file); show the commands first (C5)
 - [ ] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
-- [ ] UX11 Launch pane: **Browse…** file chooser for the program file (shared with UX3)
+- [x] UX11 Launch pane: **Browse…** for the program file (UX3)
+- [x] UX12 Edu tab: large buttons (icon over label) that shrink only when the window is too narrow (author 2026-12-21; supersedes D-059 icon-only)
 - [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
 
 ## Phase 5 — Library documentation (F6)

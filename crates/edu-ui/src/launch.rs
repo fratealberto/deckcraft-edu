@@ -342,7 +342,14 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             .shade(Shade::Muted)
             .show(ui);
     }
-    for (label, value) in [(tl!("Program file"), &mut draft.file), (tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
+    let base = crate::browse::deck_dir(app);
+    Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
+        Row::new().show(ui, |ui, _| {
+            TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
+            crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
+        });
+    });
+    for (label, value) in [(tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
         Field::new(Word::plain(label)).show(ui, |ui, _| {
             TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
         });

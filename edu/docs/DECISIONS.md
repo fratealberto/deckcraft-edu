@@ -281,7 +281,7 @@ Instead of: scaling to fit (changes the type size), or wrapping (planned separat
 ## D-037 — Code is edited on the slide in a field over the block; Esc or a click elsewhere applies
 Date: 2026-12-20 · Refs: F2, P2.4, S5
 A double-click on a code block, or "Edit Code on Slide" in its context menu, opens craft's
-multi-line `TextField` (mono, Tab inserts, `color_ranges` from `highlight::classes` mapped to theme
+multi-line `TextField` (mono, Tab inserts — dropped 2026-12-21, UX1: it cost the arrow keys, `color_ranges` from `highlight::classes` mapped to theme
 inks) over the block, drawn by a new S5 hook `Extension::canvas` after the selection handles. The
 engine answers a double-click on a picture by asking for the Format pane (`UiRequest::Pane`); the
 extension's `frame` hook, which runs before those requests are acted on, swaps it for the editor
@@ -640,7 +640,9 @@ Changes:
   confirmation; its output bundle is then imported into the deck.
 - **Edu tab layout:** the buttons become icon-only (upstream `icon_only()`; the label is the
   hover tooltip and the accessible name), so the tab fits at 1440 px; if a group still
-  overflows, the panes go into one "Panes" drop-down.
+  overflows, the panes go into one "Panes" drop-down. **Superseded 2026-12-21 (author):** large
+  stacked buttons (icon over label) as upstream's tabs; craft's ribbon makes a group compact, then
+  one collapsed button, only when the window is too narrow. The Panes drop-down stays.
 
 ## D-060 — Web build execution: the user starts a local server that serves the app and runs code
 Date: 2026-12-21 · Refs: F5, P4.7, C5 · decided by the author
