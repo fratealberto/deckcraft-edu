@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Documentation lookup** for automation and the CLI: `edu.docsLookup` reads a symbol's
+  documentation from a Python environment of `tools.toml` (as the old `pyhelp`/`cvhelp`) or from
+  Zeal/Dash docsets, and returns one tidy Markdown page (OpenCV formulas converted to Typst).
+  Set the docsets folder with `edu.docsSetFolder` or `[docs] docsets` in `tools.toml`;
+  `edu.docsets` and `edu.docsetSearch` list and search them. The **Documentation** pane has a
+  **Docsets folder** field (for example Zeal's docset folder) with **Save**.
 - A presentation's embedded tools run without a `tools.toml` entry once you accept them
   (**Use the Deck's Tools**, in the Tools pane or in the slide show when a button needs them;
   `edu.trustDeckTools`); nothing is written to your file unless you choose **Also Copy to My

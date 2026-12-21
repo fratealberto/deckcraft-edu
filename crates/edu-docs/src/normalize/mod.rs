@@ -66,6 +66,8 @@ pub struct Page {
 #[derive(Debug, Default)]
 pub struct Doc {
     pub signatures: Vec<String>,
+    /// The highlighting language of the signatures (`python` when empty).
+    pub language: String,
     pub brief: Vec<String>,
     pub description: Vec<String>,
     pub params: Vec<Item>,
@@ -118,18 +120,29 @@ pub fn page(raw: &Raw) -> Page {
         let name = raw.symbol.rsplit('.').next().unwrap_or(&raw.symbol);
         doc.signatures.push(format!("{name}{sig}"));
     }
-    let mut text = format!("# {}\n", raw.symbol);
-    if let Some(v) = raw.version.as_deref().filter(|v| !v.is_empty()) {
-        let lib = raw.symbol.split('.').next().unwrap_or_default();
-        text.push_str(&format!("\n*{lib} {v}*\n"));
+    let subtitle = raw.version.as_deref().filter(|v| !v.is_empty()).map(|v| format!("{} {v}", raw.symbol.split('.').next().unwrap_or_default()));
+    assemble(&raw.symbol, subtitle.as_deref(), &doc, raw, style, ctx)
+}
+
+/// The page for a [`Doc`] a source read itself (a docset's HTML), under `symbol` with a subtitle
+/// such as the docset's title; `ctx` holds the formulas counted while reading it.
+pub fn page_from_doc(symbol: &str, subtitle: Option<&str>, doc: &Doc, style: &'static str, ctx: Ctx) -> Page {
+    assemble(symbol, subtitle, doc, &Raw::default(), style, ctx)
+}
+
+fn assemble(symbol: &str, subtitle: Option<&str>, doc: &Doc, raw: &Raw, style: &'static str, mut ctx: Ctx) -> Page {
+    let mut text = format!("# {symbol}\n");
+    if let Some(s) = subtitle {
+        text.push_str(&format!("\n*{s}*\n"));
     }
-    write(&mut text, &doc, raw, &mut ctx);
+    write(&mut text, doc, raw, &mut ctx);
     Page { text, style, converted: ctx.converted, kept: ctx.kept }
 }
 
 fn write(out: &mut String, doc: &Doc, raw: &Raw, ctx: &mut Ctx) {
     if !doc.signatures.is_empty() {
-        out.push_str(&format!("\n## Signature\n\n```python\n{}\n```\n", doc.signatures.join("\n")));
+        let lang = if doc.language.is_empty() { "python" } else { &doc.language };
+        out.push_str(&format!("\n## Signature\n\n```{lang}\n{}\n```\n", doc.signatures.join("\n")));
     }
     section(out, "Brief", &reflow(&doc.brief));
     let mut description = reflow(&doc.description);

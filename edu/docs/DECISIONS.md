@@ -674,7 +674,12 @@ Date: 2026-12-21 · Refs: F6, P5.2–P5.7, C5 · decided by the author (proposal
 - **Normalisation in Rust** (`edu-docs::normalize`), not in the Python provider as ARCHITECTURE
   first said: the three sources share rules and tests. The Python side only dumps signature,
   docstring and module version as JSON.
-- **Docsets.** Both index schemas (`searchIndex`; Core Data `ZTOKEN` as in OpenCV, Python 3, C++);
+- **Docsets (as built, P5.3b).** No page cache: `tarixIndex.db` stores each file's deflate block
+  offset, so a page is inflated straight from there (< 2 s on every docset tried). One folder
+  setting `[docs] docsets`, not one provider per folder. HTML is read by our own lenient parser
+  (`tl` lacks parent links and entities; `scraper` pulls MPL-2.0 `cssparser`). SQLite through
+  `rusqlite` with the bundled, public-domain SQLite, desktop only.
+- **Docsets (plan).** Both index schemas (`searchIndex`; Core Data `ZTOKEN` as in OpenCV, Python 3, C++);
   pages from `Documents/` or `tarix.tgz` (streaming the OpenCV archive took ~10 s, so pages are
   cached per docset in the user cache folder). HTML → Markdown takes the block at the symbol's
   anchor, with rules for Doxygen, Sphinx and cppreference. Needs an SQLite reader and an HTML

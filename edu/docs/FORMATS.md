@@ -190,9 +190,12 @@ See [../templates/tools.example.toml](../templates/tools.example.toml).
   `timeout_s`, `stdin` (bool), `default_env`, `repl[]` (arguments that start it interactively
   for the show's console, F5f; a Python runner without them gets `-i -q -u`), `repl_init[]`
   (lines typed in when the interactive console starts).
+- `[docs] docsets = "…"`: the folder that holds `.docset` folders (Zeal's or Dash's; a Windows
+  path is read through `/mnt/<drive>` under WSL). Only read, nothing is run. Set it with
+  `edu.docsSetFolder {path}` (checked to hold docsets) or by hand (P5.3b).
 - `[docs.providers.<name>]`: `label`, `platform`, `cmd`, `args[]`, `env_vars{}`. Planned in D-061:
-  `kind` = `"python"` (introspection with `env`), `"docsets"` (`path` = a folder of `.docset`s,
-  e.g. Zeal's; nothing is run) or `"command"` (`cmd`/`args[]` with `{symbol}`, text output).
+  `kind` = `"python"` (introspection with `env`), `"docsets"` (now the single `[docs] docsets`
+  folder above) or `"command"` (`cmd`/`args[]` with `{symbol}`, text output).
 - `[renderers.<name>]` (diagrams): either `urls = ["http://local-kroki:8000", "https://kroki.io"]`
   (tried in order; `POST {url}/{language}/svg`, `options{}` sent as `Kroki-Diagram-Options-*`
   headers) or `cmd`/`args[]` for a local CLI that reads stdin and writes SVG to stdout;

@@ -57,6 +57,9 @@ fn broken_or_hostile_bundles_are_refused() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The tools override is process-wide: tests that set it take turns.
+static TOOLS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The Python source with the system's `python3` as the env: a standard-library function comes
 /// back as a normalised page; a missing name is an error that says why.
 #[cfg(unix)]
@@ -65,6 +68,7 @@ fn a_python_lookup_returns_a_normalised_page_and_explains_a_missing_name() {
     if std::process::Command::new("python3").arg("--version").output().is_err() {
         return; // no Python on this machine: nothing to check
     }
+    let _turn = TOOLS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let tools = edu_tools::config::parse("[envs.sys]\npython = \"python3\"\n").unwrap();
     edu_tools::config::set_override(Some(tools));
     let mut s = session();
@@ -74,4 +78,78 @@ fn a_python_lookup_returns_a_normalised_page_and_explains_a_missing_name() {
     let err = s.execute("edu.docsLookup", &json!({"source": "python", "env": "sys", "symbol": "textwrap.no_such_name"})).unwrap_err();
     assert!(err.to_string().contains("no_such_name"), "{err}");
     edu_tools::config::set_override(None);
+}
+
+/// A docset made here: `Documents/` pages for one, a tarix archive for the other.
+#[cfg(not(target_arch = "wasm32"))]
+fn make_docset(root: &std::path::Path, name: &str, packed: bool) {
+    use std::io::Write;
+    let res = root.join(format!("{name}.docset/Contents/Resources"));
+    std::fs::create_dir_all(&res).unwrap();
+    std::fs::write(
+        root.join(format!("{name}.docset/Contents/Info.plist")),
+        format!("<plist><dict><key>CFBundleName</key><string>{name} Docs</string></dict></plist>"),
+    )
+    .unwrap();
+    let page = r##"<html><body><dl class="py function"><a class="dashAnchor" name="//apple_ref/Function/lib.twice"></a><dt id="lib.twice">lib.twice(x)</dt>
+<dd><p>Doubles a number.</p><dl class="field-list"><dt>Parameters:</dt><dd><p><strong>x</strong> (<em>int</em>) – The number.</p></dd></dl></dd></dl></body></html>"##;
+    let db = rusqlite::Connection::open(res.join("docSet.dsidx")).unwrap();
+    db.execute_batch("CREATE TABLE searchIndex(id INTEGER PRIMARY KEY, name TEXT, type TEXT, path TEXT);").unwrap();
+    db.execute("INSERT INTO searchIndex(name, type, path) VALUES ('lib.twice', 'Function', 'api/lib.html#//apple_ref/Function/lib.twice')", [])
+        .unwrap();
+    if !packed {
+        std::fs::create_dir_all(res.join("Documents/api")).unwrap();
+        std::fs::write(res.join("Documents/api/lib.html"), page).unwrap();
+        return;
+    }
+    // A tar entry, raw-deflated after some unrelated bytes; the index points at its offset.
+    let path = format!("{name}.docset/Contents/Resources/Documents/api/lib.html");
+    let mut header = [0u8; 512];
+    header[..path.len()].copy_from_slice(path.as_bytes());
+    let size = format!("{:011o}\0", page.len());
+    header[124..136].copy_from_slice(size.as_bytes());
+    header[156] = b'0';
+    let mut entry = header.to_vec();
+    entry.extend(page.as_bytes());
+    entry.resize(entry.len().div_ceil(512) * 512, 0);
+    let mut enc = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all(&entry).unwrap();
+    let prefix = b"unrelated bytes before the entry";
+    let mut archive = prefix.to_vec();
+    archive.extend(enc.finish().unwrap());
+    std::fs::write(res.join("tarix.tgz"), archive).unwrap();
+    let ix = rusqlite::Connection::open(res.join("tarixIndex.db")).unwrap();
+    ix.execute_batch("CREATE TABLE tarindex(path TEXT PRIMARY KEY COLLATE NOCASE, hash TEXT);").unwrap();
+    ix.execute("INSERT INTO tarindex VALUES (?1, ?2)", rusqlite::params![path, format!("0 {} {}", prefix.len(), entry.len() / 512)]).unwrap();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn docsets_list_search_and_look_up_pages_loose_or_packed() {
+    let root = std::env::temp_dir().join(format!("edu-docsets-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    make_docset(&root, "Loose", false);
+    make_docset(&root, "Packed", true);
+    let _turn = TOOLS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let tools = edu_tools::config::parse(&format!("[docs]\ndocsets = {:?}\n", root.to_string_lossy())).unwrap();
+    edu_tools::config::set_override(Some(tools));
+    let mut s = session();
+    let list = s.execute("edu.docsets", &json!({})).unwrap();
+    assert_eq!(
+        list["docsets"].as_array().map(|a| a.iter().map(|d| d["title"].as_str().unwrap_or("")).collect::<Vec<_>>()),
+        Some(vec!["Loose Docs", "Packed Docs"])
+    );
+    let hits = s.execute("edu.docsetSearch", &json!({"docset": "Packed", "query": "twi"})).unwrap();
+    assert_eq!(hits["results"][0]["name"], "lib.twice");
+    for docset in ["Loose", "Packed"] {
+        let page = s.execute("edu.docsLookup", &json!({"source": "docset", "docset": docset, "symbol": "lib.twice"})).unwrap();
+        let text = page["text"].as_str().unwrap();
+        assert!(
+            text.contains("lib.twice(x)") && text.contains("Doubles a number.") && text.contains("- **x** (*int*) — The number."),
+            "{docset}: {text}"
+        );
+    }
+    assert!(s.execute("edu.docsLookup", &json!({"source": "docset", "docset": "Loose", "symbol": "nothing"})).is_err());
+    edu_tools::config::set_override(None);
+    let _ = std::fs::remove_dir_all(&root);
 }

@@ -5,6 +5,8 @@
 //! results), opens an entry's children, and shows the selected entry's signatures and page. It
 //! reads only, through `edu.docsOpen`, `edu.docsSearch` and `edu.docsPage`, so an agent sees the
 //! same. Putting a page on a slide (`edu.docs` element, P5.4) is not done yet.
+//! Above the bundle, the **Docsets folder** setting (Zeal/Dash docsets, `[docs] docsets` in
+//! `tools.toml`) is shown through `edu.docsets` and saved with `edu.docsSetFolder`.
 //!
 //! ## Libraries used and why
 //! `craft` widgets, as the other Edu panes.
@@ -34,6 +36,10 @@ const LIST_MAX: usize = 40;
 
 #[derive(Clone, Debug, Default)]
 struct Draft {
+    /// The docsets folder being edited, and the last answer of `edu.docsets`/`edu.docsSetFolder`
+    /// (`None` until the pane first asks).
+    docsets: String,
+    docsets_state: Option<Result<String, String>>,
     path: String,
     query: String,
     /// The entry whose children are listed (`None`: the top level), and the one shown.
@@ -46,6 +52,41 @@ struct Draft {
     page: Option<Result<Value, String>>,
 }
 
+/// Count of docsets as a status line.
+fn docsets_status(v: &Value) -> String {
+    let n = v["docsets"].as_array().map_or_else(|| v["docsets"].as_u64().unwrap_or(0) as usize, Vec::len);
+    format!("{n} {}", tl!("docsets found"))
+}
+
+/// The Zeal/Dash docsets folder setting: read once, saved on request.
+fn docsets_folder(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
+    if d.docsets_state.is_none() {
+        d.docsets_state = Some(match app.run("edu.docsets", json!({})) {
+            Ok(v) => {
+                d.docsets = s(&v, "setting");
+                Ok(docsets_status(&v))
+            }
+            Err(e) => Err(e.to_string()),
+        });
+    }
+    Field::new(Word::plain(tl!("Docsets folder"))).show(ui, |ui, _| {
+        Row::new().show(ui, |ui, _| {
+            TextField::new(Word::plain(tl!("Docsets folder")), Bind::bound(&mut d.docsets)).mono().sizing(Sizing::FillWidth).show(ui);
+            if Button::new(tl!("Save")).show(ui).clicked() {
+                d.docsets_state =
+                    Some(app.run("edu.docsSetFolder", json!({"path": d.docsets.trim()})).map(|v| docsets_status(&v)).map_err(|e| e.to_string()));
+            }
+        });
+    });
+    if let Some(state) = &d.docsets_state {
+        let line = match state {
+            Ok(line) => line.clone(),
+            Err(e) => e.clone(),
+        };
+        Text::new(line).shade(Shade::Muted).show(ui);
+    }
+}
+
 fn s(v: &Value, key: &str) -> String {
     v.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
 }
@@ -53,6 +94,7 @@ fn s(v: &Value, key: &str) -> String {
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let key = egui::Id::unique(ID);
     let mut d = ui.data_mut(|m| m.get_temp_mut_or_default::<Draft>(key).clone());
+    docsets_folder(app, ui, &mut d);
     Field::new(Word::plain(tl!("Documentation folder"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Documentation folder")), Bind::bound(&mut d.path)).mono().sizing(Sizing::FillWidth).show(ui);
     });

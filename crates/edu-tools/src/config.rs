@@ -94,6 +94,8 @@ pub struct Runner {
 pub struct Docs {
     #[serde(default)]
     pub providers: BTreeMap<String, Runner>,
+    /// The folder holding Dash/Zeal docsets (`*.docset`), e.g. Zeal's docset folder (D-061).
+    pub docsets: Option<String>,
 }
 
 /// `activate`: a command prefix. The name `"conda"` (PATH set up for a conda env) is not

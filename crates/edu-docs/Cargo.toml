@@ -14,3 +14,11 @@ edu-tools = { path = "../edu-tools" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Docsets (D-061), desktop only. rusqlite (MIT) with the bundled SQLite (public domain): docset
+# indexes are SQLite files. flate2 (MIT OR Apache-2.0, already in the graph): a page inside
+# `tarix.tgz` is read from its deflate offset. The pages' HTML is read by our own `source::html`.
+rusqlite = { version = "0.38", default-features = false, features = ["bundled"] }
+flate2 = "1"
+

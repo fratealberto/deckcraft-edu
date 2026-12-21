@@ -7,8 +7,13 @@
 //! - [`python`]: the symbol's docstring read by the user's own Python environment (`[envs.*]` of
 //!   `tools.toml`), as the legacy `pyhelp`/`cvhelp`. It imports the symbol's module, so it runs
 //!   that library's code: desktop only, through `edu-tools`.
+//! - [`docset`]: Dash/Zeal docsets in the folder set by `[docs] docsets` (only read; desktop
+//!   only), with [`html`] reading the symbol's part of a page.
 //!
 //! ## Upstream touch points
 //! None.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod docset;
+pub mod html;
 pub mod python;

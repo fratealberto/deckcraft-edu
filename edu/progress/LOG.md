@@ -651,3 +651,23 @@ Entry format:
   Checked: `wsl_med` cv2.GaussianBlur (0.2 s), Windows `winmambadevel` numpy.linspace (1.7 s),
   a missing name reports the AttributeError. Test with the system `python3` (textwrap.dedent).
   Refs: F6, P5.3, D-061.
+
+## 2026-12-21 — P5.3b Zeal/Dash docsets (D-061)
+- `edu-docs/src/source/docset.rs`: lists the `.docset` folders of `[docs] docsets` (Windows path
+  read through `/mnt/<drive>` under WSL), searches both index schemas (`searchIndex`, Core Data
+  `ZTOKEN`) exact match first, reads the page from `Documents/` or straight out of `tarix.tgz`
+  using the block offsets of `tarixIndex.db` (no cache; < 2 s).
+- `source/html.rs`: own lenient HTML reader → `Doc`: Doxygen member blocks (params, return, notes,
+  Python signatures), Sphinx `dl` entries and field lists, a heading's section, or the whole main
+  content (cppreference, Qt, rustdoc); math and formula images, code languages, tables.
+- Commands `edu.docsets`, `edu.docsetSearch`, `edu.docsSetFolder` (writes `[docs] docsets` with
+  comments kept, `edu-tools::edit`), `edu.docsLookup {source:"docset"}`.
+- Dependencies: `rusqlite` 0.38 bundled (MIT; SQLite public domain), `flate2` (already in the
+  lock), desktop only. Windows (mingw) and wasm32 builds checked.
+- Checked from the CLI on the author's 67 Zeal docsets: OpenCV GaussianBlur (from tarix), NumPy,
+  Python 3 os.path.join, C++ std::vector, Qt 6 QString, Rust Vec, PyTorch Conv2d, Eigen, SciPy.
+  Test with synthetic loose and packed docsets.
+- P5.3d (author: "configurable in the settings"): **Docsets folder** field + Save at the top of
+  the Documentation pane; `edu.docsets` now also returns `setting` (as written in tools.toml).
+  Checked in the app with the test config: 67 docsets found; access names present.
+  Refs: F6, P5.3, D-061.

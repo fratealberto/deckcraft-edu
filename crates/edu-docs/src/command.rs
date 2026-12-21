@@ -17,6 +17,9 @@ const OPEN: &str = "edu.docsOpen";
 const SEARCH: &str = "edu.docsSearch";
 const PAGE: &str = "edu.docsPage";
 const LOOKUP: &str = "edu.docsLookup";
+const DOCSETS: &str = "edu.docsets";
+const DOCSET_SEARCH: &str = "edu.docsetSearch";
+const SET_FOLDER: &str = "edu.docsSetFolder";
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     let spec =
@@ -38,8 +41,21 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             LOOKUP,
             "Look Up Documentation",
-            "{source: \"python\", env: tools.toml env, symbol: dotted name, sections?: [title]} → {symbol, kind, version, style, text, sections: [title], converted, kept} (runs the env's Python, which imports the symbol's module; waits up to 2 minutes; desktop only)",
+            "{source: \"python\", env: tools.toml env | source: \"docset\", docset: name, symbol, sections?: [title]} → {symbol, kind, version, style, text, sections: [title], converted, kept} (python runs the env's interpreter, which imports the symbol's module, waiting up to 2 minutes; docset only reads files; desktop only)",
             lookup,
+        ),
+        spec(
+            DOCSETS,
+            "Docsets",
+            "{} → {setting, folder, docsets: [{name, title}]} (`setting` as written in `[docs] docsets` of tools.toml, `folder` as read here; desktop only)",
+            docsets,
+        ),
+        spec(DOCSET_SEARCH, "Search a Docset", "{docset: name, query, limit?: 30} → {results: [{name, kind, path}]} (desktop only)", docset_search),
+        spec(
+            SET_FOLDER,
+            "Set the Docsets Folder",
+            "{path: folder with *.docset (Zeal's, Dash's…), empty to unset} → {folder, docsets: n} (saved as `[docs] docsets` in the user's tools.toml)",
+            set_folder,
         ),
     ]
 }
@@ -101,15 +117,109 @@ fn lookup(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
             let tools = edu_tools::config::load().map_err(|e| bad(LOOKUP, e))?;
             crate::source::python::lookup(&tools, env, symbol).map_err(|e| bad(LOOKUP, e))?
         }
-        other => return Err(bad(LOOKUP, format!("unknown source `{other}` (python)"))),
+        "docset" => return docset_lookup(p, symbol),
+        other => return Err(bad(LOOKUP, format!("unknown source `{other}` (python, docset)"))),
     };
     let page = crate::normalize::page(&raw);
+    page_result(p, &raw.symbol, raw.kind.as_deref(), raw.version.as_deref(), &page)
+}
+
+/// The command result for a page, cut to the asked `sections`.
+fn page_result(p: &Value, symbol: &str, kind: Option<&str>, version: Option<&str>, page: &crate::normalize::Page) -> deckcraft_engine::Result<Value> {
     let wanted: Vec<String> =
         p.get("sections").and_then(Value::as_array).into_iter().flatten().filter_map(|s| s.as_str().map(str::to_string)).collect();
     let titles: Vec<String> = page::sections(&page.text).into_iter().map(|s| s.title).filter(|t| !t.is_empty()).collect();
     let text = if wanted.is_empty() { page.text.clone() } else { page::excerpt(&page.text, &wanted, None).0 };
     Ok(json!({
-        "symbol": raw.symbol, "kind": raw.kind, "version": raw.version, "style": page.style, "text": text,
+        "symbol": symbol, "kind": kind, "version": version, "style": page.style, "text": text,
         "sections": titles, "converted": page.converted, "kept": page.kept,
     }))
+}
+
+/// The docsets folder as written in `tools.toml`.
+#[cfg(not(target_arch = "wasm32"))]
+fn docsets_setting(cmd: &str) -> Result<String, EngineError> {
+    let tools = edu_tools::config::load().map_err(|e| bad(cmd, e))?;
+    tools.docs.docsets.ok_or_else(|| {
+        bad(cmd, "no docsets folder is set: give one with `edu.docsSetFolder` (or `[docs] docsets` in tools.toml), e.g. Zeal's docset folder")
+    })
+}
+
+/// The docsets folder as this system sees it (a Windows path through `/mnt/<drive>` on WSL).
+#[cfg(not(target_arch = "wasm32"))]
+fn docsets_folder(cmd: &str) -> Result<std::path::PathBuf, EngineError> {
+    let dir = crate::source::docset::folder(&docsets_setting(cmd)?);
+    deckcraft_engine::file_access::check_read(&dir.to_string_lossy()).map_err(|e| bad(cmd, e))?;
+    Ok(dir)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn docset_lookup(p: &Value, symbol: &str) -> deckcraft_engine::Result<Value> {
+    use crate::source::docset;
+    let dir = docsets_folder(LOOKUP)?;
+    let ds = docset::find(&dir, text(LOOKUP, p, "docset")?).map_err(|e| bad(LOOKUP, e))?;
+    let mut ctx = crate::normalize::Ctx::default();
+    let (hit, doc) = docset::lookup(&ds, symbol, &mut ctx).map_err(|e| bad(LOOKUP, e))?;
+    let page = crate::normalize::page_from_doc(&hit.name, Some(&format!("{} (docset)", ds.title)), &doc, "docset", ctx);
+    page_result(p, &hit.name, Some(&hit.kind), None, &page)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn docset_lookup(_: &Value, _: &str) -> deckcraft_engine::Result<Value> {
+    Err(bad(LOOKUP, "docsets are read by the desktop app only"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn docsets(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    let setting = docsets_setting(DOCSETS)?;
+    let dir = docsets_folder(DOCSETS)?;
+    let list = crate::source::docset::list(&dir).map_err(|e| bad(DOCSETS, e))?;
+    Ok(
+        json!({"setting": setting, "folder": dir.to_string_lossy(), "docsets": list.iter().map(|d| json!({"name": d.name, "title": d.title})).collect::<Vec<_>>()}),
+    )
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn docset_search(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    use crate::source::docset;
+    let dir = docsets_folder(DOCSET_SEARCH)?;
+    let ds = docset::find(&dir, text(DOCSET_SEARCH, p, "docset")?).map_err(|e| bad(DOCSET_SEARCH, e))?;
+    let limit = p.get("limit").and_then(Value::as_u64).map_or(30, |l| l.min(500) as usize);
+    let hits = docset::search(&ds, text(DOCSET_SEARCH, p, "query")?, limit).map_err(|e| bad(DOCSET_SEARCH, e))?;
+    Ok(json!({"results": hits.iter().map(|h| json!({"name": h.name, "kind": h.kind, "path": h.path})).collect::<Vec<_>>()}))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn set_folder(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let path = text(SET_FOLDER, p, "path")?.trim();
+    let count = if path.is_empty() {
+        0
+    } else {
+        let dir = crate::source::docset::folder(path);
+        let n = crate::source::docset::list(&dir).map_err(|e| bad(SET_FOLDER, e))?.len();
+        if n == 0 {
+            return Err(bad(SET_FOLDER, format!("{} holds no docsets (folders named *.docset)", dir.display())));
+        }
+        n
+    };
+    let mut file =
+        edu_tools::edit::ToolsFile::parse(&edu_tools::edit::read_user().map_err(|e| bad(SET_FOLDER, e))?).map_err(|e| bad(SET_FOLDER, e))?;
+    file.set_docsets((!path.is_empty()).then_some(path)).map_err(|e| bad(SET_FOLDER, e))?;
+    edu_tools::edit::save(&file.text()).map_err(|e| bad(SET_FOLDER, e))?;
+    Ok(json!({"folder": path, "docsets": count}))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn docsets(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    Err(bad(DOCSETS, "docsets are read by the desktop app only"))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn docset_search(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    Err(bad(DOCSET_SEARCH, "docsets are read by the desktop app only"))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn set_folder(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    Err(bad(SET_FOLDER, "docsets are read by the desktop app only"))
 }

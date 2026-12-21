@@ -57,6 +57,21 @@ impl ToolsFile {
         Ok(())
     }
 
+    /// Set `[docs] docsets` (the docsets folder, D-061); `None` removes it.
+    pub fn set_docsets(&mut self, folder: Option<&str>) -> Result<(), Error> {
+        let item = self.doc.entry("docs").or_insert_with(|| Item::Table(Table::new()));
+        let table = item.as_table_mut().ok_or_else(|| Error::Config("`docs` is not a table".into()))?;
+        match folder {
+            Some(f) => {
+                table.insert("docsets", toml_edit::value(f));
+            }
+            None => {
+                table.remove("docsets");
+            }
+        }
+        Ok(())
+    }
+
     /// Delete `[section.name]`; `false` when it was not there.
     pub fn remove(&mut self, section: &str, name: &str) -> Result<bool, Error> {
         check(section, name)?;
@@ -147,6 +162,16 @@ mod tests {
         assert_eq!(tools.runners.len(), 2);
         assert!(f.remove("runners", "py").unwrap() && !f.remove("runners", "py").unwrap());
         assert_eq!(parse(&f.text()).unwrap().runners.len(), 1);
+    }
+
+    #[test]
+    fn the_docsets_folder_is_set_and_removed_without_touching_providers() {
+        let mut f = ToolsFile::parse("version = 1\n[docs.providers.man]\ncmd = \"man\"\n").unwrap();
+        f.set_docsets(Some("D:/Docsets")).unwrap();
+        let tools = crate::config::parse(&f.text()).unwrap();
+        assert_eq!((tools.docs.docsets.as_deref(), tools.docs.providers.len()), (Some("D:/Docsets"), 1));
+        f.set_docsets(None).unwrap();
+        assert!(crate::config::parse(&f.text()).unwrap().docs.docsets.is_none());
     }
 
     #[test]
