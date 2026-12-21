@@ -11,6 +11,8 @@
 //! the desktop, a portal or `zenity` on Linux, and it remembers the last folder per purpose.
 //!
 //! ## Rust concepts used here
+//! - A closure given to `ui.data_mut` runs while egui's context is locked: call nothing there
+//!   that may draw or wait (the picker), only store.
 //! - The picker answers in a later frame: the request's ticket (`PickId`) is kept in egui's
 //!   per-widget memory (`data_mut … insert_temp`) and asked again each frame until it answers.
 //!
@@ -70,6 +72,9 @@ pub(crate) fn button(ui: &mut Ui, label: &str, pick: Pick, base: Option<&Path>, 
         if let Some(dir) = base {
             request = request.default_directory(dir);
         }
-        ui.data_mut(|m| m.insert_temp(id, host.files().pick(request).0));
+        // Ask first, store after: the picker may run a modal loop that repaints, and egui's memory
+        // must not be locked meanwhile (`data_mut` holds the context's lock: a deadlock).
+        let ticket = host.files().pick(request).0;
+        ui.data_mut(|m| m.insert_temp(id, ticket));
     }
 }

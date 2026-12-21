@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Fixed
+- The folder icon (**Browse…**) beside a path field no longer freezes the app (Windows and Linux):
+  the file picker was asked while the window's state was locked.
 - The arrow keys move the caret again in the code, Markdown and diagram fields (on the slide and
   in the panes). Tab now moves to the next control in these fields.
 

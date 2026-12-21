@@ -800,3 +800,11 @@ Entry format:
   names (`edu.docsetSearch`, asked only when the text changes); a click takes one and looks it
   up. Python environments suggest nothing (listing would run the interpreter). Checked in the app.
   Refs: F6, P5.4.
+
+## 2026-12-21 — Fix: Browse… froze the app (author report)
+- Author: clicking the folder icon of the Tools pane's "Tools file" froze the app on Windows and
+  Linux. Reproduced through the control channel (the click never answered). Cause: `browse.rs`
+  called `host.files().pick(…)` inside `ui.data_mut(…)`, which holds egui's context lock while the
+  modal picker repaints → deadlock; every Browse button had it. Fix: pick first, then store the
+  ticket. Re-checked: the click answers and the app stays responsive. No automated test (a modal
+  native dialog; the fix is three lines, checkable by reading).
