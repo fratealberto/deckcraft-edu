@@ -37,6 +37,8 @@ pub struct Raw {
     pub members: Vec<Member>,
     /// The value of a constant, when it has no docstring.
     pub value: Option<String>,
+    /// Why the source could not read the symbol.
+    pub error: Option<String>,
 }
 
 /// A class member listed under `## Methods`.

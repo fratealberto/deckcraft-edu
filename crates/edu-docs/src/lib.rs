@@ -28,6 +28,7 @@ mod command;
 pub mod normalize;
 pub mod page;
 pub mod search;
+pub mod source;
 
 /// What can go wrong reading a bundle.
 #[derive(Debug, thiserror::Error)]

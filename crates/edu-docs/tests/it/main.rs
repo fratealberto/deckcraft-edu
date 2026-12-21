@@ -56,3 +56,22 @@ fn broken_or_hostile_bundles_are_refused() {
     assert!(s.execute("edu.docsPage", &json!({"path": path, "id": "a"})).is_err(), "a missing page is an error, not an empty page");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The Python source with the system's `python3` as the env: a standard-library function comes
+/// back as a normalised page; a missing name is an error that says why.
+#[cfg(unix)]
+#[test]
+fn a_python_lookup_returns_a_normalised_page_and_explains_a_missing_name() {
+    if std::process::Command::new("python3").arg("--version").output().is_err() {
+        return; // no Python on this machine: nothing to check
+    }
+    let tools = edu_tools::config::parse("[envs.sys]\npython = \"python3\"\n").unwrap();
+    edu_tools::config::set_override(Some(tools));
+    let mut s = session();
+    let page = s.execute("edu.docsLookup", &json!({"source": "python", "env": "sys", "symbol": "textwrap.dedent"})).unwrap();
+    let text = page["text"].as_str().unwrap();
+    assert!(text.starts_with("# textwrap.dedent") && text.contains("## Signature") && text.contains("dedent(text)"), "{text}");
+    let err = s.execute("edu.docsLookup", &json!({"source": "python", "env": "sys", "symbol": "textwrap.no_such_name"})).unwrap_err();
+    assert!(err.to_string().contains("no_such_name"), "{err}");
+    edu_tools::config::set_override(None);
+}

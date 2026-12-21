@@ -16,6 +16,7 @@ use crate::{page, search};
 const OPEN: &str = "edu.docsOpen";
 const SEARCH: &str = "edu.docsSearch";
 const PAGE: &str = "edu.docsPage";
+const LOOKUP: &str = "edu.docsLookup";
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     let spec =
@@ -33,6 +34,12 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Documentation Page",
             "{path, id, sections?: [title], max_lines?} → {id, kind, signatures, sections: [title], text, cut, links: [{id, known}]}",
             show,
+        ),
+        spec(
+            LOOKUP,
+            "Look Up Documentation",
+            "{source: \"python\", env: tools.toml env, symbol: dotted name, sections?: [title]} → {symbol, kind, version, style, text, sections: [title], converted, kept} (runs the env's Python, which imports the symbol's module; waits up to 2 minutes; desktop only)",
+            lookup,
         ),
     ]
 }
@@ -84,4 +91,25 @@ fn show(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let titles: Vec<String> = page::sections(&full).into_iter().map(|s| s.title).filter(|t| !t.is_empty()).collect();
     let links: Vec<Value> = page::links(&full).into_iter().map(|l| json!({"known": b.entry(&l).is_some(), "id": l})).collect();
     Ok(json!({"id": e.id, "kind": e.kind, "signatures": e.signatures, "sections": titles, "text": excerpt, "cut": cut, "links": links}))
+}
+
+fn lookup(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let symbol = text(LOOKUP, p, "symbol")?;
+    let raw = match text(LOOKUP, p, "source")? {
+        "python" => {
+            let env = text(LOOKUP, p, "env")?;
+            let tools = edu_tools::config::load().map_err(|e| bad(LOOKUP, e))?;
+            crate::source::python::lookup(&tools, env, symbol).map_err(|e| bad(LOOKUP, e))?
+        }
+        other => return Err(bad(LOOKUP, format!("unknown source `{other}` (python)"))),
+    };
+    let page = crate::normalize::page(&raw);
+    let wanted: Vec<String> =
+        p.get("sections").and_then(Value::as_array).into_iter().flatten().filter_map(|s| s.as_str().map(str::to_string)).collect();
+    let titles: Vec<String> = page::sections(&page.text).into_iter().map(|s| s.title).filter(|t| !t.is_empty()).collect();
+    let text = if wanted.is_empty() { page.text.clone() } else { page::excerpt(&page.text, &wanted, None).0 };
+    Ok(json!({
+        "symbol": raw.symbol, "kind": raw.kind, "version": raw.version, "style": page.style, "text": text,
+        "sections": titles, "converted": page.converted, "kept": page.kept,
+    }))
 }

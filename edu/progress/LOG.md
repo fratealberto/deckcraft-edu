@@ -640,3 +640,14 @@ Entry format:
   RST roles wrapped across lines, `<https://…>` links.
 - Format note: unconverted formulas are a code span, not bare `$…$`, because `$` means Typst (F7a).
 - Tests: 9 new unit tests (edu-docs). Refs: F6, P5.2, D-061.
+
+## 2026-12-21 — P5.3a Python documentation source (D-061)
+- `edu-docs/src/source/dump.py` (built into the app with `include_str!`): imports the symbol's
+  module with the chosen `tools.toml` env, writes signature, docstring (inherited ones too),
+  version and a class's public methods as JSON lines to a file (console lines are capped at 4 KiB).
+- `source/python.rs`: plans the run through `edu-tools` (WSL ↔ Windows paths, `activate`),
+  `start`/`finish` for the window, `lookup` waits (≤ 2 min) for the CLI and agents.
+- `edu.docsLookup {source: "python", env, symbol, sections?}` → normalised page and its sections.
+  Checked: `wsl_med` cv2.GaussianBlur (0.2 s), Windows `winmambadevel` numpy.linspace (1.7 s),
+  a missing name reports the AttributeError. Test with the system `python3` (textwrap.dedent).
+  Refs: F6, P5.3, D-061.

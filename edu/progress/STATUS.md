@@ -86,8 +86,13 @@ Author 2026-12-21 (D-061): "go ahead; for P5.2 improve the conversion (OpenCV ma
   fixtures; local check on the real corpus `/tmp/educheck/corpus/*.jsonl` (not committed).
 - [x] N5 checkpoint P5.2 (305/305 formulas of the corpus convert; scratch tool
   `crates/edu-docs/examples/normalize.rs` uncommitted).
-- [ ] P5.3a Python source: dumper `crates/edu-docs/src/source/dump.py` (drafted, uncommitted; members,
-  inherited docstrings) + `edu.docsLookup {source: "python", env, symbol}` through `edu-tools`.
+- [x] P5.3a Python source: `edu-docs/src/source/{dump.py,python.rs}` + `edu.docsLookup {source:
+  "python", env, symbol, sections?}` (blocking for CLI/agents; `start`/`finish` for the window).
+  Checked from the CLI with `wsl_med` (cv2) and the Windows `winmambadevel` (numpy).
+- [ ] P5.3b Docsets: folder in `tools.toml` `[docs] docsets = "…"` (settable from the
+  Documentation pane, author: "configurable in the settings"); index (both schemas), page from
+  `Documents/` or `tarix.tgz` + cache, HTML → Markdown. Licences of the SQLite reader and HTML
+  parser first (rule 26).
 
 ## Decided with the author 2026-12-21 (D-059, D-060)
 D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order):
@@ -108,8 +113,7 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-061, F6 reworked).
 Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
 8768 --bind 127.0.0.1` inside `web/`).
-1. **P5.3a** next (see In progress): run the dumper with a `tools.toml` env (desktop only), parse
-   its JSON lines into `normalize::Raw`, return `{text, style, converted, kept, version}`.
+1. **P5.3b** next (see In progress). Then P5.4 element + Import Documentation action, P5.5 scroll.
 2. Then P5.4 element, P5.5 scroll, P5.3b
    docsets (Zeal folder `D:/Archive/ScienceTechMedia/Development/Docsets`, 66 docsets), P5.3c
    command, P5.6 simplified WYSIWYG.
