@@ -319,6 +319,20 @@ fn another_tools_file_goes_into_the_deck_only_after_its_commands_are_shown() {
 }
 
 #[test]
+fn a_launch_button_runs_its_code_block_with_the_blocks_runner() {
+    let mut s = session();
+    let lines = |s: &mut Session, id: &Value| {
+        let run = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+        edu_tools::run::wait(run, std::time::Duration::from_secs(10)).unwrap().lines.into_iter().map(|(_, t)| t).collect::<Vec<_>>()
+    };
+    let code = block(&mut s, "echo from the block");
+    let button = s.execute("edu.insertLaunch", &json!({"block": code})).unwrap()["id"].clone();
+    assert!(lines(&mut s, &button).iter().any(|t| t == "from the block"));
+    s.execute("edu.updateCode", &json!({"id": code, "runner": "tagged"})).unwrap();
+    assert!(lines(&mut s, &button).iter().any(|t| t == "tagged"), "the block's runner is used");
+}
+
+#[test]
 fn a_failed_run_keeps_the_error_line_while_the_code_is_unchanged() {
     let mut s = session();
     let id = block(&mut s, "echo ok\nnosuchcommand-edu\nexit 3\n");

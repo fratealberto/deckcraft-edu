@@ -203,7 +203,8 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
                 launch::stop(f.doc_uid, id);
             } else {
                 let started = edu_console::deck_tools::tools_for(f.doc_uid, f.doc)
-                    .and_then(|tools| launch::start(&tools, f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data));
+                    .and_then(|tools| Ok((tools, launch::block_of(f.doc, &data)?)))
+                    .and_then(|(tools, code)| launch::start(&tools, f.doc_uid, id, deck_dir(f.doc_uid).as_deref(), &data, code.as_ref()));
                 match started {
                     Ok((run, _)) => crate::repl::follow_launch(run, data.caption(), data.console),
                     Err(e) => {
@@ -310,6 +311,9 @@ pub(crate) fn tool_selects(ui: &mut Ui, by: &'static str, runners: &[String], en
 #[derive(Clone, Debug, Default)]
 struct Draft {
     loaded: Option<Option<u32>>,
+    /// The code block it runs, as an id (empty: the program file), and the slide's blocks.
+    block: String,
+    blocks: Vec<(u32, String)>,
     file: String,
     label: String,
     args: String,
@@ -327,7 +331,9 @@ impl Draft {
     fn from(app: &mut SlideApp, id: Option<u32>, data: Option<&LaunchData>) -> Self {
         let (runners, envs) = tool_names(app);
         let mut d = Draft { loaded: Some(id), runners, envs, single_instance: true, console: "open".into(), ..Draft::default() };
+        d.blocks = slide_blocks(app);
         if let Some(data) = data {
+            d.block = data.block.map(|b| b.to_string()).unwrap_or_default();
             d.file = data.file.clone();
             d.label = data.label.clone();
             d.args = join_args(&data.args);
@@ -339,6 +345,20 @@ impl Draft {
         }
         d
     }
+}
+
+/// The code blocks of the current slide: id and first line, for the Program choice (UX10).
+fn slide_blocks(app: &SlideApp) -> Vec<(u32, String)> {
+    let Some(slide) = app.session.active().and_then(|d| d.current_slide()) else { return vec![] };
+    slide
+        .shapes
+        .iter()
+        .filter_map(|s| {
+            let e = edu_core::element::read(s).ok().flatten().filter(|e| e.kind == edu_code::kind::KIND)?;
+            let first = e.data["text"].as_str().unwrap_or_default().lines().find(|l| !l.trim().is_empty()).unwrap_or_default().trim().to_string();
+            Some((s.id.0, first))
+        })
+        .collect()
 }
 
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
@@ -360,18 +380,28 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     }
     let base = crate::browse::deck_dir(app);
     FieldGroup::new(Word::plain(tl!("Launch Button"))).show(ui, |ui, _| {
-        Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
-            Row::new().show(ui, |ui, _| {
-                TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
-                crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
-            });
+        let mut programs = vec![Entry::new(String::new(), tl!("A program file"))];
+        let blocks = draft.blocks.iter().map(|(id, first)| {
+            let short: String = first.chars().take(32).collect();
+            Entry::new(id.to_string(), format!("{} {id}: {short}", tl!("Code block")))
         });
+        programs.extend(blocks);
+        crate::pane::select(ui, tl!("Program"), &mut draft.block, &programs);
+        if draft.block.is_empty() {
+            Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
+                Row::new().show(ui, |ui, _| {
+                    TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
+                    crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
+                });
+            });
+        }
         for (label, value) in [(tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
             Field::new(Word::plain(label)).show(ui, |ui, _| {
                 TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
             });
         }
-        tool_selects(ui, tl!("By the file's extension"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
+        let by = if draft.block.is_empty() { tl!("By the file's extension") } else { tl!("The code block's") };
+        tool_selects(ui, by, &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
         if let Some(on) = Checkbox::new(Bind::given(draft.single_instance))
             .label(Word::plain(tl!("One instance: a new launch stops the running one")))
             .show(ui)
@@ -391,7 +421,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let (mut submit, mut start, mut stop) = (false, false, false);
     Row::new().show(ui, |ui, _| {
         submit = Button::new(if target.is_some() { tl!("Apply") } else { tl!("Insert Launch Button") })
-            .enabled(!draft.file.trim().is_empty())
+            .enabled(!draft.file.trim().is_empty() || !draft.block.is_empty())
             .show(ui)
             .clicked();
         if target.is_some() {
@@ -403,6 +433,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         let mut params = json!({
             "file": draft.file.trim(), "label": draft.label, "args": split_args(&draft.args),
             "runner": draft.runner, "env": draft.env, "single_instance": draft.single_instance, "console": draft.console,
+            "block": draft.block.parse::<u32>().ok(),
         });
         let command = match target {
             Some(id) => {

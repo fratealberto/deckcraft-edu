@@ -193,7 +193,7 @@ pub fn trust(uid: u64, doc: &Presentation) {
     }
 }
 
-/// The runner and environment names the deck's consoles and launch buttons use. A launch button
+/// The runner and environment names the deck's code blocks, consoles and launch buttons name. A launch button
 /// without a runner uses the user's runner for its file's extension, when there is one.
 fn used(doc: &Presentation, tools: &Tools) -> (BTreeSet<String>, BTreeSet<String>) {
     let (mut runners, mut envs) = (BTreeSet::new(), BTreeSet::new());
@@ -204,7 +204,13 @@ fn used(doc: &Presentation, tools: &Tools) -> (BTreeSet<String>, BTreeSet<String
                 Ok(d) => (d.runner, d.env),
                 Err(_) => continue,
             },
+            // A block's own runner and environment (UX2), which its launch buttons use too.
+            edu_code::kind::KIND => match serde_json::from_value::<edu_code::kind::CodeData>(e.data) {
+                Ok(d) => (d.runner, Some(d.env).filter(|e| !e.is_empty())),
+                Err(_) => continue,
+            },
             launch::KIND => match serde_json::from_value::<LaunchData>(e.data) {
+                Ok(d) if d.block.is_some() => (d.runner, d.env),
                 Ok(d) if d.runner.is_empty() => {
                     let ext = std::path::Path::new(&d.file).extension().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
                     (tools.runner_for(&[ext.as_str()]).map(|(n, _)| n.to_string()).unwrap_or_default(), d.env)

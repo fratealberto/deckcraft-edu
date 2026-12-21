@@ -434,7 +434,7 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.runOutput` | `id` (console), `store?` | `{run?, state, status, lines, dropped, stdin}`; `store` puts a finished run's output in the console (not an undo step) |
 | `edu.stopRun` / `edu.sendInput` | `id`, (`text`) | runtime only, no document change |
 | `edu.updateConsole` | `id`, `runner?`, `env?`, `size?`, `font?`, `rect?` | `{id}`; redraws the window at the shape's size |
-| `edu.insertLaunch` | `file`, `label?`, `args?`, `runner?`, `env?`, `single_instance?`, `size?`, `rect?` | `{id}`; a launch button (D-054) |
+| `edu.insertLaunch` | `file` or `block` (a code block's id, UX10), `label?`, `args?`, `runner?`, `env?`, `single_instance?`, `size?`, `rect?` | `{id}`; a launch button (D-054) |
 | `edu.updateLaunch` | `id` + the same fields | `{id}` |
 | `edu.launch` / `edu.stopLaunch` | `id` | `{run, command}` / `{stopped}`; runtime only (single instance: stops the running one first) |
 | `edu.launchStatus` | `id` | `{running, run?, state?, status?, lines?}` (last 50 lines) |

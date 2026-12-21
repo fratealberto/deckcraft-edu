@@ -1,7 +1,9 @@
 //! # launch — the `edu.launch` button: start a demo program (F5b, D-054)
 //!
 //! ## What it does
-//! A launch button names a program file of the deck's folder (`demo/webcam.py`), its arguments
+//! A launch button names a program file of the deck's folder (`demo/webcam.py`), or a code block of
+//! the deck whose code it runs (`block`, UX10: the block's file when it shows all of it unchanged,
+//! else a copy of the code, run in the deck's folder), its arguments
 //! and, optionally, a runner and environment of the user's `tools.toml`. Clicking it in the slide
 //! show (or `edu.launch` anywhere) starts the program with that runner, in the file's folder; with
 //! `single_instance` a new launch stops the one still running first. A click while it runs stops
@@ -48,6 +50,9 @@ use kurbo::{BezPath, Shape as _};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+use deckcraft_engine::model::Presentation;
+use edu_code::kind::CodeData;
+
 use crate::command::{bad, find, id_param, state_name, string};
 
 pub const KIND: &str = "edu.launch";
@@ -77,8 +82,12 @@ const RUNNERS: &str = "edu.runners";
 pub struct LaunchData {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
-    /// The program file, relative to the deck's folder.
+    /// The program file, relative to the deck's folder (empty when `block` is set).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub file: String,
+    /// The id of a code block whose code the button runs instead of `file` (UX10).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block: Option<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
     /// The `tools.toml` runner (empty: the first that runs the file's extension).
@@ -125,9 +134,11 @@ impl ConsoleMode {
 }
 
 impl LaunchData {
-    /// The caption: the label, else the file's name.
+    /// The caption: the label, else the file's name (or "Run code" for a code block).
     pub fn caption(&self) -> String {
-        if self.label.is_empty() {
+        if self.label.is_empty() && self.block.is_some() {
+            "Run code".into()
+        } else if self.label.is_empty() {
             Path::new(&self.file).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
         } else {
             self.label.clone()
@@ -135,8 +146,8 @@ impl LaunchData {
     }
 
     pub fn check(&self) -> Result<(), Error> {
-        if self.file.trim().is_empty() {
-            return Err(Error::Invalid("a launch button needs a program file".into()));
+        if self.file.trim().is_empty() && self.block.is_none() {
+            return Err(Error::Invalid("a launch button needs a program file or a code block".into()));
         }
         if self.args.len() > MAX_ARGS || self.args.iter().any(|a| a.len() > MAX_ARG) {
             return Err(Error::Invalid(format!("at most {MAX_ARGS} arguments of {MAX_ARG} bytes")));
@@ -239,25 +250,60 @@ pub fn stop_document(uid: u64) {
     }
 }
 
-/// The plan for `data`: the runner and environment named, else the runner of the file's
-/// extension; the file's folder as the working directory; no timeout (a demo runs until it ends
-/// or is stopped). Also the run's marker: the file as the program's command line shows it.
-pub fn plan_for(tools: &Tools, deck_dir: Option<&Path>, data: &LaunchData) -> Result<(Plan, String), String> {
+/// The code block button `data` runs (`None`: it runs its file). Shape ids are unique in a deck.
+pub fn block_of(doc: &Presentation, data: &LaunchData) -> Result<Option<CodeData>, String> {
+    let Some(id) = data.block else { return Ok(None) };
+    let shape = doc.slides.iter().flat_map(|s| s.shapes.iter()).find(|x| x.id.0 == id).ok_or_else(|| format!("the code block {id} is gone"))?;
+    match element::read(shape) {
+        Ok(Some(e)) if e.kind == edu_code::kind::KIND => serde_json::from_value(e.data).map(Some).map_err(|e| e.to_string()),
+        _ => Err(format!("object {id} is not a code block")),
+    }
+}
+
+/// The plan for `data`: the runner and environment named, else (for a code block `code`) the
+/// block's, else the runner of the file's extension or the block's language; the file's folder
+/// (the deck's for a block's copy) as the working directory; no timeout (a demo runs until it
+/// ends or is stopped). Also the run's marker: the file as the program's command line shows it.
+pub fn plan_for(tools: &Tools, deck_dir: Option<&Path>, data: &LaunchData, code: Option<&CodeData>) -> Result<(Plan, String), String> {
     data.check().map_err(|e| e.to_string())?;
-    let file = resolve(deck_dir, &data.file)?;
-    let ext = file.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
-    let runner = if data.runner.is_empty() {
-        tools
-            .runner_for(&[ext.as_str()])
-            .map(|(_, r)| r.clone())
-            .ok_or_else(|| format!("no runner in tools.toml runs `.{ext}` files: add one whose `extensions` list `{ext}`, or pick a runner"))?
-    } else {
-        tools.runner(&data.runner).map_err(|e| e.to_string())?.clone()
+    let named = |own: &str, block: Option<&str>| Some(own).filter(|r| !r.is_empty()).or(block.filter(|r| !r.is_empty())).map(str::to_string);
+    let wanted = named(&data.runner, code.map(|c| c.runner.as_str()));
+    let (file, exts) = match code {
+        None => {
+            let file = resolve(deck_dir, &data.file)?;
+            let ext = file.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+            (Some(file), vec![ext])
+        }
+        Some(c) => {
+            let own = c.source.as_ref().map(|src| edu_code::file::full(deck_dir, &src.path));
+            let whole = c.source.as_ref().is_some_and(|src| src.select == edu_code::source::Select::default());
+            let mut exts: Vec<String> = own.as_ref().and_then(|f| f.extension()).map(|e| e.to_string_lossy().into_owned()).into_iter().collect();
+            exts.extend(edu_code::highlight::aliases(&c.language).iter().map(|a| a.to_string()));
+            (own.filter(|f| whole && std::fs::read_to_string(f).is_ok_and(|t| t == c.text)), exts)
+        }
     };
-    let env_name = data.env.clone().or_else(|| runner.default_env.clone());
+    let ext_refs: Vec<&str> = exts.iter().map(String::as_str).collect();
+    let runner = match &wanted {
+        Some(name) => tools.runner(name).map_err(|e| e.to_string())?.clone(),
+        None => tools.runner_for(&ext_refs).map(|(_, r)| r.clone()).ok_or_else(|| {
+            let ext = ext_refs.first().copied().unwrap_or("?");
+            format!("no runner in tools.toml runs `.{ext}` files: add one whose `extensions` list `{ext}`, or pick a runner")
+        })?,
+    };
+    // A block shown in part, or edited, runs from a copy of its code, in the deck's folder.
+    let (file, cwd) = match (file, code) {
+        (Some(f), _) => (f.clone(), f.parent().map(Path::to_path_buf)),
+        (None, Some(c)) => {
+            let ext = runner.extensions.first().cloned().or_else(|| exts.first().cloned()).unwrap_or_else(|| "txt".into());
+            let (path, _) = crate::command::temp_copy(&c.text, "snippet", &ext)?;
+            (PathBuf::from(path), deck_dir.map(Path::to_path_buf))
+        }
+        (None, None) => return Err("a launch button needs a program file or a code block".into()),
+    };
+    let env_name = data.env.clone().or_else(|| code.map(|c| c.env.clone()).filter(|e| !e.is_empty())).or_else(|| runner.default_env.clone());
     let env = env_name.as_deref().map(|n| tools.env(n).cloned()).transpose().map_err(|e| e.to_string())?;
     let text = |p: &Path| p.to_string_lossy().into_owned();
-    let vars = Vars { file: Some(text(&file)), deck_dir: deck_dir.map(text), cwd: file.parent().map(text), ..Vars::default() };
+    let vars = Vars { file: Some(text(&file)), deck_dir: deck_dir.map(text), cwd: cwd.as_deref().map(text), ..Vars::default() };
     let mut planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| e.to_string())?;
     planned.args.extend(data.args.iter().cloned());
     planned.timeout_s = None;
@@ -285,8 +331,8 @@ fn resolve(deck_dir: Option<&Path>, path: &str) -> Result<PathBuf, String> {
 }
 
 /// Start button `id`'s program; with `single_instance`, stop its running one first.
-pub fn start(tools: &Tools, uid: u64, id: u32, deck_dir: Option<&Path>, data: &LaunchData) -> Result<(u64, String), String> {
-    let (planned, marker) = plan_for(tools, deck_dir, data)?;
+pub fn start(tools: &Tools, uid: u64, id: u32, deck_dir: Option<&Path>, data: &LaunchData, code: Option<&CodeData>) -> Result<(u64, String), String> {
+    let (planned, marker) = plan_for(tools, deck_dir, data, code)?;
     if data.single_instance {
         let old = runs().get(&(uid, id)).cloned().unwrap_or_default();
         for r in old.into_iter().filter(|r| run::stop(*r)) {
@@ -319,7 +365,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             INSERT,
             "Insert Launch Button",
-            "{file: program, relative to the deck's folder, label?, args?: [string], runner?, env?, single_instance?: bool (default true), console?: \"open\"|\"minimized\"|\"none\" (default open; the show's console shows the output and sends its input line to the program), size?: pt, rect?: [x,y,w,h]} → {id}",
+            "{file: program, relative to the deck's folder (or block: a code block's id, whose code it runs with the block's runner/env unless the button names its own), label?, args?: [string], runner?, env?, single_instance?: bool (default true), console?: \"open\"|\"minimized\"|\"none\" (default open; the show's console shows the output and sends its input line to the program), size?: pt, rect?: [x,y,w,h]} → {id}",
             has_slide,
             insert,
             true,
@@ -328,7 +374,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             UPDATE,
             "Update Launch Button",
-            "{id, file?, label?, args?, runner?, env?, single_instance?, console?, size?, rect?} → {id}",
+            "{id, file?, block? (null: back to the file), label?, args?, runner?, env?, single_instance?, console?, size?, rect?} → {id}",
             has_slide,
             update,
             true,
@@ -371,6 +417,10 @@ fn apply(cmd: &str, p: &Value, data: &mut LaunchData) -> Result<(), EngineError>
     if let Some(f) = string(cmd, p, "file")? {
         data.file = f;
     }
+    if let Some(b) = p.get("block") {
+        // `null` or 0 goes back to the file.
+        data.block = b.as_u64().filter(|b| *b > 0).map(|b| u32::try_from(b).map_err(|_| bad(cmd, "`block` must be a shape id"))).transpose()?;
+    }
     if let Some(l) = string(cmd, p, "label")? {
         data.label = l;
     }
@@ -409,7 +459,8 @@ fn rect(cmd: &str, p: &Value) -> Result<Option<Xfrm>, EngineError> {
 fn dress(doc: &mut deckcraft_engine::model::Presentation, cmd: &str, shape: &mut Shape, data: &LaunchData) -> Result<(), EngineError> {
     data.check().map_err(|e| bad(cmd, e))?;
     edu_core::repair::set_pictures(doc, shape, fallback(data).map_err(|e| bad(cmd, e))?).map_err(|e| bad(cmd, e))?;
-    shape.descr = format!("Launch button: {} ({})", data.caption(), data.file);
+    let what = data.block.map_or_else(|| data.file.clone(), |b| format!("code block {b}"));
+    shape.descr = format!("Launch button: {} ({what})", data.caption());
     shape.click = Some(Hyperlink {
         action: Action::PlayMedia,
         tooltip: String::new(),
@@ -426,6 +477,7 @@ fn insert(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let mut data = LaunchData {
         label: String::new(),
         file: String::new(),
+        block: None,
         args: vec![],
         runner: String::new(),
         env: None,
@@ -481,7 +533,9 @@ fn launch(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let doc = s.doc()?;
     let deck_dir = edu_code::file::deck_dir(doc.path.as_deref());
     let tools = crate::deck_tools::tools_for(doc.uid, &doc.doc).map_err(|e| bad(LAUNCH, e))?;
-    let (run, command) = start(&tools, doc.uid, id, deck_dir.as_deref(), &data).map_err(|e| crate::command::with_hint(s, bad(LAUNCH, e)))?;
+    let code = block_of(&doc.doc, &data).map_err(|e| bad(LAUNCH, e))?;
+    let (run, command) =
+        start(&tools, doc.uid, id, deck_dir.as_deref(), &data, code.as_ref()).map_err(|e| crate::command::with_hint(s, bad(LAUNCH, e)))?;
     Ok(json!({"run": run, "command": command}))
 }
 
@@ -548,8 +602,8 @@ mod tests {
     #[test]
     fn a_relative_file_needs_a_saved_deck_and_an_existing_file() {
         let d = data("x");
-        assert!(plan_for(&Tools::default(), None, &d).unwrap_err().contains("save the presentation"));
-        assert!(plan_for(&Tools::default(), Some(Path::new("/nonexistent-edu")), &d).unwrap_err().contains("does not exist"));
+        assert!(plan_for(&Tools::default(), None, &d, None).unwrap_err().contains("save the presentation"));
+        assert!(plan_for(&Tools::default(), Some(Path::new("/nonexistent-edu")), &d, None).unwrap_err().contains("does not exist"));
     }
 
     #[test]

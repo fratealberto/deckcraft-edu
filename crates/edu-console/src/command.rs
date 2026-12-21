@@ -326,7 +326,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
 }
 
 /// `text` written to a fresh folder of its own (its name is the run's marker).
-fn temp_copy(text: &str, stem: &str, ext: &str) -> Result<(String, String), String> {
+pub(crate) fn temp_copy(text: &str, stem: &str, ext: &str) -> Result<(String, String), String> {
     static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let marker = format!("deckcraft-edu-run-{}-{n}", std::process::id());

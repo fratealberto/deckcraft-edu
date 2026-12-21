@@ -121,7 +121,7 @@ Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python
 0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
    first. Done: UX1 (arrows), UX3/UX11 (Browse… on every path field), UX12 (large tab buttons).
    UX2, UX4–UX6 done (runner per block; aligned panes, label-less source fields with
-   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane). Next: UX10 launch a slide's code block.
+   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). Next: P5.4.
 1. **P5.4** then: `edu.docs` element + Import Documentation action (cap the page size: whole
    Qt/Rust pages are ~200 KB). Plan its sub-steps under In progress first. Then P5.5 scroll.
 2. Then P5.3c command source, P5.6 simplified WYSIWYG.

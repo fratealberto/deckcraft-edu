@@ -758,3 +758,15 @@ Entry format:
   undo). Checked in the app with `tools.full.example.toml` (8 entries). Note: the Tools pane's own
   fields are not yet in a `FieldGroup` (labels not aligned as in the other panes; candidate follow-up).
   Refs: F4, C5, UX8.
+
+## 2026-12-21 — UX10 launch button runs a code block
+- `LaunchData.block` (optional shape id; `file` may then be empty). `launch::block_of` finds the
+  block anywhere in the deck; `plan_for`/`start` take the block's `CodeData`, so the show (no
+  Session) runs it too. The block's own file when whole and unchanged, else a temp copy
+  (`command::temp_copy`, now `pub(crate)`) run in the deck's folder; runner order button → block →
+  language aliases; env button → block → runner default.
+- `deck_tools::used` also gathers code blocks' runner/env (UX2), so `edu.embedTools` carries them.
+- Launch pane: **Program** select (A program file / Code block N: first line); the file field shows
+  only for a file. Test `a_launch_button_runs_its_code_block_with_the_blocks_runner`. Checked in the
+  app: inserted from the pane, `edu.launch` printed the block's output. Known limit: a pasted slide
+  re-ids the block, and the button then reports the block gone. Refs: F5b, UX10.

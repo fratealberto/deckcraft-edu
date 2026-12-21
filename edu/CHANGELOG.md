@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- A launch button can run **a code block of the slide** (Launch Button pane ▸ **Program**;
+  `block` of `edu.insertLaunch`), with the block's runner and environment unless the button names
+  its own. **Embed Tools in Presentation** now also carries the runners code blocks name.
 - **Import Tools from File…** in the Tools pane (`edu.embedToolsFrom`): another `tools.toml`'s
   environments and runners go into the presentation, not into yours, after you have seen their
   commands; the presentation can use them at once.

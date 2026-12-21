@@ -126,6 +126,7 @@ anything (C5). Opening a deck never runs a console.
 ```jsonc
 { "label": "Webcam demo", "runner": "python-win", "env": "devel",
   "file": "demo/webcam_edges.py", "args": ["--camera", "0"],
+  "block": 260,                // instead of `file`: run this code block's code (UX10, optional)
   "single_instance": true,     // a new launch stops the previous one (default true)
   "console": "open",           // "open" (default) | "minimized" | "none" (D-059)
   "size_pt": 18,               // label size (optional)
@@ -133,6 +134,10 @@ anything (C5). Opening a deck never runs a console.
 ```
 - `file`: relative to the deck's folder; `runner`/`env` empty or absent: the runner whose
   `extensions` list the file's, with its `default_env`.
+- `block` (optional, instead of `file`): the shape id of a code block of the deck. The button runs
+  the block's own file when the block shows all of it unchanged, else a copy of its code, in the
+  deck's folder; empty `runner`/`env` take the block's, then its language's runner. A pasted or
+  duplicated slide gives the block a new id, so its button must be pointed at it again.
 - The working directory is the file's folder; the runner's `timeout_s` does not apply.
 - The shape gets the action `PlayMedia` (a click in the show does not advance, D-054).
 - `console`: the show's console follows the program: `open` shows it, `minimized` keeps it to

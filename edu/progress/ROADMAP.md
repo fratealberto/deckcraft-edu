@@ -91,7 +91,7 @@
 - [x] UX6 (2026-12-21; Markdown too, with "The theme's fonts" first) Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
 - [x] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
 - [x] UX8 Tools menu **Import Tools from File…**: read an external `tools.toml` and embed its entries in the deck (deck copy only, never the user's file); show the commands first (C5)
-- [ ] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
+- [x] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
 - [x] UX11 Launch pane: **Browse…** for the program file (UX3)
 - [x] UX12 Edu tab: large buttons (icon over label) that shrink only when the window is too narrow (author 2026-12-21; supersedes D-059 icon-only)
 - [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
