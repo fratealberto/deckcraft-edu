@@ -707,3 +707,8 @@ Entry format:
 - UX12 (author): Edu tab buttons large and stacked, as upstream's tabs; craft's ribbon compacts or
   collapses groups only when the window is narrow. Checked at 1440 px (fits) and 2560 px; the
   narrow case could not be forced under WSLg (resize ignored). Supersedes D-059 icon-only.
+
+## 2026-12-21 — Upstream reports deferred; sync planned
+- Author: no reports to craft-libs for now; workarounds only, re-tested when upstream changes.
+  ROADMAP "Final to-do list" now holds the report texts to collect and the workaround re-tests.
+  Next: `/edu-sync` (last sync 2026-12-19) to see what upstream changed.

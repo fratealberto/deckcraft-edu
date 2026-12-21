@@ -83,7 +83,7 @@
 - [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
 
 ## Preview feedback — Windows test build (author, 2026-12-21)
-- [x] UX1 (2026-12-21: craft-libs `keys_of` keeps Tab *or* the arrows; Edu fields no longer set `tab_inserts`; craft-libs issue to file) **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
+- [x] UX1 (2026-12-21: craft-libs `keys_of` keeps Tab *or* the arrows; Edu fields no longer set `tab_inserts`; workaround only, see the final to-do list) **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
 - [ ] UX2 Code Block pane: **Runner** and **Environment** choosers listing the `tools.toml` and deck entries (Tools pane list), saved as the payload's `runner`/`env` (FORMATS §1), so different programs run with different interpreters
 - [x] UX3 **Browse…** (folder icon) beside every path field: code File, launch Program file (both kept relative to the deck), Docsets folder, Documentation folder, Tools pane Interpreter/Program/Working folder; through `craft::host` files (`edu-ui/src/browse.rs`)
 - [ ] UX4 Code Block pane layout: labels and options aligned in one label column, consistent widths
@@ -127,6 +127,12 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] P7.2 PR with seams S1–S5, if welcomed
 
 ## Final to-do list (after the first complete version)
+- [ ] **Upstream reports** (author 2026-12-21: none filed for now; workarounds only, until enough is known). Collect the issue texts, then ask the author:
+  - craft-libs `text_adapter::keys_of`: a multi-line `TextField` with `tab_inserts` keeps Tab but loses the arrow keys (UX1; workaround: no `tab_inserts` in Edu fields)
+  - craft-drawingml `blip_fill`: a picture with only `asvg:svgBlip` is dropped (P1.8c)
+- [ ] **Workaround re-tests** after each upstream sync or craft-libs `rev` move: if a fix landed, drop the workaround and re-test
+  - UX1: try `.tab_inserts(true)` again in `overlay.rs`, `pane.rs`, `md_pane.rs`, `diag_pane.rs`; arrows and Tab must both work (control channel: type, ArrowLeft, type)
+  - overlay Ctrl+Enter (`overlay.rs` module doc): the window's Play shortcut fires before a multi-line field sees the chord
 - [ ] LaTeX math notation (F7c, D-045): mitex, its Typst package vendored (Apache-2.0), our own replacement for the GPL `xarrow` import; markers `latexmath:[…]`, ```` ```latex ````
 
 ## Backlog (not scheduled)

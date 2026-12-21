@@ -115,6 +115,9 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-061, F6 reworked).
 Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
 8768 --bind 127.0.0.1` inside `web/`).
+0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
+   upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
+   ROADMAP "Final to-do list". No upstream reports are filed for now (author).
 0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
    first. Done: UX1 (arrows), UX3/UX11 (Browse… on every path field), UX12 (large tab buttons).
    Next: UX2 (runner/env per code block), UX4–UX5 (pane layout, placeholders), UX6 font picker,
@@ -126,8 +129,8 @@ Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python
    (`~/edu-preview/web/serve.sh` or `serve.cmd`; `file://` cannot start WebAssembly); the
    runner server for the web build is P4.7, not built yet.
 4. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.
-4. Still waiting: P3.3 math engine (D-046). Open follow-ups: craft-libs issue texts (new: a
-   multi-line `TextField` with `tab_inserts` loses the arrow keys, `text_adapter::keys_of`); presenter-window
+4. Still waiting: P3.3 math engine (D-046). Open follow-ups: upstream report texts (kept for the
+   final to-do list, not filed: author 2026-12-21); presenter-window
    buttons bypass interactive highlights (D-040); docs providers not editable in the Tools pane;
    show console has no live-region announcement of new output.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
