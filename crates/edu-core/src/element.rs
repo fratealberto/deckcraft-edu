@@ -53,6 +53,20 @@ fn set_tag(shape: &mut Shape, name: &str, value: String) {
     }
 }
 
+/// Tag of a picture a run captured (F5g, D-068): the id of the code block that made it. A figure
+/// is an ordinary picture, not an Edu element: its picture is the data, nothing redraws it.
+pub const TAG_FIGURE: &str = "EDU_FIGURE_OF";
+
+/// The code block a captured figure belongs to.
+pub fn figure_of(shape: &Shape) -> Option<u32> {
+    tag(shape, TAG_FIGURE)?.parse().ok()
+}
+
+/// Mark `shape` as the figure of code block `block`.
+pub fn set_figure_of(shape: &mut Shape, block: u32) {
+    set_tag(shape, TAG_FIGURE, block.to_string());
+}
+
 /// Is `shape` an Edu element: a picture with an `EDU_KIND` tag?
 pub fn is_element(shape: &Shape) -> bool {
     matches!(shape.kind, ShapeKind::Picture { .. }) && tag(shape, TAG_KIND).is_some()

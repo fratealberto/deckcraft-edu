@@ -200,7 +200,9 @@ docsets, online and installed renderers).
   `"{python}"` = the selected env's interpreter), `args[]`, `env_vars{}`, `cwd`, `extensions[]`,
   `timeout_s`, `stdin` (bool), `default_env`, `repl[]` (arguments that start it interactively
   for the show's console, F5f; a Python runner without them gets `-i -q -u`), `repl_init[]`
-  (lines typed in when the interactive console starts).
+  (lines typed in when the interactive console starts), `figures` (bool: pictures the run
+  saves go on the slide beside the block, F5g; the run gets `EDU_FIGURES`, and a Python runner
+  `MPLBACKEND=module://edu_figures` with that folder on `PYTHONPATH`).
 - `[docs] docsets = "…"`: the folder that holds `.docset` folders (Zeal's or Dash's; a Windows
   path is read through `/mnt/<drive>` under WSL). Only read, nothing is run. Set it with
   `edu.docsSetFolder {path}` (checked to hold docsets) or by hand (P5.3b).

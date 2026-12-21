@@ -56,6 +56,8 @@ struct Live {
     first_line: Option<usize>,
     /// `edu_code::file::hash` of the code that ran.
     code_hash: String,
+    /// The run's figures folder and its code block, when the runner captures figures (F5g).
+    figures: Option<(std::path::PathBuf, u32)>,
 }
 
 static LIVE: Mutex<BTreeMap<(u64, u32), Live>> = Mutex::new(BTreeMap::new());
@@ -99,7 +101,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             OUTPUT,
             "Run Output",
-            "{id: console id, store?: bool (put a finished run's output in the console)} → {run?, state, status, lines: [{s, t}], dropped}",
+            "{id: console id, store?: bool (put a finished run's output in the console, and a figure it made on the slide)} → {run?, state, status, lines: [{s, t}], dropped, figure?: picture id}",
             has_doc,
             output,
             true,
@@ -269,7 +271,14 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             (path, deck_dir.as_ref().map(|d| d.to_string_lossy().into_owned()), marker, Some(1))
         }
     };
-    let vars = Vars { file: Some(file), deck_dir: deck_dir.map(|d| d.to_string_lossy().into_owned()), cwd, ..Vars::default() };
+    let figures = if runner.figures { Some(crate::figure::folder().map_err(|e| bad(RUN, e))?) } else { None };
+    let vars = Vars {
+        file: Some(file),
+        deck_dir: deck_dir.map(|d| d.to_string_lossy().into_owned()),
+        cwd,
+        figures: figures.as_ref().map(|f| f.to_string_lossy().into_owned()),
+        ..Vars::default()
+    };
     let planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| bad(RUN, e))?;
     // A file run in place: Stop finds a Windows program by the file as its command line shows it.
     let marker = if marker.is_empty() { on_disk.map(|f| crate::launch::marker(&planned, f)).unwrap_or_default() } else { marker };
@@ -308,7 +317,10 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         }
     };
     let started = run::start(&planned, Some(&marker)).map_err(|e| bad(RUN, e))?;
-    live().insert((uid, console_id), Live { run: started, first_line, code_hash: edu_code::file::hash(&code.text) });
+    live().insert(
+        (uid, console_id),
+        Live { run: started, first_line, code_hash: edu_code::file::hash(&code.text), figures: figures.map(|f| (f, block_id)) },
+    );
     let mut answer = json!({"console": console_id, "run": started, "runner": runner_name, "command": planned.display()});
     let wait = p.get("wait").and_then(Value::as_f64).unwrap_or(0.0);
     if !(0.0..=MAX_WAIT_S).contains(&wait) {
@@ -321,6 +333,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             let out = output(s, &json!({"id": console_id, "store": true}))?;
             answer["status"] = out["status"].clone();
             answer["lines"] = out["lines"].clone();
+            answer["figure"] = out.get("figure").cloned().unwrap_or(Value::Null);
         }
     }
     Ok(answer)
@@ -424,6 +437,12 @@ fn output(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         data.code_hash = data.error_line.map(|_| l.code_hash.clone());
         store(s, OUTPUT, id, &data, None)?;
         live().remove(&(uid, id));
+        if let Some((dir, block)) = &l.figures {
+            let figure = crate::figure::place(s, OUTPUT, *block, dir)?;
+            return Ok(
+                json!({"run": l.run, "state": state_name(&snap.state), "status": status, "lines": lines, "dropped": snap.dropped, "stdin": snap.stdin, "figure": figure}),
+            );
+        }
     }
     Ok(json!({"run": l.run, "state": state_name(&snap.state), "status": status, "lines": lines, "dropped": snap.dropped, "stdin": snap.stdin}))
 }

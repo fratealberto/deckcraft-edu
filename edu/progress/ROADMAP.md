@@ -105,7 +105,7 @@
 - [x] UX17 (2026-12-21) Code-block palettes: Solarized light/dark and light/dark per hue (blue, green, amber, violet, rose), contrast-checked (F8b, D-067)
 - [x] UX18 (2026-12-21; seam S5 `root` hook, `edu-ui/src/look.rs`, themes embedded instead of installed) Edu application themes (theme files in several hues, rounder, compact, stronger accents) and a theme/density choice (F8b, D-067)
 - [ ] UX18b Edu panes in titled, collapsible groups (egui-gallery-like grouping); the seven tabs fit one row
-- [ ] UX19 Figures from code: `edu.figure` element, runner `figures = true`, matplotlib capture through `EDU_FIGURES` and `MPLBACKEND=Agg` + a `plt.show` hook; newest figure into the linked element after each run (F5g, D-068)
+- [x] UX19 Figures from code: linked `fig#n` picture (as built: tagged plain picture, D-068), runner `figures = true`, matplotlib capture through `EDU_FIGURES` and `MPLBACKEND=Agg` + a `plt.show` hook; newest figure into the linked element after each run (F5g, D-068)
 - [ ] UX20 (= P5.6, moved up by the author) mini-editor (colour, font, format) on a text selection in Markdown and documentation elements
 - Windows note: the Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`, separate from WSL's `~/.config/deckcraft-edu/tools.toml` (README).
 ## Phase 5 — Library documentation (F6)

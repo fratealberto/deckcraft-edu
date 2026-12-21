@@ -58,6 +58,8 @@ struct Draft {
     cwd: String,
     timeout: String,
     stdin: bool,
+    /// Pictures the program makes (matplotlib) go to the slide (F5g).
+    figures: bool,
     default_env: String,
     env_vars: String,
     /// A renderer's Kroki URLs (one per line) and diagram options (NAME=value per line).
@@ -109,6 +111,7 @@ impl Draft {
             cwd: text(e, "cwd"),
             timeout: e.get("timeout_s").and_then(Value::as_u64).map(|t| t.to_string()).unwrap_or_default(),
             stdin: e.get("stdin").and_then(Value::as_bool).unwrap_or(false),
+            figures: e.get("figures").and_then(Value::as_bool).unwrap_or(false),
             default_env: text(e, "default_env"),
             env_vars: vars,
             urls: list(e, "urls").join("\n"),
@@ -155,6 +158,9 @@ impl Draft {
             e["extensions"] =
                 json!(self.extensions.split([' ', ',']).map(|x| x.trim().trim_start_matches('.')).filter(|x| !x.is_empty()).collect::<Vec<_>>());
             e["stdin"] = json!(self.stdin);
+            if self.figures {
+                e["figures"] = json!(true);
+            }
             if !self.cwd.trim().is_empty() {
                 e["cwd"] = json!(self.cwd.trim());
             }
@@ -308,6 +314,14 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             Checkbox::new(Bind::given(draft.stdin)).label(Word::plain(tl!("The console can type into the program"))).show(ui).events.committed()
         {
             draft.stdin = *on;
+        }
+        if let Some(on) = Checkbox::new(Bind::given(draft.figures))
+            .label(Word::plain(tl!("Pictures it makes (matplotlib) go on the slide")))
+            .show(ui)
+            .events
+            .committed()
+        {
+            draft.figures = *on;
         }
     }
     if !renderer {

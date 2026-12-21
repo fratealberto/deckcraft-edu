@@ -23,6 +23,7 @@
 
 mod command;
 pub mod deck_tools;
+mod figure;
 pub mod kind;
 pub mod launch;
 pub mod repl;

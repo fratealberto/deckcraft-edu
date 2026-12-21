@@ -58,6 +58,7 @@ extensions  = ["py"]
 default_env = "wsl-keras"
 timeout_s   = 30
 stdin       = true                   # the program may ask for input()
+figures     = true                   # matplotlib figures (plt.show) go on the slide beside the block
 
 [runners.python-win]
 label       = "Python (Windows: webcam/GUI)"

@@ -781,6 +781,11 @@ Date: 2026-12-21 · Refs: F8b, UX17, UX18 · author's request (code and applicat
 - Application themes are `craft-design-theme` files (seeds, `shape.radius`, compact size) shipped
   in `edu/themes/` and copied into the suite theme folder by `edu.installThemes` on request; no
   change to upstream or craft-libs. Names are our own (hue words), no product names.
+- 2026-12-21 (as built): DeckCraft does not read the suite theme library, so the Edu themes are
+  embedded in `edu-ui` and applied through a new `root` hook of seam S5 (`RootEnv::library_theme`
+  / `set_theme` / `density`), with Craft's built-ins offered too; the choice lives in `look.json`
+  beside `tools.toml`, not in the deck. No `edu.installThemes`. The choice is window-only (no
+  headless meaning), so it has no engine command.
 
 ## D-068 — Figures from code
 Date: 2026-12-21 · Refs: F5g, UX19 · author's choice (a linked figure element, not images in the console)
@@ -788,8 +793,10 @@ Date: 2026-12-21 · Refs: F5g, UX19 · author's choice (a linked figure element,
   Python the runner also sets `MPLBACKEND=Agg` and puts a small startup hook on `PYTHONPATH` that
   saves each `plt.show()` figure there. After the run the newest PNG/SVG goes into the
   `edu.figure` linked to the block (inserted on first capture), one undo step.
-- 2026-12-21 (as built): DeckCraft does not read the suite theme library, so the Edu themes are
-  embedded in `edu-ui` and applied through a new `root` hook of seam S5 (`RootEnv::library_theme`
-  / `set_theme` / `density`), with Craft's built-ins offered too; the choice lives in `look.json`
-  beside `tools.toml`, not in the deck. No `edu.installThemes`. The choice is window-only (no
-  headless meaning), so it has no engine command.
+- 2026-12-21 (as built): a figure is a plain picture (`fig#n`) with the tag `EDU_FIGURE_OF=<block
+  id>`, not an Edu payload kind: it needs no redraw (its image is the capture), stays a normal
+  picture in PowerPoint and exports, and repair ignores it. The backend is a module
+  (`MPLBACKEND=module://edu_figures`, an Agg canvas whose `show()` and exit save PNGs at 150 dpi)
+  written into the run's figure folder, which is also on `PYTHONPATH`. The next run replaces the
+  picture's media and keeps its place and size; the folder is removed after the run. The first
+  capture goes right of the block (or the slide's right half), keeping the image's aspect.

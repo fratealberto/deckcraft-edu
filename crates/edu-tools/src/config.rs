@@ -87,6 +87,10 @@ pub struct Runner {
     /// Lines typed into the interactive program when it starts (`import numpy as np`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repl_init: Vec<String>,
+    /// Pictures the program makes go to the slide (F5g): the run gets a folder in `EDU_FIGURES`,
+    /// and Python's matplotlib saves its figures there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub figures: bool,
 }
 
 /// `[docs]`: documentation providers (F6).

@@ -15,7 +15,7 @@ fn session() -> Session {
         edu_code::register().expect("code");
         edu_console::register().expect("console");
         let tools =
-            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\nrepl = [\"-i\"]\nrepl_init = [\"X=41\"]\n[runners.tagged]\ncmd = \"sh\"\nargs = [\"-c\", \"echo tagged\"]\n")
+            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\nrepl = [\"-i\"]\nrepl_init = [\"X=41\"]\n[runners.tagged]\ncmd = \"sh\"\nargs = [\"-c\", \"echo tagged\"]\n[runners.figsh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nfigures = true\n")
                 .unwrap();
         edu_tools::config::set_override(Some(tools));
     });
@@ -361,4 +361,34 @@ fn the_interactive_console_types_its_start_lines_then_ours() {
     }
     assert_eq!(s.execute("edu.replStop", &json!({})).unwrap()["stopped"], true);
     assert!(s.execute("edu.replSend", &json!({"text": "x"})).is_err(), "nothing to type into once stopped");
+}
+
+/// A 4×1 PNG, written by the "program" of the figures test.
+const PNG_B64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAIAAAB2XpiaAAAADUlEQVR4nGP4z8AARwAd7wP95hFmHQAAAABJRU5ErkJggg==";
+
+fn shapes_of(s: &Session) -> Vec<deckcraft_engine::model::Shape> {
+    s.doc().unwrap().current_slide().unwrap().shapes.clone()
+}
+
+#[test]
+fn a_figure_the_run_writes_goes_beside_its_block_and_the_next_run_replaces_it() {
+    let mut s = session();
+    let script = format!("echo {PNG_B64} | base64 -d > \"$EDU_FIGURES/figure-001.png\"\n");
+    let id = block(&mut s, &script);
+    let first = s.execute("edu.run", &json!({"id": id, "runner": "figsh", "wait": 10})).unwrap();
+    let fig = first["figure"].as_u64().expect("a figure on the slide");
+    let picture = shapes_of(&s).into_iter().find(|x| u64::from(x.id.0) == fig).unwrap();
+    assert_eq!(element::figure_of(&picture).map(u64::from), id.as_u64());
+    assert!(picture.name.starts_with("fig#"));
+    let (b, f) = (shapes_of(&s).iter().find(|x| Some(u64::from(x.id.0)) == id.as_u64()).unwrap().xfrm.unwrap(), picture.xfrm.unwrap());
+    assert!(f.x >= b.x + b.w, "right of the block");
+    assert!((f.w / f.h - 4.0).abs() < 1e-6, "the picture's proportions");
+    let count = shapes_of(&s).len();
+    let again = s.execute("edu.run", &json!({"id": id, "runner": "figsh", "wait": 10})).unwrap();
+    assert_eq!(again["figure"].as_u64(), Some(fig), "the same picture");
+    assert_eq!(shapes_of(&s).len(), count);
+    // A run that draws nothing leaves the figure alone and says so.
+    let plain = block(&mut s, "echo no figure\n");
+    let none = s.execute("edu.run", &json!({"id": plain, "runner": "figsh", "wait": 10})).unwrap();
+    assert!(none["figure"].is_null());
 }

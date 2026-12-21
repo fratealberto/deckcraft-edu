@@ -55,6 +55,10 @@ pub(crate) fn blocks(app: &SlideApp) -> Vec<(u32, String)> {
 fn selected(app: &SlideApp) -> Option<(Shape, String)> {
     let d = app.session.active()?;
     let [shape] = d.selected_shapes()[..] else { return None };
+    // A captured figure is a plain picture with a tag (D-068).
+    if element::figure_of(shape).is_some() {
+        return Some((shape.clone(), "edu.figure".to_string()));
+    }
     let e = element::read(shape).ok()??;
     edu_core::label::prefix(&e.kind)?;
     Some((shape.clone(), e.kind))
@@ -69,6 +73,12 @@ fn linking(app: &SlideApp, kind: &str, key: &str, id: u32) -> Vec<String> {
         .filter(|s| element::read(s).ok().flatten().is_some_and(|e| e.kind == kind && e.data[key].as_u64() == Some(u64::from(id))))
         .map(label_of)
         .collect()
+}
+
+/// The labels of the current slide's figures captured from block `id`.
+fn figures_of(app: &SlideApp, id: u32) -> Vec<String> {
+    let Some(slide) = app.session.active().and_then(|d| d.current_slide()) else { return vec![] };
+    slide.shapes.iter().filter(|s| element::figure_of(s) == Some(id)).map(label_of).collect()
 }
 
 #[derive(Clone, Default)]
@@ -114,8 +124,13 @@ pub(crate) fn field(app: &mut SlideApp, ui: &mut Ui) {
         edu_code::kind::KIND => {
             let mut used = linking(app, edu_console::kind::KIND, "source", shape.id.0);
             used.extend(linking(app, edu_console::launch::KIND, "block", shape.id.0));
+            used.extend(figures_of(app, shape.id.0));
             Some((tl!("Used by:"), used))
         }
+        "edu.figure" => element::figure_of(&shape).and_then(|b| {
+            let slide = app.session.active()?.current_slide()?;
+            slide.shapes.iter().find(|x| x.id.0 == b).map(|x| (tl!("Made by:"), vec![label_of(x)]))
+        }),
         _ => None,
     };
     if let Some((title, names)) = links.filter(|(_, n)| !n.is_empty()) {

@@ -34,7 +34,12 @@ pub struct Vars {
     pub outdir: Option<String>,
     /// Overrides the working directory (default: the runner's `cwd`, else the file's folder).
     pub cwd: Option<String>,
+    /// The run's figures folder (this host's path), used when the runner has `figures` (F5g).
+    pub figures: Option<String>,
 }
+
+/// The matplotlib backend module (`module://edu_figures`) put in the figures folder.
+pub const FIGURES_MODULE: &str = "edu_figures";
 
 /// What to start.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -137,8 +142,22 @@ pub fn plan(runner: &Runner, env: Option<&Env>, vars: &Vars, host: &Host, home: 
     if tool == Platform::Windows && is_python {
         vars_env.entry("PYTHONUTF8".into()).or_insert_with(|| "1".into());
     }
+    if let Some(folder) = vars.figures.as_deref().filter(|_| runner.figures) {
+        let folder = for_tool(folder);
+        vars_env.insert("EDU_FIGURES".into(), folder.clone());
+        if is_python {
+            // The backend module sits in the folder; an existing PYTHONPATH is kept after it.
+            vars_env.insert("MPLBACKEND".into(), format!("module://{FIGURES_MODULE}"));
+            let sep = if tool == Platform::Windows { ";" } else { ":" };
+            let path = match vars_env.get("PYTHONPATH").filter(|p| !p.is_empty()) {
+                Some(old) => format!("{folder}{sep}{old}"),
+                None => folder,
+            };
+            vars_env.insert("PYTHONPATH".into(), path);
+        }
+    }
     let mut env_out: Vec<(String, String)> = vars_env.into_iter().collect();
-    if cross && !env_out.is_empty() {
+    if (cross || from_windows) && !env_out.is_empty() {
         // A variable reaches a Windows process only when WSLENV lists it.
         let mut wslenv: Vec<String> =
             std::env::var("WSLENV").ok().filter(|v| !v.is_empty()).map(|v| v.split(':').map(str::to_string).collect()).unwrap_or_default();
@@ -212,6 +231,23 @@ mod tests {
         assert_eq!(p.args, ["-u", "/l/src/a.py", "{x}"]);
         assert_eq!(p.cwd.as_deref(), Some("/l/src"));
         assert!(!p.windows && p.env.is_empty());
+    }
+
+    #[test]
+    fn a_figures_runner_gets_its_folder_and_the_matplotlib_backend_as_the_tool_sees_them() {
+        let r = runner("platform = \"windows\"\ncmd = \"{python}\"\nargs = [\"{file}\"]\nfigures = true\nenv_vars = { PYTHONPATH = \"C:\\\\lib\" }");
+        let env: Env = toml::from_str("platform = \"windows\"\npython = \"C:\\\\py\\\\python.exe\"").unwrap();
+        let vars = Vars { file: Some("/mnt/c/t/a.py".into()), figures: Some("/mnt/c/t/figs".into()), ..Vars::default() };
+        let p = plan(&r, Some(&env), &vars, &Host::Wsl { distro: "U".into() }, home).unwrap();
+        let get = |k: &str| p.env.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()).unwrap_or_default();
+        assert!(get("EDU_FIGURES").starts_with("C:\\"), "{}", get("EDU_FIGURES"));
+        assert_eq!(get("MPLBACKEND"), "module://edu_figures");
+        assert!(get("PYTHONPATH").starts_with(&get("EDU_FIGURES")) && get("PYTHONPATH").ends_with(";C:\\lib"), "{}", get("PYTHONPATH"));
+        assert!(get("WSLENV").split(':').any(|k| k == "EDU_FIGURES"));
+        // Without `figures` the folder is not given.
+        let plain = runner("cmd = \"python3\"\nargs = [\"{file}\"]");
+        let p = plan(&plain, None, &vars, &Host::Linux, home).unwrap();
+        assert!(p.env.iter().all(|(k, _)| k != "EDU_FIGURES" && k != "MPLBACKEND"));
     }
 
     #[test]

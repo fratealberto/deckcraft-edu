@@ -19,6 +19,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Figures from code**: a runner with `figures = true` (Tools pane: "Pictures it makes
+  (matplotlib) go on the slide") puts the pictures a run makes on the slide, beside the code
+  block, as a picture labelled `fig#1` ("Made by: code#1"); the next run replaces it and keeps its
+  place and size. Python's matplotlib works without changing the code (`plt.show()` or the end of
+  the program saves the open figures); other programs can write PNG files into the folder named by
+  `EDU_FIGURES`.
 - **Interface theme and density** (Edu tab ▸ Look): DeckCraft's own theme, five Edu themes (Ocean,
   Forest, Amber, Violet, Rose: rounder corners, vivid accent, light and dark) or one of Craft's
   built-in themes; compact or roomy. Saved in `look.json` beside `tools.toml`.

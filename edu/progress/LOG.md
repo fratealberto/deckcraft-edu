@@ -872,3 +872,14 @@ Entry format:
   `library_theme`/`set_theme` and `density`. `look_ui.rs`: Edu tab ▸ Look (theme, density).
   Test: every file parses, ids unique. Checked in the app: Ocean roomy light, Violet compact
   light and dark. Refs: F8b, D-067.
+
+## 2026-12-21 — UX19 figures from code
+- edu-tools: runner `figures` (bool); `plan` adds `EDU_FIGURES` (translated for the tool), and for
+  Python `MPLBACKEND=module://edu_figures` with the folder first on `PYTHONPATH` (`;` for Windows
+  tools); WSLENV carries them both ways. edu-console: `figure.rs` (temp folder + backend module
+  `edu_figures.py`, newest PNG, placement, replace or insert with `EDU_FIGURE_OF`), wired into
+  `run_code_here`/`output`; `edu.run` answers `figure`. edu-ui: figure selection shows its label
+  and "Made by", code blocks list their figures; Tools pane checkbox.
+- Tests: plan vars per platform; a shell runner writes a PNG → picture beside the block, the next
+  run replaces its media (one picture). Checked for real: Windows mamba env (matplotlib 3.10)
+  from WSL, in the app → `fig#1` beside the block, "Made by: code#1". Refs: F5g, D-068.

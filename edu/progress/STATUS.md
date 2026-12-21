@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 evening (preview feedback 2: UX14–UX18 done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-21 evening (preview feedback 2: UX14–UX19 done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -9,6 +9,8 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
+UX20 mini-editor next (author 2026-12-21 "si prosegui": UX19 done, then UX20, UX18b, then previews
++ demo + tools.toml for Windows/Linux/web). Sub-steps planned when UX20 starts.
 Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 - [x] P3.0 Showcase deck `edu/examples/showcase.cmds` (+ `src/lesson.py`); `edu/examples/build-demo.sh --open`
   builds `target/edu-demo/` and opens it. Grow it at every step (replace the placeholder slide).
@@ -116,13 +118,7 @@ Author feedback 2 (2026-12-21 evening, ROADMAP "Preview feedback 2"): UX14 fixes
 UX16 labels + Console tab, UX17 code palettes, UX18 interface themes done; previews rebuilt at
 6d4d36a1 in `~/edu-preview` (demo generator: `/tmp/educheck/gen/gen_demo.py <cli>`, not in repo).
 Next, in order:
-A. **UX19 figures from code** (F5g, D-068): runner `figures = true` in edu-tools; run sets
-   `EDU_FIGURES` (temp dir, path translated for Windows interpreters) and, for Python,
-   `MPLBACKEND=module://edu_figures` with a small backend module on `PYTHONPATH` (FigureCanvas =
-   Agg; `show()` and exit save every open figure as PNG); after the run the newest image goes into
-   the `edu.figure` element linked to the block (`fig#n`, inserted beside the console on first
-   capture; one undo step). Decide how `edu.figure` redraws (its PNG is the picture; payload keeps
-   source id + size) before coding. Plan sub-steps under In progress first.
+A. UX19 figures from code: done (D-068 as built).
 B. **UX20 = P5.6** mini-editor on a text selection in Markdown/docs (colour, font, format).
 C. UX18b grouped/collapsible pane sections; tabs in one row.
 0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
