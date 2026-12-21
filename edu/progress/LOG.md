@@ -856,3 +856,10 @@ Entry format:
   `output`, `code#1` refused, "Used by: output". Test: labels at insert, relabel keeps chosen
   names, undo. Note: seven tabs wrap to two rows at the default pane width (icons; acceptable).
   Refs: F14c, D-066.
+
+## 2026-12-21 — UX17 code palettes
+- `edu-code::highlight`: `Seed` palettes (background, text, six accents, band tint) built by
+  `build`, which the deck palette now shares; every colour pushed toward black/white until 4.5:1
+  on background and band. Solarized light/dark (published values) and ocean/forest/amber/violet/
+  rose light and dark. The palette test covers them and checks keyword/string/plain stay apart.
+  Rendered all twelve on one slide and looked. Refs: F8b, D-067.

@@ -94,6 +94,126 @@ const PALETTES: &[Palette] = &[
     },
 ];
 
+/// A palette given by its background, text and accent colours; [`seeded`] makes every colour read
+/// at 4.5:1 on the background and the band (D-067). Solarized's values are its published palette.
+struct Seed {
+    name: &'static str,
+    background: Rgb,
+    plain: Rgb,
+    /// Keyword, type, function, string, number and meta colours.
+    accents: [Rgb; 6],
+    /// Mixed into the background for the highlighted-line band.
+    band: Rgb,
+}
+
+const SOLAR: [Rgb; 6] = [[0x85, 0x99, 0x00], [0xb5, 0x89, 0x00], [0x26, 0x8b, 0xd2], [0x2a, 0xa1, 0x98], [0xd3, 0x36, 0x82], [0xcb, 0x4b, 0x16]];
+
+const SEEDS: &[Seed] = &[
+    Seed { name: "solarized-light", background: [0xfd, 0xf6, 0xe3], plain: [0x58, 0x6e, 0x75], accents: SOLAR, band: [0xb5, 0x89, 0x00] },
+    Seed { name: "solarized-dark", background: [0x00, 0x2b, 0x36], plain: [0x93, 0xa1, 0xa1], accents: SOLAR, band: [0xb5, 0x89, 0x00] },
+    Seed {
+        name: "ocean-light",
+        background: [240, 246, 252],
+        plain: [24, 40, 64],
+        accents: [[0, 92, 197], [0, 128, 148], [88, 64, 200], [16, 120, 96], [196, 84, 20], [150, 40, 110]],
+        band: [0, 120, 212],
+    },
+    Seed {
+        name: "ocean-dark",
+        background: [16, 26, 40],
+        plain: [214, 226, 240],
+        accents: [[110, 170, 255], [90, 210, 220], [170, 150, 255], [130, 220, 170], [255, 170, 110], [240, 140, 190]],
+        band: [60, 130, 220],
+    },
+    Seed {
+        name: "forest-light",
+        background: [244, 249, 241],
+        plain: [30, 44, 30],
+        accents: [[36, 110, 40], [0, 110, 110], [60, 90, 170], [130, 100, 0], [180, 70, 20], [140, 50, 110]],
+        band: [90, 160, 60],
+    },
+    Seed {
+        name: "forest-dark",
+        background: [20, 32, 22],
+        plain: [214, 230, 210],
+        accents: [[140, 220, 120], [110, 210, 190], [150, 190, 255], [230, 210, 120], [255, 170, 110], [230, 150, 200]],
+        band: [80, 150, 70],
+    },
+    Seed {
+        name: "amber-light",
+        background: [253, 248, 236],
+        plain: [54, 40, 20],
+        accents: [[170, 80, 0], [0, 110, 120], [40, 90, 180], [90, 120, 0], [190, 40, 40], [130, 60, 150]],
+        band: [230, 160, 40],
+    },
+    Seed {
+        name: "amber-dark",
+        background: [36, 28, 18],
+        plain: [240, 226, 200],
+        accents: [[255, 180, 90], [120, 210, 200], [140, 180, 255], [200, 220, 120], [255, 140, 120], [220, 160, 240]],
+        band: [200, 140, 40],
+    },
+    Seed {
+        name: "violet-light",
+        background: [248, 245, 252],
+        plain: [40, 30, 60],
+        accents: [[120, 40, 180], [0, 110, 140], [60, 70, 200], [30, 120, 70], [190, 70, 40], [170, 40, 110]],
+        band: [140, 100, 220],
+    },
+    Seed {
+        name: "violet-dark",
+        background: [28, 22, 40],
+        plain: [228, 220, 244],
+        accents: [[200, 150, 255], [110, 210, 230], [150, 170, 255], [150, 220, 160], [255, 170, 130], [255, 140, 200]],
+        band: [130, 90, 210],
+    },
+    Seed {
+        name: "rose-light",
+        background: [253, 245, 247],
+        plain: [60, 30, 40],
+        accents: [[180, 30, 90], [0, 110, 130], [90, 60, 190], [40, 120, 60], [190, 80, 0], [140, 60, 160]],
+        band: [230, 110, 150],
+    },
+    Seed {
+        name: "rose-dark",
+        background: [40, 22, 28],
+        plain: [244, 222, 228],
+        accents: [[255, 140, 180], [110, 210, 220], [180, 160, 255], [160, 220, 150], [255, 180, 110], [220, 160, 255]],
+        band: [200, 80, 120],
+    },
+];
+
+/// The palette of `seed`, every colour readable on its background and band.
+fn seeded(seed: &Seed) -> Palette {
+    build(seed.name, seed.background, seed.plain, seed.accents, seed.band, 0.25)
+}
+
+/// A palette from a background, a text colour and six accents (keyword, type, function, string,
+/// number, meta): the band mixes `tint` into the background, and every colour is moved toward
+/// black or white as far as needed to read at 4.5:1 on the background and the band.
+fn build(name: &'static str, background: Rgb, plain: Rgb, accents: [Rgb; 6], tint: Rgb, band_share: f64) -> Palette {
+    let extreme = if contrast([0, 0, 0], background) >= contrast([255, 255, 255], background) { [0, 0, 0] } else { [255, 255, 255] };
+    let plain = readable(plain, extreme, &[background]);
+    let band = mix(background, tint, band_share);
+    let ink = |rgb: Rgb| readable(rgb, extreme, &[background, band]);
+    let [k, t, f, st, n, m] = accents;
+    Palette {
+        name,
+        background,
+        band,
+        colors: [
+            (Class::Plain, ink(plain)),
+            (Class::Keyword, ink(k)),
+            (Class::Type, ink(t)),
+            (Class::Function, ink(f)),
+            (Class::String, ink(st)),
+            (Class::Comment, ink(mix(plain, background, 0.45))),
+            (Class::Number, ink(n)),
+            (Class::Meta, ink(m)),
+        ],
+    }
+}
+
 impl Palette {
     fn color(&self, class: Class) -> Rgb {
         self.colors.iter().find(|(c, _)| *c == class).map_or(self.colors[0].1, |(_, rgb)| *rgb)
@@ -102,7 +222,7 @@ impl Palette {
 
 /// The names of the palettes: the built-in ones and [`DECK_THEME`].
 pub fn theme_names() -> Vec<&'static str> {
-    PALETTES.iter().map(|p| p.name).chain(std::iter::once(DECK_THEME)).collect()
+    PALETTES.iter().map(|p| p.name).chain(SEEDS.iter().map(|s| s.name)).chain(std::iter::once(DECK_THEME)).collect()
 }
 
 /// WCAG contrast ratio of two sRGB colours (1 to 21).
@@ -132,27 +252,7 @@ fn readable(color: Rgb, ink: Rgb, under: &[Rgb]) -> Rgb {
 /// links): the light 1 background, dark 1 text and accents for the token classes, each moved
 /// toward the text colour as far as needed to read at 4.5:1 on the background and on the band.
 fn deck_palette(c: &[Rgb; 12]) -> Palette {
-    let background = c[1];
-    // The text colour: dark 1, or black or white when dark 1 doesn't read on light 1.
-    let extreme = if contrast([0, 0, 0], background) >= contrast([255, 255, 255], background) { [0, 0, 0] } else { [255, 255, 255] };
-    let plain = readable(c[0], extreme, &[background]);
-    let band = mix(background, c[6], 0.22);
-    let ink = |rgb: Rgb| readable(rgb, extreme, &[background, band]);
-    Palette {
-        name: DECK_THEME,
-        background,
-        band,
-        colors: [
-            (Class::Plain, ink(plain)),
-            (Class::Keyword, ink(c[4])),
-            (Class::Type, ink(c[5])),
-            (Class::Function, ink(c[8])),
-            (Class::String, ink(c[9])),
-            (Class::Comment, ink(mix(plain, background, 0.45))),
-            (Class::Number, ink(c[6])),
-            (Class::Meta, ink(c[7])),
-        ],
-    }
+    build(DECK_THEME, c[1], c[0], [c[4], c[5], c[8], c[9], c[6], c[7]], c[6], 0.22)
 }
 
 /// The names of the languages with their own colouring, as shown to users.
@@ -192,6 +292,9 @@ pub fn highlight_in(text: &str, language: &str, theme: &str, deck: Option<&[Rgb;
     let made;
     let palette = if theme == DECK_THEME {
         made = deck_palette(deck.ok_or_else(|| Error::Invalid("the deck has no theme colours for the `deck` theme".into()))?);
+        &made
+    } else if let Some(seed) = SEEDS.iter().find(|s| s.name == theme) {
+        made = seeded(seed);
         &made
     } else {
         PALETTES

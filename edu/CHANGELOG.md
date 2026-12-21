@@ -19,6 +19,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **12 more code colour themes**: `solarized-light`, `solarized-dark` and a light and a dark theme
+  in five hues (`ocean`, `forest`, `amber`, `violet`, `rose`), for code blocks and Markdown code;
+  every colour is checked to read at 4.5:1 on the background and on highlighted lines.
 - **Labels**: every new Edu element gets a short label (`code#1`, `md#1`, `doc#1`, `diag#1`,
   `con#1`, `run#1`), its shape name; the selected element shows it in a small tag over its corner.
   Each Edu tab has a **Label** field to rename it (a label already used is refused). A code block's

@@ -239,13 +239,16 @@ fn unknown_languages_are_plain_text_and_unknown_themes_are_errors() {
 
 #[test]
 fn every_palette_colour_is_readable_on_its_background_and_on_its_band() {
-    for p in PALETTES {
+    let seeded: Vec<Palette> = SEEDS.iter().map(seeded).collect();
+    for p in PALETTES.iter().chain(&seeded) {
         for (class, rgb) in p.colors {
             for (place, under) in [("background", p.background), ("band", p.band)] {
                 assert!(contrast(rgb, under) >= 4.5, "{} {class:?} on {place}: {:.2}", p.name, contrast(rgb, under));
             }
         }
         assert!(p.band != p.background);
+        // Keywords, strings and plain text stay told apart after the contrast pass.
+        assert!(p.color(Class::Keyword) != p.color(Class::Plain) && p.color(Class::String) != p.color(Class::Keyword), "{}", p.name);
     }
 }
 
