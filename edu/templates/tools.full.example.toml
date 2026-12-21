@@ -81,6 +81,29 @@ timeout_s  = 60
 # Docsets → Docset storage. Only read; also settable from the Documentation pane.
 docsets = 'D:\Docsets'
 
+# Documentation commands (Documentation pane > Source: A command). `{symbol}` is replaced by the
+# name you look up (letters, digits, _ . : + - only, never starting with -). A "linux" command
+# also runs from the Windows app, through WSL.
+[docs.providers.man]
+label    = "man pages (Linux/WSL)"
+platform = "linux"
+cmd      = "man"
+args     = ["{symbol}"]
+env_vars = { MANWIDTH = "80", MANPAGER = "cat" }
+
+# `{symbol}` goes in args only: it may never choose the program that runs.
+[docs.providers.pydoc]
+label    = "pydoc (Linux/WSL Python)"
+platform = "linux"
+cmd      = "python3"
+args     = ["-m", "pydoc", "{symbol}"]
+
+[docs.providers.ps]
+label    = "PowerShell Get-Help (Windows)"
+platform = "windows"
+cmd      = "powershell"
+args     = ["-NoProfile", "-Command", "Get-Help {symbol} -Full"]
+
 # ── Diagram renderers (F7b) ─────────────────────────────────────────────────────
 # Online: the diagram source is sent to that server. Tried in order, so a local Kroki
 # (docker run -p 8000:8000 yuzutech/kroki) is used when it runs, kroki.io otherwise.

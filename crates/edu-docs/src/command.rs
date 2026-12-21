@@ -20,6 +20,7 @@ const LOOKUP: &str = "edu.docsLookup";
 const DOCSETS: &str = "edu.docsets";
 const DOCSET_SEARCH: &str = "edu.docsetSearch";
 const SET_FOLDER: &str = "edu.docsSetFolder";
+const PROVIDERS: &str = "edu.docsProviders";
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     let spec =
@@ -41,7 +42,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             LOOKUP,
             "Look Up Documentation",
-            "{source: \"python\", env: tools.toml env | source: \"docset\", docset: name, symbol, sections?: [title]} → {symbol, kind, version, style, text, sections: [title], converted, kept} (python runs the env's interpreter, which imports the symbol's module, waiting up to 2 minutes; docset only reads files; desktop only)",
+            "{source: \"python\", env: tools.toml env | source: \"docset\", docset: name | source: \"command\", provider: [docs.providers] name, symbol, sections?: [title]} → {symbol, kind, version, style, text, sections: [title], converted, kept} (python runs the env's interpreter, which imports the symbol's module, waiting up to 2 minutes; docset only reads files; command runs the provider (man, --help) with the symbol, up to 30 s; desktop only)",
             lookup,
         ),
         spec(
@@ -50,6 +51,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "{} → {setting, folder, docsets: [{name, title}]} (`setting` as written in `[docs] docsets` of tools.toml, `folder` as read here; desktop only)",
             docsets,
         ),
+        spec(PROVIDERS, "Documentation Commands", "{} → {providers: [{name, label, command}]} (`[docs.providers]` of tools.toml)", providers),
         spec(DOCSET_SEARCH, "Search a Docset", "{docset: name, query, limit?: 30} → {results: [{name, kind, path}]} (desktop only)", docset_search),
         spec(
             SET_FOLDER,
@@ -118,7 +120,8 @@ fn lookup(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
             crate::source::python::lookup(&tools, env, symbol).map_err(|e| bad(LOOKUP, e))?
         }
         "docset" => return docset_lookup(p, symbol),
-        other => return Err(bad(LOOKUP, format!("unknown source `{other}` (python, docset)"))),
+        "command" => return command_lookup(p, symbol),
+        other => return Err(bad(LOOKUP, format!("unknown source `{other}` (python, docset, command)"))),
     };
     let page = crate::normalize::page(&raw);
     page_result(p, &raw.symbol, raw.kind.as_deref(), raw.version.as_deref(), &page)
@@ -162,6 +165,34 @@ fn docset_lookup(p: &Value, symbol: &str) -> deckcraft_engine::Result<Value> {
     let (hit, doc) = docset::lookup(&ds, symbol, &mut ctx).map_err(|e| bad(LOOKUP, e))?;
     let page = crate::normalize::page_from_doc(&hit.name, Some(&format!("{} (docset)", ds.title)), &doc, "docset", ctx);
     page_result(p, &hit.name, Some(&hit.kind), None, &page)
+}
+
+/// A `[docs.providers]` command's output as a page (P5.3c).
+#[cfg(not(target_arch = "wasm32"))]
+fn command_lookup(p: &Value, symbol: &str) -> deckcraft_engine::Result<Value> {
+    let provider = text(LOOKUP, p, "provider")?;
+    let tools = edu_tools::config::load().map_err(|e| bad(LOOKUP, e))?;
+    let (output, _) = crate::source::command::lookup(&tools, provider, symbol).map_err(|e| bad(LOOKUP, e))?;
+    let doc = crate::normalize::man::doc(&output);
+    let style = if doc.signatures.is_empty() && doc.brief.is_empty() { "plain" } else { "man" };
+    let page = crate::normalize::page_from_doc(symbol, Some(&format!("{provider} (command)")), &doc, style, crate::normalize::Ctx::default());
+    page_result(p, symbol, None, None, &page)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn command_lookup(_: &Value, _: &str) -> deckcraft_engine::Result<Value> {
+    Err(bad(LOOKUP, "documentation commands run in the desktop app only"))
+}
+
+fn providers(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    let tools = edu_tools::config::load().map_err(|e| bad(PROVIDERS, e))?;
+    let list: Vec<Value> = tools
+        .docs
+        .providers
+        .iter()
+        .map(|(name, r)| json!({"name": name, "label": r.label, "command": format!("{} {}", r.cmd.clone().unwrap_or_default(), r.args.join(" "))}))
+        .collect();
+    Ok(json!({"providers": list}))
 }
 
 #[cfg(target_arch = "wasm32")]

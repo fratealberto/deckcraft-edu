@@ -741,3 +741,18 @@ Date: 2026-12-21 · Refs: F6, P5.4, D-061 · decided while building (author away
   `edu.docsReimport` (answers added/removed lines; replaces only with `confirm`) compose the
   `edu-docs` and `edu-markdown` commands, as `edu.convert` does. `origin.imported` is UTC RFC 3339
   from `chrono` (desktop only).
+
+## D-064 — Documentation commands: `[docs.providers]`, `{symbol}` in args only
+Date: 2026-12-21 · Refs: F6, P5.3c, D-061, C5 · decided while building (author asked for man pages in the demo)
+- A provider is a runner-shaped entry `[docs.providers.<name>]` of the **user's** `tools.toml`
+  (`man`, `python3 -m pydoc`, PowerShell `Get-Help`); a deck's embedded tools never carry them.
+  `edu.docsProviders` lists them; `edu.docsLookup {source: "command", provider, symbol}` runs one
+  (≤ 30 s, no stdin) only when asked.
+- `{symbol}` is replaced in `args` only, never in `cmd` (the name looked up must not choose the
+  program), and the symbol must be letters, digits and `_ . : + -`, not starting with `-` (no
+  option injection, one argument).
+- `normalize::man` reads man output: overstrike removed, groff hyphens (U+2010/U+2212) as `-`,
+  words hyphenated at line ends joined, justified spaces squeezed, body indentation = the most
+  common one (subheadings sit left of it). NAME → Brief, SYNOPSIS → Signature, option heads
+  (leading `-` words) → Parameters, EXIT STATUS → Returns, EXAMPLES, SEE ALSO, others by title. A
+  text without man headings (`--help`, pydoc of a function) becomes one Description text block.

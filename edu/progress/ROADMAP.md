@@ -94,6 +94,7 @@
 - [x] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
 - [x] UX11 Launch pane: **Browse…** for the program file (UX3)
 - [x] UX12 Edu tab: large buttons (icon over label) that shrink only when the window is too narrow (author 2026-12-21; supersedes D-059 icon-only)
+- [ ] UX13 Diagram pane: choose where a diagram is drawn — the local renderer of `tools.toml` when there is one, or kroki.io beside it (the source is sent online, so the choice is shown) (author 2026-12-21, later)
 - [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
 
 ## Phase 5 — Library documentation (F6)
@@ -101,7 +102,7 @@
 Reworked by the author 2026-12-21 (D-061): one imported page per element, stored as static
 Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python source first.
 - [x] P5.2 Normalisers in Rust (`edu-docs`): numpydoc/RST, Google, Doxygen (legacy `cvhelp` rules + OpenCV macro table), man/plain text → sectioned page; formulas LaTeX → Typst/AsciiMath where possible, else `$…$` kept; images → placeholder; tests from the legacy `cvhelp.py`/`pyhelp.py` behaviour
-- [ ] P5.3 (a, b done 2026-12-21; c open) Sources and `edu.docsLookup {source, symbol}`: (a) Python introspection (small dumper script run with a `tools.toml` env; normalised in Rust); (b) Dash/Zeal docsets (both index schemas, `Documents/` or `tarix.tgz` with a page cache; HTML → Markdown: generic anchor block + Doxygen, Sphinx, cppreference rules); (c) command with `{symbol}` (man sections). Bundle read/check, search and excerpts already done (D-058)
+- [x] P5.3 (a, b, c done 2026-12-21; c = `[docs.providers]` commands + `normalize::man`, D-064) Sources and `edu.docsLookup {source, symbol}`: (a) Python introspection (small dumper script run with a `tools.toml` env; normalised in Rust); (b) Dash/Zeal docsets (both index schemas, `Documents/` or `tarix.tgz` with a page cache; HTML → Markdown: generic anchor block + Doxygen, Sphinx, cppreference rules); (c) command with `{symbol}` (man sections). Bundle read/check, search and excerpts already done (D-058)
 - [x] P5.4 (2026-12-21: kind, highlight, `edu.insertDocs`, `edu.importDocs`, `edu.docsReimport`, Documentation pane import + reimport, Edu tab button, context menu; docset symbols suggested while typing; Python needs the exact name, D-063) `edu.docs` element (reuses `edu-markdown`): payload `text`/`origin`/`highlight`/`view`; `edu.docsInsert`, `edu.docsReimport` (diff + confirm); **Import Documentation** action (Edu tab + element context menu): choose source, search with completion, preview, sections to keep, words to highlight
 - [ ] P5.5 Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
 - [ ] P5.6 Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)

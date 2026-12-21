@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import Documentation",
             menu: &[],
             shortcut: None,
-            params: "{source: \"python\", env: tools.toml env | source: \"docset\", docset: name, symbol, sections?: [title], highlight?: [word], rect?: [x,y,w,h]} → {id, symbol, version, sections: [title], left_out: [title], formulas} (looks the symbol up, as edu.docsLookup, and inserts the page as an edu.docs element; desktop only)",
+            params: "{source: \"python\", env: tools.toml env | source: \"docset\", docset: name | source: \"command\", provider: [docs.providers] name, symbol, sections?: [title], highlight?: [word], rect?: [x,y,w,h], size?, font?, theme?, preset? (as edu.insertMarkdown)} → {id, symbol, version, sections: [title], left_out: [title], formulas} (looks the symbol up, as edu.docsLookup, and inserts the page as an edu.docs element; desktop only)",
             enabled: has_slide,
             run: import,
             journal: true,
@@ -112,7 +112,8 @@ fn lookup_params(cmd: &str, source: &str, tool: &str, symbol: &str, sections: &V
     match source {
         "python" => p["env"] = json!(tool),
         "docset" => p["docset"] = json!(tool),
-        other => return Err(bad(cmd, format!("unknown source `{other}` (python, docset)"))),
+        "command" => p["provider"] = json!(tool),
+        other => return Err(bad(cmd, format!("unknown source `{other}` (python, docset, command)"))),
     }
     Ok(p)
 }
@@ -136,14 +137,19 @@ fn origin(source: &str, tool: &str, page: &Value, sections: &Value) -> Value {
 
 fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let get = |k: &str| p.get(k).and_then(Value::as_str).filter(|v| !v.is_empty());
-    let source = get("source").ok_or_else(|| bad(IMPORT, "`source` is required (python, docset)"))?;
+    let source = get("source").ok_or_else(|| bad(IMPORT, "`source` is required (python, docset, command)"))?;
     let symbol = get("symbol").ok_or_else(|| bad(IMPORT, "`symbol` is required"))?;
-    let tool = get(if source == "docset" { "docset" } else { "env" }).ok_or_else(|| bad(IMPORT, "`env` (python) or `docset` is required"))?;
+    let key = match source {
+        "docset" => "docset",
+        "command" => "provider",
+        _ => "env",
+    };
+    let tool = get(key).ok_or_else(|| bad(IMPORT, "`env` (python), `docset` or `provider` (command) is required"))?;
     let sections = p.get("sections").cloned().unwrap_or_else(|| json!([]));
     let page = s.execute("edu.docsLookup", &lookup_params(IMPORT, source, tool, symbol, &sections)?)?;
     let (text, left_out) = cap(page["text"].as_str().unwrap_or_default(), MAX_TEXT);
     let mut insert = json!({"text": text, "origin": origin(source, tool, &page, &sections)});
-    for key in ["highlight", "rect"] {
+    for key in ["highlight", "rect", "size", "font", "theme", "preset"] {
         if let Some(v) = p.get(key).filter(|v| !v.is_null()) {
             insert[key] = v.clone();
         }

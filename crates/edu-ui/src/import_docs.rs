@@ -38,7 +38,7 @@ pub(crate) struct Draft {
     source: String,
     tool: String,
     /// Docset names and environment names, read once.
-    choices: Option<(Vec<String>, Vec<String>)>,
+    choices: Option<(Vec<String>, Vec<String>, Vec<String>)>,
     symbol: String,
     highlight: String,
     /// The last lookup (`None`: none yet) and each section's tick.
@@ -66,6 +66,15 @@ fn words(text: &str) -> Vec<String> {
     text.split([' ', ',']).map(str::trim).filter(|w| !w.is_empty()).map(str::to_string).collect()
 }
 
+/// The lookup parameter that names the tool of `source`.
+fn source_key(source: &str) -> &'static str {
+    match source {
+        "python" => "env",
+        "command" => "provider",
+        _ => "docset",
+    }
+}
+
 /// The section, at the top of the Documentation pane.
 pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     reimport(app, ui, d);
@@ -76,17 +85,29 @@ pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             .map(|v| v["docsets"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str().map(str::to_string)).collect())
             .unwrap_or_default();
         let (_, envs) = crate::launch::tool_names(app);
+        let providers: Vec<String> = app
+            .run("edu.docsProviders", json!({}))
+            .map(|v| v["providers"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
         if d.source.is_empty() {
             d.source = if docsets.is_empty() && !envs.is_empty() { "python".into() } else { "docset".into() };
         }
-        d.choices = Some((docsets, envs));
+        d.choices = Some((docsets, envs, providers));
     }
-    let (docsets, envs) = d.choices.clone().unwrap_or_default();
+    let (docsets, envs, providers) = d.choices.clone().unwrap_or_default();
     let mut look_up = false;
     FieldGroup::new(Word::plain(tl!("Import Documentation"))).show(ui, |ui, _| {
-        let sources = [Entry::new("docset".to_string(), tl!("A docset")), Entry::new("python".to_string(), tl!("A Python environment"))];
+        let sources = [
+            Entry::new("docset".to_string(), tl!("A docset")),
+            Entry::new("python".to_string(), tl!("A Python environment")),
+            Entry::new("command".to_string(), tl!("A command (man, --help)")),
+        ];
         crate::pane::select(ui, tl!("Source"), &mut d.source, &sources);
-        let (label, names) = if d.source == "python" { (tl!("Environment"), &envs) } else { (tl!("Docset"), &docsets) };
+        let (label, names) = match d.source.as_str() {
+            "python" => (tl!("Environment"), &envs),
+            "command" => (tl!("Command"), &providers),
+            _ => (tl!("Docset"), &docsets),
+        };
         if !names.contains(&d.tool) {
             d.tool = names.first().cloned().unwrap_or_default();
         }
@@ -102,17 +123,19 @@ pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     });
     look_up |= suggest(app, ui, d);
     if d.tool.is_empty() {
-        let hint = if d.source == "python" {
-            tl!("No environment in tools.toml: add one in the Tools pane.")
-        } else {
-            tl!("No docsets: set the docsets folder below.")
+        let hint = match d.source.as_str() {
+            "python" => tl!("No environment in tools.toml: add one in the Tools pane."),
+            "command" => tl!("No documentation command in tools.toml: add a [docs.providers.man] entry (see the Edu user guide)."),
+            _ => tl!("No docsets: set the docsets folder below."),
         };
         Text::new(hint).shade(Shade::Muted).show(ui);
     } else if d.source == "python" {
         Text::new(tl!("Look Up runs this environment's Python, which imports the symbol's module.")).shade(Shade::Muted).show(ui);
+    } else if d.source == "command" {
+        Text::new(tl!("Look Up runs this command of your tools.toml with the symbol.")).shade(Shade::Muted).show(ui);
     }
     if look_up && !d.symbol.trim().is_empty() {
-        let key = if d.source == "python" { "env" } else { "docset" };
+        let key = source_key(&d.source);
         let mut p = json!({"source": d.source, "symbol": d.symbol.trim()});
         p[key] = json!(d.tool);
         let page = app.run("edu.docsLookup", p).map_err(|e| e.to_string());
@@ -154,7 +177,7 @@ pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
         .show(ui)
         .clicked();
     if insert {
-        let key = if d.source == "python" { "env" } else { "docset" };
+        let key = source_key(&d.source);
         let sections: Vec<&String> = if chosen.len() == d.ticks.len() { vec![] } else { chosen };
         let mut p = json!({"source": d.source, "symbol": d.symbol.trim(), "sections": sections, "highlight": words(&d.highlight)});
         p[key] = json!(d.tool);

@@ -121,7 +121,7 @@ Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python
 0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
    first. Done: UX1 (arrows), UX3/UX11 (Browse… on every path field), UX12 (large tab buttons).
    UX2, UX4–UX6 done (runner per block; aligned panes, label-less source fields with
-   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). P5.4 done (`edu.docs`). Next: P5.5.
+   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). P5.4 done (`edu.docs`). P5.3c done (man/pydoc commands, D-064); Browse… freeze fixed. Next: P5.5.
 1. **P5.5** next: scroll for `edu.docs` and `edu.markdown` (`view.scroll_pt`, `edu.scrollElement`,
    wheel on the selected element in the editor; in the show wheel and ↑/↓/PgUp/PgDn after Tab).
    Plan its sub-steps under In progress first. P5.4 done (D-063), with docset symbol suggestions while typing.

@@ -17,6 +17,7 @@
 pub mod docstring;
 pub mod doxygen;
 pub mod latex;
+pub mod man;
 
 use serde::Deserialize;
 

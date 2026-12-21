@@ -808,3 +808,15 @@ Entry format:
   modal picker repaints → deadlock; every Browse button had it. Fix: pick first, then store the
   ticket. Re-checked: the click answers and the app stays responsive. No automated test (a modal
   native dialog; the fix is three lines, checkable by reading).
+
+## 2026-12-21 — P5.3c documentation commands; demo deck
+- Author: demo deck with code examples (in `~/edu-preview/demo`, not in the repo), three
+  documentation slides (docset, Python, man); kroki.io beside local rendering later (UX13); code
+  runs stay with the user's tools.toml choice.
+- `edu-docs`: `source::command` (`[docs.providers]`, `{symbol}` in args only, symbol checked),
+  `normalize::man`, `edu.docsProviders`, `edu.docsLookup` source `command`; `edu-app`
+  `edu.importDocs` takes `provider` and passes `size/font/theme/preset`; pane Source "A command".
+  Example providers man / pydoc / ps in `tools.full.example.toml` (parsed by `edu.docsProviders`).
+- Tests: man page sections (overstrike, groff hyphens, hyphenated words, subheading indent,
+  single-space option text, footer dropped); help text fallback; option-like symbols refused;
+  `cat` provider through `edu.docsLookup`. Checked with real `man ls`, `man mkdir`, pydoc. D-064.

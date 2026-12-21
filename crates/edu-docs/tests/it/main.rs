@@ -153,3 +153,27 @@ fn docsets_list_search_and_look_up_pages_loose_or_packed() {
     edu_tools::config::set_override(None);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A `[docs.providers]` command (`cat` standing in for `man`) gives a sectioned page; a symbol
+/// that looks like an option never reaches it.
+#[cfg(unix)]
+#[test]
+fn a_documentation_command_page_is_sectioned_and_option_like_symbols_are_refused() {
+    let _turn = TOOLS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = std::env::temp_dir().join(format!("edu-docs-cmd-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("tool.1"),
+        "TOOL(1)            User Commands            TOOL(1)\n\nNAME\n       tool - does things\n\nSYNOPSIS\n       tool [-v] FILE\n\nOPTIONS\n       -v, --verbose\n              say more\n",
+    )
+    .unwrap();
+    let toml = format!("[docs.providers.fake]\ncmd = \"cat\"\nargs = [\"{{symbol}}.1\"]\ncwd = {:?}\n", dir.to_string_lossy());
+    edu_tools::config::set_override(Some(edu_tools::config::parse(&toml).unwrap()));
+    let mut s = session();
+    let page = s.execute("edu.docsLookup", &json!({"source": "command", "provider": "fake", "symbol": "tool"})).unwrap();
+    assert_eq!(page["sections"], json!(["Signature", "Brief", "Parameters"]), "{page}");
+    assert!(page["text"].as_str().unwrap().contains("**-v, --verbose** — say more"));
+    assert!(s.execute("edu.docsLookup", &json!({"source": "command", "provider": "fake", "symbol": "--help"})).is_err());
+    edu_tools::config::set_override(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}

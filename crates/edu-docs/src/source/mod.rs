@@ -9,10 +9,14 @@
 //!   that library's code: desktop only, through `edu-tools`.
 //! - [`docset`]: Dash/Zeal docsets in the folder set by `[docs] docsets` (only read; desktop
 //!   only), with [`html`] reading the symbol's part of a page.
+//! - [`command`]: a documentation command of `[docs.providers]` in `tools.toml` (`man {symbol}`,
+//!   `tool --help`), desktop only; its output is read by `normalize::man`.
 //!
 //! ## Upstream touch points
 //! None.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod command;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod docset;
 pub mod html;
