@@ -116,11 +116,15 @@ Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-06
 Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
 8768 --bind 127.0.0.1` inside `web/`).
 0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
-   first: UX1 (arrow keys in the code/Markdown editors) is a bug. Then UX2–UX8.
+   first: UX1 (arrow keys in the code/Markdown editors) is a bug. Then UX2–UX8, UX10–UX11
+   (launch button runs a code block of the slide; Browse… for the program file).
 1. **P5.4** then: `edu.docs` element + Import Documentation action (cap the page size: whole
    Qt/Rust pages are ~200 KB). Plan its sub-steps under In progress first. Then P5.5 scroll.
 2. Then P5.3c command source, P5.6 simplified WYSIWYG.
-3. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.
+3. Later: Phase 6b lesson library (F11b, O8 open). Web test build must be served over http
+   (`~/edu-preview/web/serve.sh` or `serve.cmd`; `file://` cannot start WebAssembly); the
+   runner server for the web build is P4.7, not built yet.
+4. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.
 4. Still waiting: P3.3 math engine (D-046). Open follow-ups: craft-libs issue texts; presenter-window
    buttons bypass interactive highlights (D-040); docs providers not editable in the Tools pane;
    show console has no live-region announcement of new output.

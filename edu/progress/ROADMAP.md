@@ -91,6 +91,8 @@
 - [ ] UX6 Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
 - [ ] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
 - [ ] UX8 Tools menu **Import Tools from File…**: read an external `tools.toml` and embed its entries in the deck (deck copy only, never the user's file); show the commands first (C5)
+- [ ] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
+- [ ] UX11 Launch pane: **Browse…** file chooser for the program file (shared with UX3)
 - [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
 
 ## Phase 5 — Library documentation (F6)
@@ -109,6 +111,13 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run)
 - [ ] P6.3 PDF chapters via Typst (bookmarks, links, attachments, per-chapter figure numbering, cross-references)
 - [ ] P6.4 Slide PDF with vector fallbacks (upstream `pdf`)
+
+## Phase 6b — Lesson library (F11b; later, after Phase 6; open question O8)
+- [ ] L1 Decide O8 with the author: tree description (folders vs `library.toml`), home page, contents index
+- [ ] L2 Library model in a new `edu-library` crate: scan the root (course → topic → lesson order), per-deck contents (slide titles, sections, Edu elements), relative paths only; headless commands (`edu.libraryOpen`, `edu.libraryContents`, `edu.libraryGoTo`)
+- [ ] L3 **Go To popup** (editor and slide show, keyboard-first): tree of presentations from the root, search, a deck's contents, jump to a slide (opens the other deck when needed)
+- [ ] L4 Library home page (desktop start view; web build start page with P4.7)
+- [ ] L5 Example code and data folders (images, datasets) per lesson, used by code blocks and launch buttons with paths relative to the library
 
 ## Phase 7 — Upstream contribution
 - [ ] P7.1 Issue/discussion with PoC demo

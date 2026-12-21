@@ -679,3 +679,12 @@ Entry format:
   external `tools.toml` into the deck. Recorded as ROADMAP UX1–UX8, before P5.4.
 - UX9 done: `edu/templates/tools.full.example.toml` (generic paths, no personal data); checked
   that `edu.tools` reads it.
+
+## 2026-12-21 — Web preview, lesson library, launch button (author)
+- Web test build opened as `file://index.html` stayed on "Loading DeckCraft": browsers refuse
+  module scripts and `.wasm` fetches from `file://`. Added `serve.sh`/`serve.cmd` to the preview
+  folder (outside the repo). The runner server the author looked for is P4.7, not built yet.
+- New requirement F11b (lesson library: course → topic → ordered lessons with code and data;
+  Go To popup from the home page and the slide show, with each deck's contents) → Phase 6b,
+  open question O8. F5b extended: launch a code block of the current slide; Browse… for the
+  program file (UX10, UX11).
