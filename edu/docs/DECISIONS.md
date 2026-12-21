@@ -716,7 +716,9 @@ Date: 2026-12-21 · Refs: F10b, F11b, O8, F5c · decided by the author
   far smaller; measured in P6.5 before committing to a size goal.
 - **Rule 11.** The page needs a few lines of loader JavaScript besides wasm-bindgen's generated
   glue. It is exported *output* (as F10 already allows), generated from a template by the Rust
-  exporter, not app code; the PR will say so.
+  exporter, not app code; the PR will say so. **Authorised by the author 2026-12-21** for the
+  single-file viewer only: it is an export format, like PDF, not DeckCraft Edu itself. The app
+  and every other Edu crate stay Rust only.
 - **Library tree (O8).** Without `library.toml`, the library is everything under the root
   (folders → course/topic/lesson, decks, code, data). **Save Library Tree** writes the full tree
   as `library.toml`; the author simplifies it by hand and, when present, it wins. Home page and
