@@ -115,7 +115,9 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-061, F6 reworked).
 Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
 8768 --bind 127.0.0.1` inside `web/`).
-1. **P5.4** next: `edu.docs` element + Import Documentation action (cap the page size: whole
+0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
+   first: UX1 (arrow keys in the code/Markdown editors) is a bug. Then UX2–UX8.
+1. **P5.4** then: `edu.docs` element + Import Documentation action (cap the page size: whole
    Qt/Rust pages are ~200 KB). Plan its sub-steps under In progress first. Then P5.5 scroll.
 2. Then P5.3c command source, P5.6 simplified WYSIWYG.
 3. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.

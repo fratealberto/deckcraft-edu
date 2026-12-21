@@ -82,6 +82,17 @@
 - [ ] P4c.1 ~~Clone `storytold/craft-fonts` beside the repo~~ (done 2026-12-20, D-025 amendment); check licences (upstream `standards/licences.md`)
 - [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
 
+## Preview feedback — Windows test build (author, 2026-12-21)
+- [ ] UX1 **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
+- [ ] UX2 Code Block pane: **Runner** and **Environment** choosers listing the `tools.toml` and deck entries (Tools pane list), saved as the payload's `runner`/`env` (FORMATS §1), so different programs run with different interpreters
+- [ ] UX3 Code Block pane: **Browse…** file chooser next to the File field (desktop; find upstream's file dialog route first: `rfd` is only in `apps/deckcraft`, L6 rule)
+- [ ] UX4 Code Block pane layout: labels and options aligned in one label column, consistent widths
+- [ ] UX5 Code field with no side label (full pane width) and a semi-transparent placeholder ("Type or paste code") while empty; accessible name kept. Same for the Markdown pane's text field
+- [ ] UX6 Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
+- [ ] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
+- [ ] UX8 Tools menu **Import Tools from File…**: read an external `tools.toml` and embed its entries in the deck (deck copy only, never the user's file); show the commands first (C5)
+- [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
+
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
 Reworked by the author 2026-12-21 (D-061): one imported page per element, stored as static

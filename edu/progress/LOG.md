@@ -671,3 +671,11 @@ Entry format:
   the Documentation pane; `edu.docsets` now also returns `setting` (as written in tools.toml).
   Checked in the app with the test config: 67 docsets found; access names present.
   Refs: F6, P5.3, D-061.
+
+## 2026-12-21 — Preview feedback from the Windows build
+- The author tried the Windows test build and listed changes: arrow keys broken in the code and
+  Markdown editors (bug), runner/env choice per code block, file chooser, aligned pane layout,
+  label-less code field with placeholder, font picker, text ↔ code conversion menu, import of an
+  external `tools.toml` into the deck. Recorded as ROADMAP UX1–UX8, before P5.4.
+- UX9 done: `edu/templates/tools.full.example.toml` (generic paths, no personal data); checked
+  that `edu.tools` reads it.

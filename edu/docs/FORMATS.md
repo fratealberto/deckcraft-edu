@@ -178,7 +178,9 @@ Implemented (P2.1, `edu-code/src/source.rs`):
 
 ## 3. `tools.toml` v1 (user level: `$XDG_CONFIG_HOME/deckcraft-edu/tools.toml`)
 
-See [../templates/tools.example.toml](../templates/tools.example.toml).
+See [../templates/tools.example.toml](../templates/tools.example.toml) and the complete
+[../templates/tools.full.example.toml](../templates/tools.full.example.toml) (Windows + WSL envs,
+docsets, online and installed renderers).
 
 - `[envs.<name>]`: `label`, `platform` (`"linux"` | `"windows"`), `python` (path to the
   interpreter), `activate` (optional, off by default: `"conda"` adds the env's `Library/bin` etc. to

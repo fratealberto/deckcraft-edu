@@ -1,0 +1,101 @@
+# DeckCraft Edu — a complete tools.toml example, schema v1 (see edu/docs/FORMATS.md §3)
+#
+# Collects every kind of entry checked so far: Python envs on Windows and in WSL (micromamba),
+# runners for both, a Zeal docsets folder, and diagram renderers both online and installed.
+# Replace <you> and the env names with yours; delete what you don't have.
+#
+# Where the app reads it:  Linux ~/.config/deckcraft-edu/tools.toml
+#                          Windows %APPDATA%\deckcraft-edu\tools.toml
+#                          macOS ~/Library/Application Support/deckcraft-edu/tools.toml
+#
+# The same file works whether the app runs on Windows or inside WSL:
+# - a "windows" tool started from WSL goes through interop (C:\ paths become /mnt/c/…);
+# - a "linux" tool started from the Windows app goes through `wsl.exe -e`.
+# Windows paths are written as TOML literal strings ('…'), so backslashes need no escaping.
+#
+# Nothing here runs by itself: a tool starts only when you press Run/Launch or ask for a render.
+
+version = 1
+
+# ── Environments: Windows ───────────────────────────────────────────────────────
+[envs.win-devel]                     # mamba env: OpenCV, NumPy, Matplotlib (webcam/GUI demos)
+label    = "devel (Windows, mamba)"
+platform = "windows"
+python   = 'C:\Users\<you>\.local\share\mamba\envs\devel\python.exe'
+env_vars = { PYTHONUTF8 = "1" }      # Windows Python writes cp1252 otherwise
+# activate = "conda"                 # only if DLLs (cv2, TF…) fail to load without it
+
+[envs.win311]                        # python.org install
+label    = "Python 3.11 (Windows)"
+platform = "windows"
+python   = 'C:\Python311\python.exe'
+env_vars = { PYTHONUTF8 = "1" }
+
+# ── Environments: Linux inside WSL (micromamba) ─────────────────────────────────
+[envs.wsl-med]                       # NumPy, OpenCV
+label    = "med (WSL, micromamba)"
+platform = "linux"
+python   = "/home/<you>/micromamba/envs/med/bin/python"
+
+[envs.wsl-keras]                     # NumPy, JAX, Keras, TensorFlow
+label    = "keras_jax (WSL, micromamba)"
+platform = "linux"
+python   = "/home/<you>/micromamba/envs/keras_jax/bin/python"
+
+[envs.wsl-torch]                     # PyTorch, OpenCV
+label    = "pytorch (WSL, micromamba)"
+platform = "linux"
+python   = "/home/<you>/micromamba/envs/pytorch39/bin/python"
+
+# ── Runners ─────────────────────────────────────────────────────────────────────
+# A code block or launch button picks a runner (and optionally an env); without one, the
+# runner whose `extensions` match the block's language is used, with its `default_env`.
+[runners.python]
+label       = "Python (WSL)"
+cmd         = "{python}"             # the interpreter of the chosen env
+args        = ["-u", "{file}"]       # -u: unbuffered, so output streams live
+extensions  = ["py"]
+default_env = "wsl-keras"
+timeout_s   = 30
+stdin       = true                   # the program may ask for input()
+
+[runners.python-win]
+label       = "Python (Windows: webcam/GUI)"
+platform    = "windows"
+cmd         = "{python}"
+args        = ["-u", "{file}"]
+extensions  = ["py"]
+default_env = "win-devel"
+stdin       = true
+
+[runners.cpp]
+label      = "C++ (g++ build and run, WSL)"
+cmd        = "sh"                    # an explicit shell: needed to chain build && run
+args       = ["-c", "g++ -std=c++20 -O1 -o \"$1/$2\" \"$3\" && \"$1/$2\"", "sh", "{dir}", "{stem}", "{file}"]
+extensions = ["cpp", "cc"]
+timeout_s  = 60
+
+# ── Documentation (F6) ──────────────────────────────────────────────────────────
+[docs]
+# The folder that holds Zeal's (or Dash's) *.docset folders: Zeal → Edit → Preferences →
+# Docsets → Docset storage. Only read; also settable from the Documentation pane.
+docsets = 'D:\Docsets'
+
+# ── Diagram renderers (F7b) ─────────────────────────────────────────────────────
+# Online: the diagram source is sent to that server. Tried in order, so a local Kroki
+# (docker run -p 8000:8000 yuzutech/kroki) is used when it runs, kroki.io otherwise.
+[renderers.kroki]
+label = "Kroki (local server first, then kroki.io)"
+urls  = ["http://localhost:8000", "https://kroki.io"]
+
+# Installed: a program that reads the source on stdin and writes SVG on stdout.
+[renderers.graphviz]
+label = "Graphviz (installed: dot)"
+cmd   = "dot"
+args  = ["-Tsvg"]
+
+[renderers.plantuml]
+label     = "PlantUML (installed: needs Java)"
+cmd       = "plantuml"
+args      = ["-tsvg", "-pipe"]
+timeout_s = 40                       # the JVM starts slowly
