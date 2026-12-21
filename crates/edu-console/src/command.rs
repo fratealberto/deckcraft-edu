@@ -229,7 +229,9 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         let d = s.doc()?;
         crate::deck_tools::tools_for(d.uid, &d.doc).map_err(|e| bad(RUN, e))?
     };
-    let wanted = string(RUN, p, "runner")?.or_else(|| console.as_ref().map(|(_, d)| d.runner.clone()).filter(|r| !r.is_empty()));
+    // The command's choice, then the block's, then its console's, then the language (UX2).
+    let block_runner = Some(code.runner.clone()).filter(|r| !r.is_empty());
+    let wanted = string(RUN, p, "runner")?.or(block_runner).or_else(|| console.as_ref().map(|(_, d)| d.runner.clone()).filter(|r| !r.is_empty()));
     let deck_dir = edu_code::file::deck_dir(s.doc()?.path.as_deref());
     let file_path = code.source.as_ref().map(|src| edu_code::file::full(deck_dir.as_deref(), &src.path));
     let mut exts: Vec<String> = file_path.as_ref().and_then(|f| f.extension()).map(|e| e.to_string_lossy().into_owned()).into_iter().collect();
@@ -251,7 +253,9 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             )
         })?,
     };
-    let env_name = string(RUN, p, "env")?.or_else(|| console.as_ref().and_then(|(_, d)| d.env.clone())).or_else(|| runner.default_env.clone());
+    let block_env = Some(code.env.clone()).filter(|e| !e.is_empty());
+    let env_name =
+        string(RUN, p, "env")?.or(block_env).or_else(|| console.as_ref().and_then(|(_, d)| d.env.clone())).or_else(|| runner.default_env.clone());
     let env = env_name.as_deref().map(|n| tools.env(n).cloned()).transpose().map_err(|e| bad(RUN, e))?;
     // The file to run: the block's own file when it shows all of it unchanged, else a copy.
     let whole = code.source.as_ref().is_some_and(|src| src.select == edu_code::source::Select::default());

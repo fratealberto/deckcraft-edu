@@ -21,8 +21,9 @@ can be recognised without parsing the payload. On mismatch the payload wins and 
     "select": { "region": "gauss" },    // or { "symbol": "main" } or { "lines": [12, 40] } or {} for the whole file
     "hash": "sha256:…"                  // hash of the selected text when the snapshot was taken
   },
-  "runner": "python",                   // optional: tool name in tools.toml
-  "env": "tf215",                       // optional: environment name; default = the deck's env
+  "runner": "python",                   // optional: tools.toml runner; empty = by the language
+  "env": "tf215",                       // optional: tools.toml environment; empty = the runner's default
+                                        // (a run's own choice, then these, then the console's, UX2)
   "style": { "preset": "code-small",    // optional: named preset defined at deck level (F8)
              "font": "…", "size_pt": 14, "theme": "…", "line_numbers": true,
              "wrap": false, "scroll_x": true, "scroll_y": true },

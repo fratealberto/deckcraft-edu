@@ -712,3 +712,17 @@ Entry format:
 - Author: no reports to craft-libs for now; workarounds only, re-tested when upstream changes.
   ROADMAP "Final to-do list" now holds the report texts to collect and the workaround re-tests.
   Next: `/edu-sync` (last sync 2026-12-19) to see what upstream changed.
+
+## 2026-12-21 — Upstream sync 3551bfe1; UX2 runner per code block
+- Sync (author's request): 5 upstream commits, engine only (slide placeholders: text never into a
+  picture placeholder, `slide.new` rejects text the layout cannot show, grouping keeps inherited
+  placeholder formatting). No seam file touched, no overlap with Edu, craft-libs `rev` unchanged
+  (so the workaround re-tests are not due yet). Checks: quick passed; full gate re-run below.
+- UX2: `CodeData.runner`/`env` (typed; FORMATS §1 already listed them), `edu.insertCode`/
+  `edu.updateCode` params, `edu.run` order: parameter → block → console → language. Code Block
+  pane: Runner and Environment selects (shared with the Launch pane, `launch::tool_selects`).
+  Test `the_blocks_runner_wins_over_its_consoles_and_the_language` (fails without the change).
+  Refs: F4b, F5, UX2.
+- Gate: `check.sh --full` failed once at `test` with no failing test name kept in its tail (the
+  first try also overlapped edits in progress); `cargo nextest run --workspace` twice and
+  `cargo xtask ci` then passed (2683 tests, all 8 steps). Treated as transient; watch for it.

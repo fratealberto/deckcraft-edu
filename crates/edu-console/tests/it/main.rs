@@ -15,7 +15,7 @@ fn session() -> Session {
         edu_code::register().expect("code");
         edu_console::register().expect("console");
         let tools =
-            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\nrepl = [\"-i\"]\nrepl_init = [\"X=41\"]\n")
+            edu_tools::config::parse("[runners.sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"sh\"]\nstdin = true\ntimeout_s = 20\nrepl = [\"-i\"]\nrepl_init = [\"X=41\"]\n[runners.tagged]\ncmd = \"sh\"\nargs = [\"-c\", \"echo tagged\"]\n")
                 .unwrap();
         edu_tools::config::set_override(Some(tools));
     });
@@ -82,6 +82,19 @@ fn a_second_run_reuses_the_console_and_a_live_run_can_be_fed_and_stopped() {
     let again = s.execute("edu.run", &json!({"id": console_id, "wait": 0.01})).unwrap();
     assert_eq!(again["console"], console_id);
     s.execute("edu.stopRun", &json!({"id": console_id})).unwrap();
+}
+
+#[test]
+fn the_blocks_runner_wins_over_its_consoles_and_the_language() {
+    let mut s = session();
+    let id = block(&mut s, "echo plain\n");
+    let first = s.execute("edu.run", &json!({"id": id, "wait": 10})).unwrap();
+    assert_eq!(first["runner"], "sh", "chosen by the language");
+    // The console now remembers `sh`; the block's own choice must still win (UX2).
+    s.execute("edu.updateCode", &json!({"id": id, "runner": "tagged"})).unwrap();
+    let second = s.execute("edu.run", &json!({"id": id, "wait": 10})).unwrap();
+    assert_eq!(second["runner"], "tagged");
+    assert!(console(&s, &second["console"]).output.iter().any(|l| l.text == "tagged"));
 }
 
 #[test]

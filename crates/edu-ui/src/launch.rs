@@ -281,6 +281,31 @@ pub(crate) fn join_args(args: &[String]) -> String {
         .join(" ")
 }
 
+/// The names of the runners and environments the user's and the deck's tools offer.
+pub(crate) fn tool_names(app: &mut SlideApp) -> (Vec<String>, Vec<String>) {
+    let names = |v: &Value, key: &str| -> Vec<String> {
+        v[key].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect()
+    };
+    match app.run("edu.runners", json!({})) {
+        Ok(v) => (names(&v, "runners"), names(&v, "envs")),
+        Err(e) => {
+            app.set_status(e);
+            (vec![], vec![])
+        }
+    }
+}
+
+/// The Runner and Environment choices of a pane: empty values pick by the language or file
+/// extension (`by`) and the runner's default environment.
+pub(crate) fn tool_selects(ui: &mut Ui, by: &'static str, runners: &[String], envs: &[String], runner: &mut String, env: &mut String) {
+    let mut entries: Vec<Entry<String>> = vec![Entry::new(String::new(), by)];
+    entries.extend(runners.iter().map(|r| Entry::new(r.clone(), r.clone())));
+    crate::pane::select(ui, tl!("Runner"), runner, &entries);
+    let mut entries: Vec<Entry<String>> = vec![Entry::new(String::new(), tl!("The runner's default"))];
+    entries.extend(envs.iter().map(|e| Entry::new(e.clone(), e.clone())));
+    crate::pane::select(ui, tl!("Environment"), env, &entries);
+}
+
 /// The form's values, kept between frames.
 #[derive(Clone, Debug, Default)]
 struct Draft {
@@ -300,16 +325,7 @@ struct Draft {
 
 impl Draft {
     fn from(app: &mut SlideApp, id: Option<u32>, data: Option<&LaunchData>) -> Self {
-        let names = |v: &Value, key: &str| -> Vec<String> {
-            v[key].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect()
-        };
-        let (runners, envs) = match app.run("edu.runners", json!({})) {
-            Ok(v) => (names(&v, "runners"), names(&v, "envs")),
-            Err(e) => {
-                app.set_status(e);
-                (vec![], vec![])
-            }
-        };
+        let (runners, envs) = tool_names(app);
         let mut d = Draft { loaded: Some(id), runners, envs, single_instance: true, console: "open".into(), ..Draft::default() };
         if let Some(data) = data {
             d.file = data.file.clone();
@@ -354,12 +370,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
         });
     }
-    let mut runners: Vec<Entry<String>> = vec![Entry::new(String::new(), tl!("By the file's extension"))];
-    runners.extend(draft.runners.iter().map(|r| Entry::new(r.clone(), r.clone())));
-    crate::pane::select(ui, tl!("Runner"), &mut draft.runner, &runners);
-    let mut envs: Vec<Entry<String>> = vec![Entry::new(String::new(), tl!("The runner's default"))];
-    envs.extend(draft.envs.iter().map(|e| Entry::new(e.clone(), e.clone())));
-    crate::pane::select(ui, tl!("Environment"), &mut draft.env, &envs);
+    tool_selects(ui, tl!("By the file's extension"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
     if let Some(on) = Checkbox::new(Bind::given(draft.single_instance))
         .label(Word::plain(tl!("One instance: a new launch stops the running one")))
         .show(ui)

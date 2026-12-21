@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Runner** and **Environment** in the Code Block pane: each block can run with its own
+  interpreter (`runner`/`env` of `edu.insertCode`/`edu.updateCode`); it wins over the choice its
+  console remembers.
 - **Browse…** (folder icon) beside every file or folder field of the Edu panes: code block file,
   launch button program, docsets and documentation folders, tool interpreter, program and working
   folder.

@@ -120,7 +120,7 @@ Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python
    ROADMAP "Final to-do list". No upstream reports are filed for now (author).
 0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
    first. Done: UX1 (arrows), UX3/UX11 (Browse… on every path field), UX12 (large tab buttons).
-   Next: UX2 (runner/env per code block), UX4–UX5 (pane layout, placeholders), UX6 font picker,
+   UX2 done (Runner/Environment per code block). Next: UX4–UX5 (pane layout, placeholders), UX6 font picker,
    UX7 convert menu, UX8 import tools file into the deck, UX10 launch a slide's code block.
 1. **P5.4** then: `edu.docs` element + Import Documentation action (cap the page size: whole
    Qt/Rust pages are ~200 KB). Plan its sub-steps under In progress first. Then P5.5 scroll.

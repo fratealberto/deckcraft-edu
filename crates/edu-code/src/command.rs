@@ -52,7 +52,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Code Block",
             menu: &[],
             shortcut: None,
-            params: "{text: string | path: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{} (default: whole file), language?: name or file extension (default: the file's), font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
+            params: "{text: string | path: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{} (default: whole file), language?: name or file extension (default: the file's), font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), runner?: tools.toml runner, env?: tools.toml environment (empty: by the language / the runner's default), highlight?: [line|[first,last]] (from 1), first_line?: n (from 1), rect?: [x,y,w,h] (the window on the code; default: all of it, cut to 90 % of the slide)} → {id, syntax}",
             enabled: has_slide,
             run: insert_code,
             journal: true,
@@ -63,7 +63,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Update Code Block",
             menu: &[],
             shortcut: None,
-            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
+            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), runner?, env? (empty clears), highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
             enabled: has_slide,
             run: update_code,
             journal: true,
@@ -196,6 +196,12 @@ impl Params<'_> {
         if let Some(preset) = self.string("preset")? {
             // An empty name clears it.
             data.style.preset = Some(preset).filter(|p| !p.is_empty());
+        }
+        if let Some(runner) = self.string("runner")? {
+            data.runner = runner;
+        }
+        if let Some(env) = self.string("env")? {
+            data.env = env;
         }
         if let Some(v) = self.get("interactive") {
             data.interactive = v.as_bool().ok_or_else(|| bad(self.cmd, "`interactive` must be true or false"))?;

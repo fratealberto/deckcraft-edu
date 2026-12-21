@@ -68,7 +68,13 @@ pub struct CodeData {
     /// The file this code comes from; `text` is then its snapshot (F2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
-    /// Keys this version doesn't interpret (`source`, `runner`, `env`…), kept as they are.
+    /// The `tools.toml` runner that runs this block (empty: chosen by the language), and its
+    /// environment (empty: the runner's default). A console's own choice comes after these.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub runner: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub env: String,
+    /// Keys this version doesn't interpret, kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,
 }

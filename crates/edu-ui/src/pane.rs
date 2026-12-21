@@ -73,6 +73,12 @@ struct Draft {
     /// The block as it was when the draft was read: a change made elsewhere (on the slide, Undo,
     /// a command) reloads the draft.
     seen: Option<CodeData>,
+    /// The runner and environment that run the block (empty: by the language, the runner's
+    /// default), and the names offered (UX2).
+    runner: String,
+    env: String,
+    runners: Vec<String>,
+    envs: Vec<String>,
 }
 
 /// The style fields of the form.
@@ -119,6 +125,10 @@ impl Draft {
             edited: false,
             diff: None,
             seen: Some(data.clone()),
+            runner: data.runner.clone(),
+            env: data.env.clone(),
+            runners: Vec::new(),
+            envs: Vec::new(),
         }
     }
 
@@ -134,6 +144,8 @@ impl Draft {
             "highlight": highlight,
             "interactive": self.interactive,
             "first_line": self.first_line.max(1.0).round() as u64,
+            "runner": self.runner,
+            "env": self.env,
         });
         let (preset, was) = (&self.shown.0, &self.shown.1);
         let now = &self.look;
@@ -265,6 +277,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         if let Some(block) = target.filter(|_| !draft.stored.0.is_empty()) {
             (draft.status, draft.edited) = source_status(app, block);
         }
+        (draft.runners, draft.envs) = crate::launch::tool_names(app);
     }
     if target.is_none() {
         Text::new(Word::plain(tl!("No code block is selected: these settings insert a new one."))).shade(Shade::Muted).show(ui);
@@ -380,6 +393,7 @@ fn form(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
         .map(|(value, label)| Entry::new(value.to_string(), Word::plain(label)))
         .collect();
     select(ui, tl!("Language"), &mut draft.language, &languages);
+    crate::launch::tool_selects(ui, tl!("By the language"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
     // Rewrites the draft only: the change shows in the field and is applied with Apply (D-050).
     if Button::new(tl!("Reindent"))
         .tooltip(TooltipSpec::new(tl!("Indent by nesting (brace languages) or rescale to 4 spaces per level")))
