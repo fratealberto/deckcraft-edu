@@ -57,6 +57,10 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 insert(app, what);
             }
         }
+        // A documentation page is chosen in the Documentation pane first (source, symbol, sections).
+        if big_button(ui, Icon::Thesaurus, tl!("Documentation"), tl!("Import a documentation page (Documentation pane)"), has_slide) {
+            run(app, "view.pane", json!({"pane": crate::docs_pane::ID}));
+        }
     });
     row.group(RibbonGroup::new("edu.run", "Run", Icon::Play.id().into()), |ui| {
         let can_run = crate::console::can_run(app) || crate::launch::selected_running(app) == Some(false);

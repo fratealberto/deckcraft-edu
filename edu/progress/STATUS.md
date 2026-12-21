@@ -121,12 +121,11 @@ Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python
 0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
    first. Done: UX1 (arrows), UX3/UX11 (Browse… on every path field), UX12 (large tab buttons).
    UX2, UX4–UX6 done (runner per block; aligned panes, label-less source fields with
-   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). Next: P5.4c (GUI).
-1. **P5.4c**: GUI for the done commands (D-063): Import Documentation in the Documentation pane
-   (source python env / docset, symbol, sections chosen from the lookup's list, highlight words,
-   Insert on Slide) + Edu tab button + context menu Reimport (shows added/removed, then confirm);
-   Highlight field in the Markdown pane. (Old note: cap the page size: whole
-   Qt/Rust pages are ~200 KB). Plan its sub-steps under In progress first. Then P5.5 scroll.
+   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). P5.4 done (`edu.docs`). Next: P5.5.
+1. **P5.5** next: scroll for `edu.docs` and `edu.markdown` (`view.scroll_pt`, `edu.scrollElement`,
+   wheel on the selected element in the editor; in the show wheel and ↑/↓/PgUp/PgDn after Tab).
+   Plan its sub-steps under In progress first. P5.4 done (D-063); symbol completion in the pane
+   (`edu.docsetSearch` as you type) is a small follow-up.
 2. Then P5.3c command source, P5.6 simplified WYSIWYG.
 3. Later: Phase 6b lesson library (F11b, O8 open). Web test build must be served over http
    (`~/edu-preview/web/serve.sh` or `serve.cmd`; `file://` cannot start WebAssembly); the

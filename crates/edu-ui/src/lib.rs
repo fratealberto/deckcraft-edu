@@ -10,7 +10,8 @@
 //! - the **Markdown Text** and **Diagram** task panes (`md_pane`, `diag_pane`), alike, and the same
 //!   on-slide field for their text and source;
 //! - the **Tools** pane ([`tools_pane`]): the environments, runners and renderers of `tools.toml`;
-//! - the **Documentation** pane ([`docs_pane`]): browse and search a doc bundle;
+//! - the **Documentation** pane ([`docs_pane`]): import a documentation page onto the slide
+//!   ([`import_docs`]), browse and search a doc bundle;
 //! - the **Edu** ribbon tab ([`tab`]): insert any Edu element, open the panes, check and repair;
 //! - running code ([`console`]): live output over the console, program input, Run and Stop;
 //! - launch buttons ([`launch`]): their pane, and starting or stopping their program by a click
@@ -45,6 +46,7 @@ mod diag_pane;
 mod docs_pane;
 mod fields;
 pub mod fit;
+mod import_docs;
 mod launch;
 mod md_pane;
 mod overlay;
@@ -83,6 +85,7 @@ fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     console::menu(app, ui);
     launch::menu(app, ui);
     convert::menu(app, ui);
+    import_docs::menu(app, ui);
 }
 
 fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace) {

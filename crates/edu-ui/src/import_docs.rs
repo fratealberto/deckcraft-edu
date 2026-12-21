@@ -1,0 +1,207 @@
+//! # import_docs — Import Documentation, in the Documentation pane (F6, P5.4, D-061, D-063)
+//!
+//! ## What it does
+//! The user picks a source (a docset of the docsets folder, or a Python environment of
+//! `tools.toml`), types a symbol and presses **Look Up** (`edu.docsLookup`): the pane lists the
+//! page's sections, ticked, and shows the page. **Insert on Slide** puts the ticked sections on the
+//! slide as an `edu.docs` element (`edu.importDocs`), with the words to highlight. Nothing is looked
+//! up until the user presses a button: a Python lookup runs that environment's interpreter (C5).
+//!
+//! With one documentation page selected, **Check the Source** (`edu.docsReimport` without
+//! `confirm`) lists the lines that would change, and **Replace the Text** replaces it, hand edits
+//! included.
+//!
+//! ## Libraries used and why
+//! `craft` widgets, as the other Edu panes.
+//!
+//! ## Rust concepts used here
+//! - The draft keeps the last lookup's answer, so a frame does not look up again.
+
+use craft::i18n::Word;
+use craft::ui::buttons::Button;
+use craft::ui::choice::Checkbox;
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::display::{Shade, Text};
+use craft::ui::form::{Field, FieldGroup};
+use craft::ui::layout_components::Row;
+use craft::ui::menu::MenuItem;
+use craft::ui::runtime::commands::CommandRef;
+use craft::ui::text::TextField;
+use deckcraft_ui_egui::{SlideApp, tl};
+use edu_core::element;
+use egui::Ui;
+use serde_json::{Value, json};
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Draft {
+    /// `docset` or `python`, and the docset or environment chosen.
+    source: String,
+    tool: String,
+    /// Docset names and environment names, read once.
+    choices: Option<(Vec<String>, Vec<String>)>,
+    symbol: String,
+    highlight: String,
+    /// The last lookup (`None`: none yet) and each section's tick.
+    page: Option<Result<Value, String>>,
+    ticks: Vec<(String, bool)>,
+    /// The selected page's reimport answer, and the id it is for.
+    reimport: Option<(u32, Result<Value, String>)>,
+}
+
+/// The one selected documentation page's id.
+fn selected_page(app: &SlideApp) -> Option<u32> {
+    let d = app.session.active()?;
+    let [shape] = d.selected_shapes()[..] else { return None };
+    let e = element::read(shape).ok()??;
+    (e.kind == edu_markdown::kind::DOCS_KIND).then_some(shape.id.0)
+}
+
+fn words(text: &str) -> Vec<String> {
+    text.split([' ', ',']).map(str::trim).filter(|w| !w.is_empty()).map(str::to_string).collect()
+}
+
+/// The section, at the top of the Documentation pane.
+pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
+    reimport(app, ui, d);
+    Text::new(tl!("Import Documentation")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    if d.choices.is_none() {
+        let docsets: Vec<String> = app
+            .run("edu.docsets", json!({}))
+            .map(|v| v["docsets"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        let (_, envs) = crate::launch::tool_names(app);
+        if d.source.is_empty() {
+            d.source = if docsets.is_empty() && !envs.is_empty() { "python".into() } else { "docset".into() };
+        }
+        d.choices = Some((docsets, envs));
+    }
+    let (docsets, envs) = d.choices.clone().unwrap_or_default();
+    let mut look_up = false;
+    FieldGroup::new(Word::plain(tl!("Import Documentation"))).show(ui, |ui, _| {
+        let sources = [Entry::new("docset".to_string(), tl!("A docset")), Entry::new("python".to_string(), tl!("A Python environment"))];
+        crate::pane::select(ui, tl!("Source"), &mut d.source, &sources);
+        let (label, names) = if d.source == "python" { (tl!("Environment"), &envs) } else { (tl!("Docset"), &docsets) };
+        if !names.contains(&d.tool) {
+            d.tool = names.first().cloned().unwrap_or_default();
+        }
+        let entries: Vec<Entry<String>> = names.iter().map(|n| Entry::new(n.clone(), n.clone())).collect();
+        crate::pane::select(ui, label, &mut d.tool, &entries);
+        Field::new(Word::plain(tl!("Symbol"))).show(ui, |ui, _| {
+            Row::new().show(ui, |ui, _| {
+                let field = TextField::new(Word::plain(tl!("Symbol")), Bind::bound(&mut d.symbol)).mono().sizing(Sizing::FillWidth).show(ui);
+                look_up = field.response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                look_up |= Button::new(tl!("Look Up")).enabled(!d.symbol.trim().is_empty() && !d.tool.is_empty()).show(ui).clicked();
+            });
+        });
+    });
+    if d.tool.is_empty() {
+        let hint = if d.source == "python" {
+            tl!("No environment in tools.toml: add one in the Tools pane.")
+        } else {
+            tl!("No docsets: set the docsets folder below.")
+        };
+        Text::new(hint).shade(Shade::Muted).show(ui);
+    } else if d.source == "python" {
+        Text::new(tl!("Look Up runs this environment's Python, which imports the symbol's module.")).shade(Shade::Muted).show(ui);
+    }
+    if look_up && !d.symbol.trim().is_empty() {
+        let key = if d.source == "python" { "env" } else { "docset" };
+        let mut p = json!({"source": d.source, "symbol": d.symbol.trim()});
+        p[key] = json!(d.tool);
+        let page = app.run("edu.docsLookup", p).map_err(|e| e.to_string());
+        d.ticks = page
+            .as_ref()
+            .map(|v| v["sections"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|t| (t.to_string(), true)).collect())
+            .unwrap_or_default();
+        d.page = Some(page);
+    }
+    let page = match d.page.clone() {
+        None => return,
+        Some(Err(e)) => {
+            Text::new(e).shade(Shade::Muted).show(ui);
+            return;
+        }
+        Some(Ok(page)) => page,
+    };
+    let mut text = page["text"].as_str().unwrap_or_default().to_string();
+    Text::new(format!("{} {}", page["symbol"].as_str().unwrap_or_default(), page["version"].as_str().unwrap_or_default()))
+        .role(craft::ui::style::TypeRole::SectionCaption)
+        .show(ui);
+    for (title, on) in &mut d.ticks {
+        if let Some(v) = Checkbox::new(Bind::given(*on)).label(title.clone()).show(ui).events.committed() {
+            *on = *v;
+        }
+    }
+    Field::new(Word::plain(tl!("Page"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Page")), Bind::bound(&mut text)).mono().lines(10).wraps().read_only(true).sizing(Sizing::FillWidth).show(ui);
+    });
+    Field::new(Word::plain(tl!("Highlight"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Highlight")), Bind::bound(&mut d.highlight))
+            .placeholder(tl!("words to mark, e.g. ksize sigmaX"))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
+    let chosen: Vec<&String> = d.ticks.iter().filter(|(_, on)| *on).map(|(t, _)| t).collect();
+    let insert = Button::new(tl!("Insert on Slide"))
+        .enabled(!chosen.is_empty() && app.session.active().is_some_and(|x| x.current_slide().is_some()))
+        .show(ui)
+        .clicked();
+    if insert {
+        let key = if d.source == "python" { "env" } else { "docset" };
+        let sections: Vec<&String> = if chosen.len() == d.ticks.len() { vec![] } else { chosen };
+        let mut p = json!({"source": d.source, "symbol": d.symbol.trim(), "sections": sections, "highlight": words(&d.highlight)});
+        p[key] = json!(d.tool);
+        match app.run("edu.importDocs", p) {
+            Ok(r) => {
+                let left: Vec<&str> = r["left_out"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+                if !left.is_empty() {
+                    app.set_status(format!("{} {}", tl!("The page was cut to fit; left out:"), left.join(", ")));
+                }
+                crate::md_pane::warn_formulas(app, &r);
+            }
+            Err(e) => app.set_status(e),
+        }
+    }
+}
+
+/// Check the selected page's source again, and replace its text on request.
+fn reimport(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
+    let Some(id) = selected_page(app) else {
+        d.reimport = None;
+        return;
+    };
+    Text::new(tl!("Selected documentation page")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    if Button::new(tl!("Check the Source")).tooltip(tl!("Look the page up again and list what changed")).show(ui).clicked() {
+        d.reimport = Some((id, app.run("edu.docsReimport", json!({"id": id})).map_err(|e| e.to_string())));
+    }
+    let Some((for_id, answer)) = d.reimport.clone().filter(|(i, _)| *i == id) else { return };
+    match answer {
+        Err(e) => {
+            Text::new(e).shade(Shade::Muted).show(ui);
+        }
+        Ok(v) if v["changed"] == false => {
+            Text::new(tl!("The source has not changed.")).shade(Shade::Muted).show(ui);
+        }
+        Ok(v) => {
+            for (sign, key) in [("+", "added"), ("−", "removed")] {
+                for line in v[key].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                    Text::new(format!("{sign} {line}")).shade(Shade::Muted).show(ui);
+                }
+            }
+            let replace = Button::new(tl!("Replace the Text")).tooltip(tl!("Your edits to this page are replaced")).show(ui).clicked();
+            if replace {
+                if let Err(e) = app.run("edu.docsReimport", json!({"id": for_id, "confirm": true})) {
+                    app.set_status(e);
+                }
+                d.reimport = None;
+            }
+        }
+    }
+}
+
+/// The context menu of a documentation page: open the pane, where Reimport is.
+pub(crate) fn menu(app: &mut SlideApp, ui: &mut Ui) {
+    if selected_page(app).is_some() {
+        MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": crate::docs_pane::ID}))).label(tl!("Reimport Documentation…")).show(ui);
+    }
+}

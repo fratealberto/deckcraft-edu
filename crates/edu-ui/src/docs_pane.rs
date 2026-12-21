@@ -4,7 +4,8 @@
 //! The user gives a doc bundle's folder; the pane lists its top-level entries (or a search's
 //! results), opens an entry's children, and shows the selected entry's signatures and page. It
 //! reads only, through `edu.docsOpen`, `edu.docsSearch` and `edu.docsPage`, so an agent sees the
-//! same. Putting a page on a slide (`edu.docs` element, P5.4) is not done yet.
+//! same. At the top, **Import Documentation** ([`crate::import_docs`]) looks a symbol up in a docset
+//! or a Python environment and puts the page on the slide (`edu.docs` element, P5.4).
 //! Above the bundle, the **Docsets folder** setting (Zeal/Dash docsets, `[docs] docsets` in
 //! `tools.toml`) is shown through `edu.docsets` and saved with `edu.docsSetFolder`.
 //!
@@ -50,6 +51,8 @@ struct Draft {
     list: Option<Result<Value, String>>,
     page_for: Option<(String, String)>,
     page: Option<Result<Value, String>>,
+    /// Import Documentation (P5.4).
+    import: crate::import_docs::Draft,
 }
 
 /// Count of docsets as a status line.
@@ -95,6 +98,8 @@ fn s(v: &Value, key: &str) -> String {
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let key = egui::Id::unique(ID);
     let mut d = ui.data_mut(|m| m.get_temp_mut_or_default::<Draft>(key).clone());
+    crate::import_docs::section(app, ui, &mut d.import);
+    Text::new(tl!("Sources")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
     docsets_folder(app, ui, &mut d);
     Field::new(Word::plain(tl!("Documentation folder"))).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {

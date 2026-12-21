@@ -782,3 +782,14 @@ Entry format:
 - Tests: highlight whole words only; docs kind keeps origin through an update; cap keeps first
   whole sections; docset import → reimport unchanged / asks / replaces on confirm, highlights kept,
   import one undo step. Decision D-063 (64 KiB instead of D-061's ~256 KiB guess). Refs: F6, P5.4.
+
+## 2026-12-21 — P5.4c Import Documentation GUI
+- `edu-ui/src/import_docs.rs` at the top of the Documentation pane: Source (docset / Python env),
+  Docset or Environment, Symbol + Look Up (Enter too), section ticks, page preview, Highlight,
+  Insert on Slide (`edu.importDocs`; all ticked = whole page); with a page selected, Check the
+  Source / Replace the Text (`edu.docsReimport`). Edu tab Insert group: **Documentation** button
+  opens the pane; context menu **Reimport Documentation…**.
+- Checked in the app with a hand-made one-page docset: insert without Returns, ksize/sigmaX
+  marked, Check the Source unchanged → changed (+/− lines) → Replace keeps highlights; `edu.check`
+  clean. Not done: completion while typing the symbol (Look Up needs the exact name).
+  Refs: F6, P5.4, D-061, D-063.

@@ -9,7 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
-- **Documentation pages on the slide** (automation and CLI for now): `edu.importDocs` looks a
+- **Documentation pages on the slide**: Edu tab ▸ **Documentation** (Documentation pane: source,
+  symbol, Look Up, sections, Highlight, Insert on Slide; Check the Source / Replace the Text for a
+  selected page). For automation: `edu.importDocs` looks a
   symbol up (Python environment or docset) and inserts the page as an `edu.docs` element, which
   edits, resizes and restyles like Markdown text; `edu.docsReimport` shows what changed in the
   source and replaces the text only when you confirm. `highlight` marks chosen words in Markdown
