@@ -688,3 +688,9 @@ Entry format:
   Go To popup from the home page and the slide show, with each deck's contents) → Phase 6b,
   open question O8. F5b extended: launch a code block of the current slide; Browse… for the
   program file (UX10, UX11).
+
+
+## 2026-12-21 — Single-file viewer and library tree (D-062)
+- Author: `serve.cmd` works; students need one file. New F10b (single-file read-only viewer,
+  P6.5–P6.6); O8 tree part decided (folders by default, Save Library Tree → editable
+  `library.toml`). Measured today's wasm: 92 MB = 80 MB code + 12.6 MB data, 31 MB gzipped.

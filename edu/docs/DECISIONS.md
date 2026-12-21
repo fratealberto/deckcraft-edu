@@ -700,3 +700,24 @@ Date: 2026-12-21 · Refs: F6, P5.2–P5.7, C5 · decided by the author (proposal
   command). Show: wheel, or ↑/↓/PgUp/PgDn after Tab, with a visible scroll bar; not saved. Also for
   `edu.markdown`. Other apps and exports show the window at the saved position.
 - **Order:** normalisers + Python source, then the element with scroll, then docsets, then command.
+
+## D-062 — Single-file read-only viewer for students; library tree from the folders
+Date: 2026-12-21 · Refs: F10b, F11b, O8, F5c · decided by the author
+- **Problem.** The web build opened as `file://` stays on "Loading": browsers refuse module
+  scripts and `.wasm` fetches from `file://`. On the author's PC or a teaching server `serve.cmd`
+  (or the P4.7 server) is fine; students should get **one file**, and PDF cannot keep scrolling or
+  walkthrough steps.
+- **Decision.** An export **Single-File Viewer** (`.html`): a viewer-only wasm build (no editor,
+  no PPTX/PDF writers), the deck and only its fonts, all inline. Inline scripts and
+  `WebAssembly.instantiate(bytes)` need no fetch, so the file opens from `file://`. The wasm is
+  stored gzip-compressed in base64 and inflated with the browser's `DecompressionStream`.
+- **Size.** Today's editor wasm is 92 MB (80 MB code, 12.6 MB data, 31 MB gzipped). A viewer
+  build without the editor, with LTO, `opt-level = "z"` and wasm-opt, plus subset fonts, should be
+  far smaller; measured in P6.5 before committing to a size goal.
+- **Rule 11.** The page needs a few lines of loader JavaScript besides wasm-bindgen's generated
+  glue. It is exported *output* (as F10 already allows), generated from a template by the Rust
+  exporter, not app code; the PR will say so.
+- **Library tree (O8).** Without `library.toml`, the library is everything under the root
+  (folders → course/topic/lesson, decks, code, data). **Save Library Tree** writes the full tree
+  as `library.toml`; the author simplifies it by hand and, when present, it wins. Home page and
+  contents index are decided when Phase 6b starts.

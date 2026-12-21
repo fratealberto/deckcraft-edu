@@ -111,9 +111,11 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run)
 - [ ] P6.3 PDF chapters via Typst (bookmarks, links, attachments, per-chapter figure numbering, cross-references)
 - [ ] P6.4 Slide PDF with vector fallbacks (upstream `pdf`)
+- [ ] P6.5 Viewer-only WebAssembly build (F10b, D-062): show, slide list, Go To, scroll, code steps, copy; no editor, no PPTX/PDF writers; size-optimised (LTO, `opt-level = "z"`, wasm-opt); measure against today's 92 MB editor build
+- [ ] P6.6 **Export as Single-File Viewer** (`.html`): generated glue inline, wasm gzip + base64 inflated with the browser's `DecompressionStream`, deck + used fonts only; opens from `file://` in Firefox, Chrome, Edge (checked by hand); run/launch buttons explain they need the desktop app or the server
 
 ## Phase 6b — Lesson library (F11b; later, after Phase 6; open question O8)
-- [ ] L1 Decide O8 with the author: tree description (folders vs `library.toml`), home page, contents index
+- [ ] L1 Tree (D-062): no `library.toml` → everything under the root; **Save Library Tree** writes the full tree as `library.toml` (then edited by hand, wins when present). Still to decide: home page, contents index
 - [ ] L2 Library model in a new `edu-library` crate: scan the root (course → topic → lesson order), per-deck contents (slide titles, sections, Edu elements), relative paths only; headless commands (`edu.libraryOpen`, `edu.libraryContents`, `edu.libraryGoTo`)
 - [ ] L3 **Go To popup** (editor and slide show, keyboard-first): tree of presentations from the root, search, a deck's contents, jump to a slide (opens the other deck when needed)
 - [ ] L4 Library home page (desktop start view; web build start page with P4.7)
