@@ -50,6 +50,8 @@ pub mod fit;
 mod import_docs;
 mod labels;
 mod launch;
+mod look;
+mod look_ui;
 mod md_pane;
 mod overlay;
 mod pane;
@@ -71,6 +73,7 @@ static EXTENSION: Extension = Extension {
     show_overlay: Some(show::overlay),
     show_bar: Some(repl::show_bar),
     leave: Some(console::leave),
+    root: Some(look::root),
 };
 
 fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {

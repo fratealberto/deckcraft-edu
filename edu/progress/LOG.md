@@ -863,3 +863,12 @@ Entry format:
   on background and band. Solarized light/dark (published values) and ocean/forest/amber/violet/
   rose light and dark. The palette test covers them and checks keyword/string/plain stay apart.
   Rendered all twelve on one slide and looked. Refs: F8b, D-067.
+
+## 2026-12-21 — UX18 interface themes and density
+- DeckCraft fixes its root theme (only Light/Dark); `RootEnv` is private in `SlideApp`. Seam S5
+  gains `Extension::root` (called in `app.rs` after the app's mode/values) — registered in SEAMS.
+- `edu-ui/src/look.rs`: five embedded theme files (`themes/*.json`, our seeds, radii 6–10,
+  round wells), Craft built-ins listed too; `look.json` beside `tools.toml`; `root` applies
+  `library_theme`/`set_theme` and `density`. `look_ui.rs`: Edu tab ▸ Look (theme, density).
+  Test: every file parses, ids unique. Checked in the app: Ocean roomy light, Violet compact
+  light and dark. Refs: F8b, D-067.

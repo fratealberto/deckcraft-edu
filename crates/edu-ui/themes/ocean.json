@@ -1,0 +1,29 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "edu.ocean",
+  "name": "Edu Ocean",
+  "version": 1,
+  "variants": "both",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#2f81f7",
+    "neutral": "#1d2633",
+    "status": {
+      "bad": "#f85149",
+      "good": "#3fb950",
+      "info": "#2f81f7",
+      "warn": "#d29922"
+    }
+  },
+  "shape": {
+    "radius": {
+      "button": 6.0,
+      "control": 6.0,
+      "panel": 8.0,
+      "surface": 8.0,
+      "window": 10.0
+    },
+    "wells": "round"
+  }
+}

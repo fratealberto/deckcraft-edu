@@ -19,6 +19,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Interface theme and density** (Edu tab ▸ Look): DeckCraft's own theme, five Edu themes (Ocean,
+  Forest, Amber, Violet, Rose: rounder corners, vivid accent, light and dark) or one of Craft's
+  built-in themes; compact or roomy. Saved in `look.json` beside `tools.toml`.
 - **12 more code colour themes**: `solarized-light`, `solarized-dark` and a light and a dark theme
   in five hues (`ocean`, `forest`, `amber`, `violet`, `rose`), for code blocks and Markdown code;
   every colour is checked to read at 4.5:1 on the background and on highlighted lines.

@@ -400,6 +400,7 @@ impl SlideApp {
             };
             root.values.set(craft::ui::primitives::FlagMark::Wave);
             root.values.set(super::state::editor_zoom_scheme(ctx.pixels_per_point()));
+            crate::extensions::root(&mut root); // EDU-SEAM(S5): interface theme of extensions (edu/docs/SEAMS.md)
             let mut input = FrameInput::new(root).commands(commands);
             input.host = craft::host::Host::try_of_ctx(ctx);
             input

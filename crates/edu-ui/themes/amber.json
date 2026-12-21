@@ -1,0 +1,29 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "edu.amber",
+  "name": "Edu Amber",
+  "version": 1,
+  "variants": "both",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#e3902b",
+    "neutral": "#2b251c",
+    "status": {
+      "bad": "#f85149",
+      "good": "#3fb950",
+      "info": "#e3902b",
+      "warn": "#d29922"
+    }
+  },
+  "shape": {
+    "radius": {
+      "button": 6.0,
+      "control": 6.0,
+      "panel": 8.0,
+      "surface": 8.0,
+      "window": 10.0
+    },
+    "wells": "round"
+  }
+}

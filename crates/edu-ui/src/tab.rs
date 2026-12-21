@@ -109,6 +109,9 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             report(app, "edu.labelElements", "labelled", tl!("Edu elements labelled:"));
         }
     });
+    row.group(RibbonGroup::new("edu.look", "Look", Icon::Palette.id().into()), |ui| {
+        crate::look_ui::controls(app, ui);
+    });
 }
 
 /// A large ribbon button: `icon` over `label`, with `tip` as its tooltip. Whether it was clicked.

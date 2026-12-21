@@ -62,6 +62,8 @@ pub struct Extension {
     pub show_bar: Option<fn(&mut Ui)>,
     /// Called once when the app closes, to end what the extension started (programs).
     pub leave: Option<fn()>,
+    /// Adjusts the window's root values each frame (interface theme, density), after the app's own.
+    pub root: Option<fn(&mut craft::ui::runtime::env::RootEnv)>,
 }
 
 /// A slide-show frame's move, for [`Extension::show_step`].
@@ -114,6 +116,12 @@ pub(crate) fn shape_menu(app: &mut SlideApp, ui: &mut Ui) {
 pub(crate) fn canvas(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace) {
     for f in all().into_iter().filter_map(|e| e.canvas) {
         f(app, ui, space);
+    }
+}
+
+pub(crate) fn root(root: &mut craft::ui::runtime::env::RootEnv) {
+    for f in all().into_iter().filter_map(|e| e.root) {
+        f(root);
     }
 }
 

@@ -18,6 +18,8 @@ elements that ordinary presentation software doesn't have:
 | **Markdown text** | Headings, emphasis, links, lists with task boxes, quotes, highlighted code fences and tables, laid out in the element's width (resize to reflow). Double-click it to edit the Markdown on the slide (Esc applies), or use the **Markdown Text** pane (right-click ▸ Markdown Text…; with nothing selected the pane inserts a new one) for font, size, code theme and preset. Formulas (`$…$`) are shown as their source until a math engine is chosen | **partly usable** |
 | **Diagrams** | Graphviz, Mermaid, PlantUML, D2 and other text diagrams, drawn by a renderer you configure (a [Kroki](https://kroki.io) server or a local program, see below). The picture is kept in the deck, so it opens and exports offline; labels are real outlines, so they look the same everywhere. Double-click a diagram to edit its source on the slide (Esc renders it again), or use the **Diagram** pane (right-click ▸ Diagram…; with nothing selected the pane inserts one) | **usable** (needs a renderer) |
 | **Library docs** | Import and browse API documentation (e.g. OpenCV, NumPy, PyTorch) right inside a lesson. **Edu tab ▸ Documentation** opens the **Documentation** pane: choose a source (a Zeal/Dash docset of your docsets folder, a Python environment of `tools.toml`, which runs that Python, or a documentation command such as `man` from `[docs.providers]` of `tools.toml`), type a symbol (e.g. `cv2.GaussianBlur`; a docset suggests matching names as you type), **Look Up**, untick the sections you don't want, list words to **Highlight**, and **Insert on Slide**. The page then edits, resizes and restyles like Markdown text. With a page selected, **Check the Source** shows what changed upstream and **Replace the Text** takes it (your edits to it are lost). A page too long for a slide keeps its first whole sections and says which it left out. The pane also browses doc bundle folders (`edu.docsOpen`, `edu.docsSearch`, `edu.docsPage`). Not yet: scrolling a long page, formatting from a context menu | **usable** (desktop) |
+| **Edu pane, labels** | The Edu panes are tabs of one **Edu** pane (Code, Console, Markdown, Diagram, Launch, Docs, Tools): selecting an Edu element brings its tab forward, a double-click opens it. Every element has a label (`code#1`, `con#1`, `md#1`…) shown in a tag over the selected element and editable in the tab's **Label** field; a console's tab picks the code block it runs by label, a code block's tab lists who uses it. **Label All** (Edu tab) labels elements made before | **usable** |
+| **Look** | Edu tab ▸ Look: the interface theme (DeckCraft's, five Edu themes with rounder corners, or Craft's themes such as Solarized Dark, Adwaita, Breeze) and the density (compact or roomy); Light/Dark stays in DeckCraft's settings. Code blocks have 15 colour themes (light, dark, deck, Solarized light/dark, ocean, forest, amber, violet and rose, each light and dark) | **usable** |
 | **Lesson export** | Export slides and notes-based chapters to interactive HTML and to PDF | planned |
 | **Styling** | Fonts, colours, syntax themes, line numbers, scrolling, all from the editor | planned |
 
@@ -35,6 +37,13 @@ runs are not available).
 ## Installing
 
 No release yet. Build from source: see [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
+
+## Windows and WSL
+
+The Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`; inside WSL the app reads
+`~/.config/deckcraft-edu/tools.toml`. They are two separate files: copy your environments and
+runners to the one of the app you start (a Windows entry can launch WSL programs with
+`platform = "linux"`, and the reverse).
 
 ## Diagram renderers
 

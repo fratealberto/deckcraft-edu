@@ -788,3 +788,8 @@ Date: 2026-12-21 · Refs: F5g, UX19 · author's choice (a linked figure element,
   Python the runner also sets `MPLBACKEND=Agg` and puts a small startup hook on `PYTHONPATH` that
   saves each `plt.show()` figure there. After the run the newest PNG/SVG goes into the
   `edu.figure` linked to the block (inserted on first capture), one undo step.
+- 2026-12-21 (as built): DeckCraft does not read the suite theme library, so the Edu themes are
+  embedded in `edu-ui` and applied through a new `root` hook of seam S5 (`RootEnv::library_theme`
+  / `set_theme` / `density`), with Craft's built-ins offered too; the choice lives in `look.json`
+  beside `tools.toml`, not in the deck. No `edu.installThemes`. The choice is window-only (no
+  headless meaning), so it has no engine command.
