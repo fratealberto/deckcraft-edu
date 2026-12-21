@@ -57,7 +57,8 @@ struct Draft {
 
 /// Count of docsets as a status line.
 fn docsets_status(v: &Value) -> String {
-    let n = v[tl!("Docsets folder")].as_array().map_or_else(|| v[tl!("Docsets folder")].as_u64().unwrap_or(0) as usize, Vec::len);
+    // `edu.docsets` lists them, `edu.docsSetFolder` counts them.
+    let n = v["docsets"].as_array().map_or_else(|| v["docsets"].as_u64().unwrap_or(0) as usize, Vec::len);
     format!("{n} {}", tl!("docsets found"))
 }
 
@@ -79,6 +80,8 @@ fn docsets_folder(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             if Button::new(tl!("Save")).show(ui).clicked() {
                 d.docsets_state =
                     Some(app.run("edu.docsSetFolder", json!({"path": d.docsets.trim()})).map(|v| docsets_status(&v)).map_err(|e| e.to_string()));
+                // The import section lists the folder's docsets: read them again.
+                d.import.choices = None;
             }
         });
     });
@@ -99,8 +102,9 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let key = egui::Id::unique(ID);
     let mut d = ui.data_mut(|m| m.get_temp_mut_or_default::<Draft>(key).clone());
     crate::import_docs::section(app, ui, &mut d.import);
-    Text::new(tl!("Sources")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    Text::new(tl!("Docsets")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
     docsets_folder(app, ui, &mut d);
+    Text::new(tl!("Browse a Documentation Bundle")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
     Field::new(Word::plain(tl!("Documentation folder"))).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
             TextField::new(Word::plain(tl!("Documentation folder")), Bind::bound(&mut d.path)).mono().sizing(Sizing::FillWidth).show(ui);

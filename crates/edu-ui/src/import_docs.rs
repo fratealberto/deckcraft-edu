@@ -38,7 +38,7 @@ pub(crate) struct Draft {
     source: String,
     tool: String,
     /// Docset names and environment names, read once.
-    choices: Option<(Vec<String>, Vec<String>, Vec<String>)>,
+    pub(crate) choices: Option<(Vec<String>, Vec<String>, Vec<String>)>,
     symbol: String,
     highlight: String,
     /// The last lookup (`None`: none yet) and each section's tick.
@@ -79,12 +79,38 @@ fn source_key(source: &str) -> &'static str {
 pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     reimport(app, ui, d);
     Text::new(tl!("Import Documentation")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    if d.page.is_none() {
+        // The steps, until the first lookup shows them in action.
+        for step in [
+            tl!("1. Choose where to read from: a docset, a Python environment or a command (man)."),
+            tl!("2. Type a name, e.g. numpy.mean or ls, and press Look Up."),
+            tl!("3. Untick the sections you don't want, mark words to highlight."),
+            tl!("4. Insert on Slide: the page becomes an editable documentation box."),
+        ] {
+            Text::new(step).shade(Shade::Muted).show(ui);
+        }
+    }
+    if Button::new(tl!("Refresh Lists")).tooltip(tl!("Read the docsets folder and tools.toml again")).show(ui).clicked() {
+        d.choices = None;
+    }
     if d.choices.is_none() {
         let docsets: Vec<String> = app
             .run("edu.docsets", json!({}))
             .map(|v| v["docsets"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str().map(str::to_string)).collect())
             .unwrap_or_default();
-        let (_, envs) = crate::launch::tool_names(app);
+        // Lookups use the user's tools.toml only: a deck's embedded envs are for its runs.
+        let envs: Vec<String> = app
+            .run("edu.runners", json!({}))
+            .map(|v| {
+                v["envs"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|e| e["from"] != "deck")
+                    .filter_map(|e| e["name"].as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
         let providers: Vec<String> = app
             .run("edu.docsProviders", json!({}))
             .map(|v| v["providers"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str().map(str::to_string)).collect())

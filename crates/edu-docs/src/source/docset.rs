@@ -102,7 +102,8 @@ fn open(db: &Path) -> Result<Connection, String> {
     Connection::open_with_flags(uri, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI).map_err(|e| format!("{}: {e}", db.display()))
 }
 
-/// Names in `ds` containing `query` (case-insensitive): exact matches first, then the shortest.
+/// Names in `ds` containing `query` (case-insensitive): exact matches first, then lists naming it
+/// (`printf, fprintf, …`), then the shortest.
 pub fn search(ds: &Docset, query: &str, limit: usize) -> Result<Vec<Hit>, String> {
     let db = open(&ds.dir.join("Contents/Resources/docSet.dsidx"))?;
     let like = format!("%{}%", query.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
@@ -110,13 +111,15 @@ pub fn search(ds: &Docset, query: &str, limit: usize) -> Result<Vec<Hit>, String
         db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'searchIndex'").and_then(|mut s| s.exists([])).unwrap_or(false);
     let sql = if dash {
         "SELECT name, type, path FROM searchIndex WHERE name LIKE ?1 ESCAPE '\\'
-         ORDER BY name = ?2 DESC, lower(name) = lower(?2) DESC, length(name), name LIMIT ?3"
+         ORDER BY name = ?2 DESC, lower(name) = lower(?2) DESC,
+           instr(',' || replace(lower(name), ' ', '') || ',', ',' || lower(?2) || ',') > 0 DESC, length(name), name LIMIT ?3"
     } else {
         "SELECT t.ZTOKENNAME, ty.ZTYPENAME, f.ZPATH || coalesce('#' || m.ZANCHOR, '')
          FROM ZTOKEN t JOIN ZTOKENMETAINFORMATION m ON t.ZMETAINFORMATION = m.Z_PK
          JOIN ZFILEPATH f ON m.ZFILE = f.Z_PK JOIN ZTOKENTYPE ty ON t.ZTOKENTYPE = ty.Z_PK
          WHERE t.ZTOKENNAME LIKE ?1 ESCAPE '\\'
-         ORDER BY t.ZTOKENNAME = ?2 DESC, lower(t.ZTOKENNAME) = lower(?2) DESC, length(t.ZTOKENNAME), t.ZTOKENNAME LIMIT ?3"
+         ORDER BY t.ZTOKENNAME = ?2 DESC, lower(t.ZTOKENNAME) = lower(?2) DESC,
+           instr(',' || replace(lower(t.ZTOKENNAME), ' ', '') || ',', ',' || lower(?2) || ',') > 0 DESC, length(t.ZTOKENNAME), t.ZTOKENNAME LIMIT ?3"
     };
     let run = || -> rusqlite::Result<Vec<Hit>> {
         let mut stmt = db.prepare(sql)?;

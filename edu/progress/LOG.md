@@ -820,3 +820,16 @@ Entry format:
 - Tests: man page sections (overstrike, groff hyphens, hyphenated words, subheading indent,
   single-space option text, footer dropped); help text fallback; option-like symbols refused;
   `cat` provider through `edu.docsLookup`. Checked with real `man ls`, `man mkdir`, pydoc. D-064.
+
+## 2026-12-21 — Author feedback on the previews: fixes (docsets, envs, docset pages)
+- Author: the docsets of `D:\…\Docsets` did not show; Python envs not visible; the docs pane does
+  not say how to add documentation. Plus feature requests (planned separately).
+- Docsets: the folder read fine (67 docsets from WSL, tarix pages too); the pane's status read a
+  wrong key (always "0 docsets found") and the Import choices were read once (stale after Save).
+  Fixed; **Refresh Lists** button; the four import steps shown until the first lookup.
+- Envs: the Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`, which does not exist on the
+  author's machine (their envs are in the WSL file). Separately, `edu.runners` listed only the
+  user file: it now adds a trusted deck copy's entries with `from: deck` (runs already used them);
+  documentation lookups still use the user's file only, so the Import list filters `from: deck`.
+- Real docsets checked (NumPy, C): numpydoc nested `dl` parameters (test), `=<no value>` not C++,
+  page titles fenced `text`, comma-list names ranked after exact matches. Refs: F6, P5.4.

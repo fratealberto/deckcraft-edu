@@ -403,7 +403,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             RUNNERS,
             "Tools Runners",
-            "{} → {runners: [{name, label, platform, extensions, default_env?}], envs: [{name, label, platform}]}",
+            "{} → {runners: [{name, label, platform, extensions, default_env?, from}], envs: [{name, label, platform, from}]} (from: user | deck, a trusted copy in the open deck)",
             always,
             runners,
             false,
@@ -570,14 +570,28 @@ pub(crate) fn stream_name(k: Stream) -> &'static str {
     }
 }
 
-fn runners(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
-    let tools = config::load().map_err(|e| bad(RUNNERS, e))?;
+/// The user's tools plus, once trusted, the open deck's copy (what runs use); entries only the
+/// deck has say `"from": "deck"`.
+fn runners(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    let user = config::load().map_err(|e| bad(RUNNERS, e))?;
+    let tools = match s.doc() {
+        Ok(d) => crate::deck_tools::tools_for(d.uid, &d.doc).map_err(|e| bad(RUNNERS, e))?,
+        Err(_) => user.clone(),
+    };
+    let from = |mine: bool| if mine { "user" } else { "deck" };
     let runners: Vec<Value> = tools
         .runners
         .iter()
-        .map(|(name, r)| json!({"name": name, "label": r.label, "platform": r.platform, "extensions": r.extensions, "default_env": r.default_env}))
+        .map(|(name, r)| {
+            json!({"name": name, "label": r.label, "platform": r.platform, "extensions": r.extensions, "default_env": r.default_env,
+                "from": from(user.runners.contains_key(name))})
+        })
         .collect();
-    let envs: Vec<Value> = tools.envs.iter().map(|(name, e)| json!({"name": name, "label": e.label, "platform": e.platform})).collect();
+    let envs: Vec<Value> = tools
+        .envs
+        .iter()
+        .map(|(name, e)| json!({"name": name, "label": e.label, "platform": e.platform, "from": from(user.envs.contains_key(name))}))
+        .collect();
     Ok(json!({"runners": runners, "envs": envs}))
 }
 

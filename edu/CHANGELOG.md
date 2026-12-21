@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Fixed
+- Documentation pane: the docsets count was always 0, and the Import section's docset list did
+  not update after **Save** (there is also a **Refresh Lists** button now). The Import section
+  lists its four steps until the first lookup.
+- Runner and Environment lists include the tools embedded in the open presentation (once
+  trusted), as runs already did.
+- Docset pages: numpydoc parameters keep their type and text (NumPy, SciPy…); a Python signature
+  with `=<no value>` is no longer shown as C++; a page title is not shown as Python; `printf`
+  finds the page that lists it (`printf, fprintf, …`) before longer names that contain it.
 - The folder icon (**Browse…**) beside a path field no longer freezes the app (Windows and Linux):
   the file picker was asked while the window's state was locked.
 - The arrow keys move the caret again in the code, Markdown and diagram fields (on the slide and

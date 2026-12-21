@@ -383,9 +383,15 @@ pub fn percent_decode(text: &str) -> String {
 /// The part of the page `html` that documents the symbol at `anchor` (the whole page without one).
 pub fn entry(html: &str, anchor: Option<&str>, ctx: &mut Ctx) -> Doc {
     let mut doc = entry_of(html, anchor, ctx);
-    // C++-style declarations (`void cv::f (…)`, `template<…>`) are highlighted as C++.
-    if doc.signatures.iter().any(|s| s.contains("::") || s.contains('<') || s.contains(';') || s.starts_with("void ") || s.starts_with("const ")) {
+    // C++-style declarations (`void cv::f (…)`, `template<…>`) are highlighted as C++; Python's
+    // `keepdims=<no value>` is not a template.
+    let template = |s: &str| s.contains('<') && !s.contains("=<");
+    if doc.signatures.iter().any(|s| s.contains("::") || template(s) || s.contains(';') || s.starts_with("void ") || s.starts_with("const ")) {
         doc.language = "cpp".into();
+    } else if doc.language.is_empty() && !doc.signatures.is_empty() {
+        // Not Python by default: a page title (`printf, fprintf`) is plain text.
+        let guessed = guess(&doc.signatures.join("\n"));
+        doc.language = if guessed.is_empty() && !doc.signatures.iter().any(|s| s.contains('(')) { "text".into() } else { guessed };
     }
     doc
 }
@@ -590,12 +596,16 @@ fn fields(h: &Html, list: usize, doc: &mut Doc, w: &mut Writer) {
         }
         let Some(&dd) = kids.get(k + 1).filter(|&&d| h.name(d) == "dd") else { continue };
         let title = h.text(dt).trim_end_matches(':').to_string();
-        // One item per `li`, or the whole `dd` when it holds a single one.
-        let parts: Vec<usize> = {
-            let lis: Vec<usize> = h.descendants(dd).into_iter().filter(|&n| h.name(n) == "li").collect();
-            if lis.is_empty() { vec![dd] } else { lis }
+        // numpydoc nests a `dl` (name and classifier in `dt`, text in `dd`); Sphinx's own style
+        // has one item per `li`, or the whole `dd` when it holds a single one.
+        let items: Vec<Item> = match h.elements(dd).find(|&c| h.name(c) == "dl") {
+            Some(inner) => numpydoc_items(h, inner, w),
+            None => {
+                let lis: Vec<usize> = h.descendants(dd).into_iter().filter(|&n| h.name(n) == "li").collect();
+                let parts = if lis.is_empty() { vec![dd] } else { lis };
+                parts.iter().map(|&p| field_item(h, p, w)).collect()
+            }
         };
-        let items: Vec<Item> = parts.iter().map(|&p| field_item(h, p, w)).collect();
         match title.as_str() {
             "Parameters" | "Arguments" | "Keyword Arguments" | "Other Parameters" => doc.params.extend(items),
             "Returns" | "Return" | "Yields" => doc.returns.extend(items),
@@ -610,6 +620,25 @@ fn fields(h: &Html, list: usize, doc: &mut Doc, w: &mut Writer) {
             _ => doc.other.push((title, w.block(dd))),
         }
     }
+}
+
+/// numpydoc's entries: `<dt><strong>name</strong><span class="classifier">type</span></dt><dd>text</dd>`.
+fn numpydoc_items(h: &Html, dl: usize, w: &mut Writer) -> Vec<Item> {
+    let kids: Vec<usize> = h.elements(dl).collect();
+    let mut items = Vec::new();
+    for (k, &dt) in kids.iter().enumerate() {
+        if h.name(dt) != "dt" {
+            continue;
+        }
+        let name = h.find(dt, |x| h.name(x) == "strong").map_or_else(|| h.text(dt), |s| h.text(s));
+        let kind = h.find(dt, |x| h.has_class(x, "classifier")).map(|c| h.text(c)).unwrap_or_default();
+        let lines: Vec<String> = match kids.get(k + 1).filter(|&&d| h.name(d) == "dd") {
+            Some(&dd) => w.block(dd).into_iter().filter(|l| !l.trim().is_empty()).collect(),
+            None => Vec::new(),
+        };
+        items.push(Item { name, kind, lines });
+    }
+    items
 }
 
 /// `<strong>name</strong> (<em>type</em>) – text`, as Sphinx writes a field entry.
@@ -1030,6 +1059,23 @@ mod tests {
         assert_eq!(p, [("x", "int", "The value.".to_string()), ("n", "int, optional", "Count.".to_string())]);
         assert_eq!((d.returns[0].kind.as_str(), d.returns[0].lines.join(" ").as_str()), ("float", "The result."));
         assert!(d.examples[0].contains("```python\n>>> m.f(1)\n2.0\n```"), "{:?}", d.examples);
+    }
+
+    // numpydoc's layout (nested `dl`, `classifier` spans), written for this test.
+    const NUMPYDOC: &str = r##"<dl class="py function"><a class="dashAnchor" name="//apple_ref/Function/m.g"></a>
+<dt class="sig" id="m.g"><span class="sig-prename">m.</span><span class="sig-name">g</span>(<em>a</em>, <em>keep=&lt;no value&gt;</em>)</dt>
+<dd><p>Average things.</p><dl class="field-list"><dt class="field-odd">Parameters<span class="colon">:</span></dt><dd class="field-odd"><dl>
+<dt><strong>a</strong><span class="classifier">array_like</span></dt><dd><p>The numbers.</p></dd>
+<dt><strong>keep</strong><span class="classifier">bool, optional</span></dt><dd><p>Keep the axes.</p></dd></dl></dd></dl></dd></dl>"##;
+
+    #[test]
+    fn numpydoc_parameters_keep_their_type_and_text_and_the_signature_stays_python() {
+        let mut ctx = Ctx::default();
+        let d = entry(NUMPYDOC, Some("//apple_ref/Function/m.g"), &mut ctx);
+        let names: Vec<&str> = d.params.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["a", "keep"]);
+        assert!(d.params.iter().all(|p| !p.kind.is_empty() && !p.lines.is_empty()));
+        assert_ne!(d.language, "cpp");
     }
 
     #[test]
