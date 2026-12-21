@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 (P5.2, P5.3a/b/d done, D-061) · **Phase:** 4 done except P4.7; Phase 5 started (P5.1, P5.3 part) · **Branch:** `edu/main`
+**Updated:** 2026-12-21 evening (preview feedback 2: UX14–UX18 done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -112,9 +112,19 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-061, F6 reworked).
-Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
-8768 --bind 127.0.0.1` inside `web/`).
+Author feedback 2 (2026-12-21 evening, ROADMAP "Preview feedback 2"): UX14 fixes, UX15 Edu tabs,
+UX16 labels + Console tab, UX17 code palettes, UX18 interface themes done; previews rebuilt at
+6d4d36a1 in `~/edu-preview` (demo generator: `/tmp/educheck/gen/gen_demo.py <cli>`, not in repo).
+Next, in order:
+A. **UX19 figures from code** (F5g, D-068): runner `figures = true` in edu-tools; run sets
+   `EDU_FIGURES` (temp dir, path translated for Windows interpreters) and, for Python,
+   `MPLBACKEND=module://edu_figures` with a small backend module on `PYTHONPATH` (FigureCanvas =
+   Agg; `show()` and exit save every open figure as PNG); after the run the newest image goes into
+   the `edu.figure` element linked to the block (`fig#n`, inserted beside the console on first
+   capture; one undo step). Decide how `edu.figure` redraws (its PNG is the picture; payload keeps
+   source id + size) before coding. Plan sub-steps under In progress first.
+B. **UX20 = P5.6** mini-editor on a text selection in Markdown/docs (colour, font, format).
+C. UX18b grouped/collapsible pane sections; tabs in one row.
 0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
    upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
    ROADMAP "Final to-do list". No upstream reports are filed for now (author).
