@@ -2958,6 +2958,7 @@ dependencies = [
 name = "edu-app"
 version = "0.20.0"
 dependencies = [
+ "chrono",
  "deckcraft-engine",
  "edu-code",
  "edu-console",
@@ -2965,6 +2966,8 @@ dependencies = [
  "edu-diagram",
  "edu-docs",
  "edu-markdown",
+ "edu-tools",
+ "rusqlite",
  "serde_json",
 ]
 

@@ -6,7 +6,9 @@
 //! - `edu.check` lists the Edu elements whose pictures are out of date (lost SVG, resized or
 //!   cropped in another app, old payload version) and those that can't be read;
 //! - `edu.refresh` redraws them from their payloads, in one undo step;
-//! - `edu.convert` turns a text box, Markdown text or code block into another of them (`convert`).
+//! - `edu.convert` turns a text box, Markdown text or code block into another of them (`convert`);
+//! - `edu.importDocs` / `edu.docsReimport` put a looked-up documentation page on the slide and
+//!   refresh it on request (`import_docs`).
 //!
 //! Nothing is repaired on open (D-034): the GUI runs `edu.check` and asks the user first.
 //!
@@ -24,6 +26,7 @@
 #![forbid(unsafe_code)]
 
 mod convert;
+mod import_docs;
 
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
 use deckcraft_engine::model::ShapeId;
@@ -111,6 +114,9 @@ fn specs() -> Vec<CommandSpec> {
         },
         convert::spec(),
     ]
+    .into_iter()
+    .chain(import_docs::specs())
+    .collect()
 }
 
 /// The preset an element's style names.

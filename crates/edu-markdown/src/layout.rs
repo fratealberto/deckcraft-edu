@@ -39,6 +39,8 @@ pub struct Look {
     pub link: Rgb,
     pub accent: Rgb,
     pub code_bg: Rgb,
+    /// Behind highlighted words.
+    pub mark: Rgb,
     pub rule: Rgb,
     /// Highlighter theme of fenced code, and the deck's theme colours for its `deck` theme.
     pub code_theme: String,
@@ -281,7 +283,9 @@ impl Ctx<'_> {
             }
             for piece in line {
                 let s = Self::piece_size(piece.style, size);
-                if piece.style.code || piece.style.math {
+                if piece.style.mark {
+                    self.canvas.rects.push((self.look.mark, [pen, y + pitch * 0.05, piece.width, pitch * 0.9]));
+                } else if piece.style.code || piece.style.math {
                     self.canvas.rects.push((self.look.code_bg, [pen, y + pitch * 0.1, piece.width, pitch * 0.8]));
                 }
                 let ink = if piece.style.link {

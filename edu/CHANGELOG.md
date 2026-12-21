@@ -9,6 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Documentation pages on the slide** (automation and CLI for now): `edu.importDocs` looks a
+  symbol up (Python environment or docset) and inserts the page as an `edu.docs` element, which
+  edits, resizes and restyles like Markdown text; `edu.docsReimport` shows what changed in the
+  source and replaces the text only when you confirm. `highlight` marks chosen words in Markdown
+  text and documentation pages. A page too long for the slide keeps its first whole sections and
+  says which it left out.
 - A launch button can run **a code block of the slide** (Launch Button pane ▸ **Program**;
   `block` of `edu.insertLaunch`), with the block's runner and environment unless the button names
   its own. **Embed Tools in Presentation** now also carries the runners code blocks name.

@@ -27,10 +27,13 @@ pub mod kind;
 pub mod layout;
 pub mod parse;
 
-static MARKDOWN: kind::MarkdownKind = kind::MarkdownKind;
+static MARKDOWN: kind::MarkdownKind = kind::MarkdownKind(kind::KIND);
+static DOCS: kind::MarkdownKind = kind::MarkdownKind(kind::DOCS_KIND);
 
-/// Make the `edu.markdown` kind and its commands known. Call it once, before the first command runs.
+/// Make the `edu.markdown` and `edu.docs` kinds and their commands known. Call it once, before the
+/// first command runs.
 pub fn register() -> Result<(), &'static str> {
     edu_core::registry::register(&MARKDOWN);
+    edu_core::registry::register(&DOCS);
     deckcraft_engine::register_specs(command::specs)
 }

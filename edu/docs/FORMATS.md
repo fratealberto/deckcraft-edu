@@ -104,7 +104,10 @@ The element never re-reads its source by itself. Markup added by the simplified 
 `{underline}` spans (colours by theme slot name or `#rrggbb`). Images in imported pages are
 placeholders (`[figure: name]`) until Phase 4b. Formulas: Typst `$…$` where the converter knows
 every command, otherwise LaTeX kept as text (`` `$…$` ``, ```` ```latex ````), see §4.
-`view.scroll_pt` (also in `edu.markdown`): the top of the window in the laid-out text.
+`view.scroll_pt` (also in `edu.markdown`): the top of the window in the laid-out text (P5.5, not
+yet written). `highlight` is also accepted by `edu.markdown`. The text has the same 64 KiB limit as
+`edu.markdown`; the importer keeps the first whole sections that fit and ends with a note naming
+those left out (D-063).
 
 ### `edu.console` v1
 ```jsonc

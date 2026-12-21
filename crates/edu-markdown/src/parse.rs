@@ -32,6 +32,8 @@ pub struct Inline {
     pub link: bool,
     /// A formula shown as its source (no math engine yet).
     pub math: bool,
+    /// One of the element's highlighted words ([`mark`]).
+    pub mark: bool,
 }
 
 /// Text in one style. A run whose text is `"\n"` is a hard line break.
@@ -92,6 +94,61 @@ pub fn parse(text: &str) -> Doc {
     let mut p = Reader { events: Parser::new_ext(text, options).peekable(), formulas: 0 };
     let blocks = p.blocks(0);
     Doc { blocks, formulas: p.formulas }
+}
+
+/// Mark every whole-word occurrence of `words` in the text runs of `doc` (not in fenced code,
+/// which keeps its syntax colours). A word is case-sensitive; its neighbours must not be letters,
+/// digits or `_`, so `ksize` does not mark `ksizes`.
+pub fn mark(doc: &mut Doc, words: &[String]) {
+    let words: Vec<&str> = words.iter().map(|w| w.trim()).filter(|w| !w.is_empty()).collect();
+    if !words.is_empty() {
+        mark_blocks(&mut doc.blocks, &words);
+    }
+}
+
+fn mark_blocks(blocks: &mut [Block], words: &[&str]) {
+    for b in blocks {
+        match b {
+            Block::Para(runs) | Block::Heading(_, runs) => *runs = mark_runs(runs, words),
+            Block::Quote(inner) => mark_blocks(inner, words),
+            Block::List { items, .. } => items.iter_mut().for_each(|i| mark_blocks(&mut i.blocks, words)),
+            Block::Table { rows, .. } => rows.iter_mut().flatten().for_each(|cell| *cell = mark_runs(cell, words)),
+            Block::Code { .. } | Block::Rule => {}
+        }
+    }
+}
+
+fn mark_runs(runs: &[Run], words: &[&str]) -> Vec<Run> {
+    let part = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = Vec::new();
+    for run in runs {
+        let text = run.text.as_str();
+        let mut start = 0;
+        let mut i = 0;
+        while i < text.len() {
+            let hit = words.iter().find(|w| {
+                text[i..].starts_with(**w)
+                    && !text[..i].chars().next_back().is_some_and(part)
+                    && !text[i + w.len()..].chars().next().is_some_and(part)
+            });
+            match hit {
+                Some(w) => {
+                    if start < i {
+                        out.push(Run { text: text[start..i].to_string(), style: run.style });
+                    }
+                    out.push(Run { text: (*w).to_string(), style: Inline { mark: true, ..run.style } });
+                    i += w.len();
+                    start = i;
+                }
+                // Next character boundary (the text is UTF-8).
+                None => i += text[i..].chars().next().map_or(1, char::len_utf8),
+            }
+        }
+        if start < text.len() || text.is_empty() {
+            out.push(Run { text: text[start..].to_string(), style: run.style });
+        }
+    }
+    out
 }
 
 struct Reader<'a, I: Iterator<Item = Event<'a>>> {

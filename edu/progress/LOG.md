@@ -770,3 +770,15 @@ Entry format:
   only for a file. Test `a_launch_button_runs_its_code_block_with_the_blocks_runner`. Checked in the
   app: inserted from the pane, `edu.launch` printed the block's output. Known limit: a pasted slide
   re-ids the block, and the button then reports the block gone. Refs: F5b, UX10.
+
+## 2026-12-21 — P5.4a/b `edu.docs` element and import commands
+- `edu-markdown`: `Inline.mark` + `parse::mark` (whole words, not in fenced code), `Look.mark`
+  (accent mixed into paper), `MarkdownData.highlight`; `MarkdownKind(&'static str)` registered for
+  `edu.markdown` and `edu.docs`; `edu.insertDocs`; `edu.updateMarkdown` takes both kinds,
+  `highlight`, `origin`. `edu.insertMarkdown` refuses `origin`.
+- `edu-app/src/import_docs.rs`: `edu.importDocs`, `edu.docsReimport`, `cap` (64 KiB, whole
+  sections, note). chrono `clock` on desktop for `origin.imported`. UI: Markdown pane, overlay and
+  resize accept `edu.docs` (md_pane::selected, fit.rs).
+- Tests: highlight whole words only; docs kind keeps origin through an update; cap keeps first
+  whole sections; docset import → reimport unchanged / asks / replaces on confirm, highlights kept,
+  import one undo step. Decision D-063 (64 KiB instead of D-061's ~256 KiB guess). Refs: F6, P5.4.

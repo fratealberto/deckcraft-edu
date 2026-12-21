@@ -17,3 +17,12 @@ edu-diagram = { path = "../edu-diagram" }
 edu-docs = { path = "../edu-docs" }
 edu-markdown = { path = "../edu-markdown" }
 serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The date an imported documentation page records (`import_docs`); already in the workspace.
+chrono = { workspace = true, features = ["clock"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# A small docset for the import tests (as `edu-docs`' tests build one).
+edu-tools = { path = "../edu-tools" }
+rusqlite = { version = "0.38", default-features = false, features = ["bundled"] }

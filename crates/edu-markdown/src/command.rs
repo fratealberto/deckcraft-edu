@@ -1,6 +1,10 @@
-//! # command — `edu.insertMarkdown` and `edu.updateMarkdown`
+//! # command — `edu.insertMarkdown`, `edu.insertDocs` and `edu.updateMarkdown`
 //!
 //! ## What it does
+//! `edu.insertDocs` is `edu.insertMarkdown` for an imported documentation page: the `edu.docs`
+//! kind, with its `origin` (where the page came from, for Reimport). `edu.updateMarkdown` changes
+//! either kind. Both take `highlight`, words marked wherever they appear.
+//!
 //! `edu.insertMarkdown` adds an `edu.markdown` element to the current slide: its width is the
 //! `rect`'s (or the text's natural width, at most 80 % of the slide) and its height the text's.
 //! `edu.updateMarkdown` changes fields and redraws at the shape's size; when the height was the
@@ -27,6 +31,7 @@ use serde_json::{Value, json};
 use crate::kind::{self, MarkdownData, Notes, View};
 
 const INSERT: &str = "edu.insertMarkdown";
+const INSERT_DOCS: &str = "edu.insertDocs";
 const UPDATE: &str = "edu.updateMarkdown";
 /// Longest alt-text excerpt, in characters.
 const ALT_TEXT: usize = 200;
@@ -49,6 +54,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             undoable: true,
         },
         CommandSpec {
+            id: INSERT_DOCS,
+            label: "Documentation Page",
+            menu: &[],
+            shortcut: None,
+            params: params_doc(INSERT_DOCS),
+            enabled: has_slide,
+            run: insert_docs,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
             id: UPDATE,
             label: "Update Markdown Text",
             menu: &[],
@@ -64,10 +80,12 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
 
 /// The params text of `cmd`.
 fn params_doc(cmd: &str) -> &'static str {
-    if cmd == INSERT {
-        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ formulas are shown as source for now), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), preset?: deck style preset (empty clears), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, warning?}"
+    if cmd == INSERT_DOCS {
+        "{text: the page's Markdown, origin?: {source, tool, symbol, version, sections, imported} (kept for Reimport), highlight?: [word], and the fields of edu.insertMarkdown} → {id, formulas, warning?}"
+    } else if cmd == INSERT {
+        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ formulas are shown as source for now), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, warning?}"
     } else {
-        "{id: shape id, text?: Markdown, font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did)} → {id, formulas, warning?}"
+        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did)} → {id, formulas, warning?}"
     }
 }
 
@@ -94,6 +112,17 @@ fn apply(cmd: &str, p: &Value, data: &mut MarkdownData) -> Result<(), EngineErro
     }
     if let Some(v) = get("size") {
         data.style.size_pt = Some(v.as_f64().ok_or_else(|| bad(cmd, "`size` must be a number"))?);
+    }
+    if let Some(v) = get("highlight") {
+        let wrong = || bad(cmd, "`highlight` must be a list of words");
+        data.highlight =
+            v.as_array().ok_or_else(wrong)?.iter().map(|w| w.as_str().map(str::to_string).ok_or_else(wrong)).collect::<Result<_, _>>()?;
+    }
+    if let Some(v) = get("origin") {
+        if !v.is_object() {
+            return Err(bad(cmd, "`origin` must be an object"));
+        }
+        data.other.insert("origin".into(), v.clone());
     }
     Ok(())
 }
@@ -128,43 +157,59 @@ fn answer(id: u32, notes: Notes) -> Value {
     out
 }
 
-fn dress(doc: &mut Presentation, cmd: &str, shape: &mut Shape, data: &MarkdownData, pictures: Fallback) -> Result<(), EngineError> {
+fn dress(doc: &mut Presentation, cmd: &str, shape: &mut Shape, element: &str, data: &MarkdownData, pictures: Fallback) -> Result<(), EngineError> {
     edu_core::repair::set_pictures(doc, shape, pictures).map_err(|e| bad(cmd, e))?;
     let excerpt: String = data.text.chars().take(ALT_TEXT).collect();
-    shape.descr = format!("Text: {excerpt}");
-    let envelope = Envelope { kind: kind::KIND.into(), version: kind::VERSION, data: serde_json::to_value(data).map_err(|e| bad(cmd, e))? };
+    shape.descr = if element == kind::DOCS_KIND { format!("Documentation: {excerpt}") } else { format!("Text: {excerpt}") };
+    let envelope = Envelope { kind: element.into(), version: kind::VERSION, data: serde_json::to_value(data).map_err(|e| bad(cmd, e))? };
     element::write(shape, &envelope).map_err(|e| bad(cmd, e))
 }
 
 fn insert(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    if p.get("origin").is_some_and(|o| !o.is_null()) {
+        return Err(bad(INSERT, "`origin` belongs to a documentation page: use edu.insertDocs"));
+    }
+    insert_as(s, p, INSERT, kind::KIND)
+}
+
+fn insert_docs(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    insert_as(s, p, INSERT_DOCS, kind::DOCS_KIND)
+}
+
+fn insert_as(s: &mut Session, p: &Value, cmd: &'static str, element: &'static str) -> deckcraft_engine::Result<Value> {
     if p.get("text").and_then(Value::as_str).is_none() {
-        return Err(bad(INSERT, "`text` (Markdown) is required"));
+        return Err(bad(cmd, "`text` (Markdown) is required"));
     }
     let mut data = MarkdownData::default();
-    apply(INSERT, p, &mut data)?;
-    let cx = context(s, INSERT)?;
+    apply(cmd, p, &mut data)?;
+    let cx = context(s, cmd)?;
     let slide = s.doc()?.doc.slide_size;
-    let xfrm = match rect(INSERT, p)? {
+    let xfrm = match rect(cmd, p)? {
         Some(r) => {
             data.view = Some(View { width_pt: r.w, height_pt: r.h });
             r
         }
         None => {
-            let (natural, _) = measure(INSERT, &cx, &data)?;
+            let (natural, _) = measure(cmd, &cx, &data)?;
             let w = natural.min(slide.width * MAX_SHARE).max(1.0);
             data.view = Some(View { width_pt: w, height_pt: 1.0 });
-            let h = measure(INSERT, &cx, &data)?.1.clamp(1.0, slide.height.max(1.0));
+            let h = measure(cmd, &cx, &data)?.1.clamp(1.0, slide.height.max(1.0));
             data.view = Some(View { width_pt: w, height_pt: h });
             Xfrm::new((slide.width - w) / 2.0, (slide.height - h) / 2.0, w, h)
         }
     };
-    let (pictures, notes) = draw(INSERT, &cx, &data)?;
+    let (pictures, notes) = draw(cmd, &cx, &data)?;
     let id = s.edit(|doc, sel| {
-        let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(INSERT, "the presentation has no room for more objects"))?);
-        let mut shape = Shape { id, name: format!("Markdown {}", id.0), xfrm: Some(xfrm), ..Default::default() };
+        let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(cmd, "the presentation has no room for more objects"))?);
+        let mut shape = Shape {
+            id,
+            name: format!("{} {}", if element == kind::DOCS_KIND { "Documentation" } else { "Markdown" }, id.0),
+            xfrm: Some(xfrm),
+            ..Default::default()
+        };
         shape.kind = ShapeKind::Picture { fill: PictureFill::default() };
-        dress(doc, INSERT, &mut shape, &data, pictures)?;
-        deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(INSERT, "no slide"))?.push(shape);
+        dress(doc, cmd, &mut shape, element, &data, pictures)?;
+        deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(cmd, "no slide"))?.push(shape);
         sel.shapes = vec![id];
         sel.text = None;
         Ok(id)
@@ -176,7 +221,9 @@ fn update(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let id = p.get("id").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).ok_or_else(|| bad(UPDATE, "`id` (a shape id) is required"))?;
     let not_md = || bad(UPDATE, format!("shape {id} is not a Markdown element on the current slide"));
     let shape = s.doc()?.current_slide().and_then(|slide| slide.shapes.iter().find(|x| x.id.0 == id)).cloned().ok_or_else(not_md)?;
-    let envelope = element::read(&shape).map_err(|e| bad(UPDATE, e))?.filter(|e| e.kind == kind::KIND).ok_or_else(not_md)?;
+    let envelope =
+        element::read(&shape).map_err(|e| bad(UPDATE, e))?.filter(|e| e.kind == kind::KIND || e.kind == kind::DOCS_KIND).ok_or_else(not_md)?;
+    let element_kind = envelope.kind.clone();
     let mut data: MarkdownData = serde_json::from_value(envelope.data).map_err(|e| bad(UPDATE, e))?;
     let cx = context(s, UPDATE)?;
     let mut xfrm = shape.xfrm.unwrap_or_default();
@@ -199,7 +246,7 @@ fn update(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         let list = deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(UPDATE, "no slide"))?;
         let mut target = list.iter().find(|x| x.id.0 == id).cloned().ok_or_else(not_md)?;
         target.xfrm = Some(xfrm);
-        dress(doc, UPDATE, &mut target, &data, pictures)?;
+        dress(doc, UPDATE, &mut target, &element_kind, &data, pictures)?;
         let list = deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(UPDATE, "no slide"))?;
         if let Some(slot) = list.iter_mut().find(|x| x.id.0 == id) {
             *slot = target;

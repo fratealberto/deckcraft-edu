@@ -188,3 +188,50 @@ fn markdown_and_code_convert_through_a_fenced_block() {
     let data: CodeData = serde_json::from_value(element::read(&shape(&s, &back["id"])).unwrap().unwrap().data).unwrap();
     assert_eq!((data.language.as_str(), data.text.as_str()), ("py", "def f():\n    return 1"));
 }
+
+/// A one-page docset with `lib.twice`, whose description is `what`.
+#[cfg(not(target_arch = "wasm32"))]
+fn docset(root: &std::path::Path, what: &str) {
+    let res = root.join("Lib.docset/Contents/Resources");
+    std::fs::create_dir_all(res.join("Documents")).unwrap();
+    std::fs::write(root.join("Lib.docset/Contents/Info.plist"), "<plist><dict><key>CFBundleName</key><string>Lib</string></dict></plist>").unwrap();
+    let page = format!(
+        r#"<html><body><dl class="py function"><a class="dashAnchor" name="//apple_ref/Function/lib.twice"></a><dt id="lib.twice">lib.twice(x)</dt><dd><p>{what}</p></dd></dl></body></html>"#
+    );
+    std::fs::write(res.join("Documents/lib.html"), page).unwrap();
+    let index = res.join("docSet.dsidx");
+    if !index.exists() {
+        let db = rusqlite::Connection::open(index).unwrap();
+        db.execute_batch("CREATE TABLE searchIndex(id INTEGER PRIMARY KEY, name TEXT, type TEXT, path TEXT);").unwrap();
+        db.execute("INSERT INTO searchIndex(name, type, path) VALUES ('lib.twice', 'Function', 'lib.html#//apple_ref/Function/lib.twice')", [])
+            .unwrap();
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn an_imported_page_is_reimported_only_when_confirmed() {
+    let mut s = session();
+    let root = std::env::temp_dir().join(format!("edu-app-docs-{}", std::process::id()));
+    docset(&root, "Doubles a number.");
+    edu_tools::config::set_override(Some(edu_tools::config::parse(&format!("[docs]\ndocsets = {:?}\n", root.to_string_lossy())).unwrap()));
+    let before = s.doc().unwrap().current_slide().unwrap().shapes.len();
+    let r = s.execute("edu.importDocs", &json!({"source": "docset", "docset": "Lib", "symbol": "lib.twice", "highlight": ["x"]})).unwrap();
+    let text = |s: &Session, id: &Value| element::read(&shape(s, id)).unwrap().unwrap().data["text"].as_str().unwrap().to_string();
+    assert!(text(&s, &r["id"]).contains("Doubles"));
+    let unchanged = s.execute("edu.docsReimport", &json!({"id": r["id"]})).unwrap();
+    assert_eq!(unchanged["changed"], false);
+    docset(&root, "Triples a number.");
+    let asked = s.execute("edu.docsReimport", &json!({"id": r["id"]})).unwrap();
+    assert_eq!((asked["changed"].clone(), asked["replaced"].clone()), (json!(true), json!(false)));
+    assert!(text(&s, &r["id"]).contains("Doubles"), "nothing replaced without confirm");
+    s.execute("edu.docsReimport", &json!({"id": r["id"], "confirm": true})).unwrap();
+    let data = element::read(&shape(&s, &r["id"])).unwrap().unwrap().data;
+    assert!(data["text"].as_str().unwrap().contains("Triples"));
+    assert_eq!(data["highlight"], json!(["x"]), "highlights stay");
+    s.execute("edit.undo", &json!({})).unwrap();
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.doc().unwrap().current_slide().unwrap().shapes.len(), before, "the import is one undo step");
+    edu_tools::config::set_override(None);
+    let _ = std::fs::remove_dir_all(&root);
+}

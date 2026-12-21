@@ -78,7 +78,7 @@ pub fn after_edit(s: &mut Session, seen: &mut Seen) -> Result<Vec<ShapeId>, Stri
 fn update_command(kind: &str) -> Option<&'static str> {
     match kind {
         edu_code::kind::KIND => Some("edu.updateCode"),
-        edu_markdown::kind::KIND => Some("edu.updateMarkdown"),
+        edu_markdown::kind::KIND | edu_markdown::kind::DOCS_KIND => Some("edu.updateMarkdown"),
         edu_console::kind::KIND => Some("edu.updateConsole"),
         _ => None,
     }

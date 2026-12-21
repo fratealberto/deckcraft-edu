@@ -100,12 +100,13 @@ impl Draft {
     }
 }
 
-/// The selected Markdown text: its id and data, when exactly one is selected.
+/// The selected Markdown text (or documentation page, the same payload): its id and data, when
+/// exactly one is selected.
 pub(crate) fn selected(app: &SlideApp) -> Option<(u32, MarkdownData)> {
     let d = app.session.active()?;
     let [shape] = d.selected_shapes()[..] else { return None };
     let envelope = element::read(shape).ok()??;
-    if envelope.kind != kind::KIND {
+    if envelope.kind != kind::KIND && envelope.kind != kind::DOCS_KIND {
         return None;
     }
     serde_json::from_value(envelope.data).ok().map(|data| (shape.id.0, data))

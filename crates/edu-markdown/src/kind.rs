@@ -27,6 +27,8 @@ use crate::parse;
 
 /// The kind id stored in `EDU_KIND`.
 pub const KIND: &str = "edu.markdown";
+/// An imported documentation page (D-061): the same payload plus `origin` (kept in `other`).
+pub const DOCS_KIND: &str = "edu.docs";
 /// The payload schema version this crate writes.
 pub const VERSION: u32 = 1;
 /// The longest Markdown text accepted, in bytes.
@@ -51,6 +53,9 @@ pub struct MarkdownData {
     /// The window the text is set in: its width is the column, its height cuts the picture.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub view: Option<View>,
+    /// Words marked wherever they appear (whole words, case-sensitive).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub highlight: Vec<String>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
 }
@@ -141,6 +146,7 @@ fn look(style: &MarkdownStyle, cx: &Context) -> Look {
         link,
         accent,
         code_bg: mix(paper, text, 0.06),
+        mark: mix(paper, accent, 0.3),
         rule: mix(paper, text, 0.3),
         code_theme: style.theme.clone().unwrap_or_else(|| edu_code::highlight::DEFAULT_THEME.into()),
         deck: cx.colors,
@@ -161,7 +167,8 @@ pub fn fallback(data: &MarkdownData, cx: &Context) -> Result<(Fallback, Notes), 
     let style = data.style.resolve(&cx.settings)?;
     let data = &MarkdownData { style, ..data.clone() };
     data.check()?;
-    let doc = parse::parse(&data.text);
+    let mut doc = parse::parse(&data.text);
+    parse::mark(&mut doc, &data.highlight);
     let look = look(&data.style, cx);
     let width = data.view.map(|v| v.width_pt);
     let drawing = layout::draw(&doc.blocks, &look, width, data.view.map(|v| v.height_pt));
@@ -182,12 +189,12 @@ pub fn measure(data: &MarkdownData, cx: &Context) -> Result<(f64, f64), Error> {
     Ok((d.width_pt, d.height_pt))
 }
 
-/// The `edu.markdown` kind for the `edu-core` registry.
-pub struct MarkdownKind;
+/// The `edu.markdown` kind (or `edu.docs`, the same drawing) for the `edu-core` registry.
+pub struct MarkdownKind(pub &'static str);
 
 impl ExtensionKind for MarkdownKind {
     fn kind(&self) -> &'static str {
-        KIND
+        self.0
     }
     fn version(&self) -> u32 {
         VERSION
@@ -241,6 +248,17 @@ mod tests {
         assert!(svg.matches("<path").count() > 20 && svg.contains("<rect"));
         assert!(!svg.contains("<text"), "text is drawn as outlines");
         assert_eq!(notes.formulas, 1);
+    }
+
+    #[test]
+    fn highlighted_words_get_a_background_only_as_whole_words() {
+        let ink = |words: &[&str]| {
+            let mut d = data("Use ksize, not ksizes.");
+            d.highlight = words.iter().map(|w| w.to_string()).collect();
+            String::from_utf8(fallback(&d, &Context::default()).unwrap().0.svg).unwrap().matches("<rect").count()
+        };
+        assert!(ink(&["ksize"]) > ink(&[]), "a whole word is marked");
+        assert_eq!(ink(&["ksiz"]), ink(&[]), "part of a word is not");
     }
 
     #[test]

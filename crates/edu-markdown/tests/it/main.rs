@@ -91,3 +91,16 @@ fn bad_parameters_are_refused_and_nothing_changes() {
     assert_eq!(s.doc().unwrap().current_slide().unwrap().shapes.len(), before);
     assert!(s.execute("edu.updateMarkdown", &json!({"id": 999_999, "text": "x"})).is_err());
 }
+
+#[test]
+fn a_documentation_page_keeps_its_kind_and_origin_through_an_update() {
+    let mut s = session();
+    let origin = json!({"source": "python", "tool": "devel", "symbol": "math.sqrt"});
+    let id = s.execute("edu.insertDocs", &json!({"text": "## Signature\n\nsqrt(x)", "origin": origin})).unwrap()["id"].clone();
+    s.execute("edu.updateMarkdown", &json!({"id": id, "text": "## Signature\n\nsqrt(x, /)", "highlight": ["x"]})).unwrap();
+    let envelope = element::read(&shape(&s, &id)).unwrap().unwrap();
+    assert_eq!(envelope.kind, kind::DOCS_KIND);
+    assert_eq!(envelope.data["origin"], origin, "the origin survives the edit, for Reimport");
+    assert_eq!(envelope.data["highlight"], json!(["x"]));
+    assert!(s.execute("edu.insertMarkdown", &json!({"text": "x", "origin": origin})).is_err(), "plain text has no origin");
+}

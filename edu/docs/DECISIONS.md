@@ -725,3 +725,19 @@ Date: 2026-12-21 · Refs: F10b, F11b, O8, F5c · decided by the author
   (folders → course/topic/lesson, decks, code, data). **Save Library Tree** writes the full tree
   as `library.toml`; the author simplifies it by hand and, when present, it wins. Home page and
   contents index are decided when Phase 6b starts.
+
+## D-063 — `edu.docs` as built: the Markdown kind twice, a 64 KiB page cut at sections
+Date: 2026-12-21 · Refs: F6, P5.4, D-061 · decided while building (author away; review welcome)
+- **One drawing, two kinds.** `edu-markdown` registers `MarkdownKind` for `edu.markdown` and for
+  `edu.docs`; the payload is `MarkdownData` (its `other` keeps `origin`). `edu.insertDocs` inserts
+  the docs kind; `edu.updateMarkdown`, the Markdown pane, on-slide editing and resizing work on both.
+- **Highlights** (`highlight: [word]`) belong to both kinds: whole words, case-sensitive, drawn on
+  a background mixed from the theme's accent and the paper (no fixed colour), never in fenced code.
+- **Page size.** The same 64 KiB limit as `edu.markdown` instead of the ~256 KiB D-061 guessed:
+  a page that long does not fit a slide, a single limit keeps one check, and the importer keeps
+  the page's first whole sections that fit and ends with a note naming the sections left out
+  ("Import fewer sections to see them"). Revisit with scrolling (P5.5) if whole pages are wanted.
+- **Commands in `edu-app`.** `edu.importDocs` (lookup + insert, one undo step) and
+  `edu.docsReimport` (answers added/removed lines; replaces only with `confirm`) compose the
+  `edu-docs` and `edu-markdown` commands, as `edu.convert` does. `origin.imported` is UTC RFC 3339
+  from `chrono` (desktop only).
