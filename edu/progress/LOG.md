@@ -622,3 +622,21 @@ Entry format:
   one Import Documentation action where the source is chosen, manual only.
 - Docs: VISION F6 rewritten; ROADMAP Phase 5 → P5.2–P5.7; FORMATS `edu.docs` v1 schema and
   `[docs.providers]` kinds; ARCHITECTURE docs flow; D-061. Refs: F6, D-061.
+
+## 2026-12-21 — P5.2 normalisers (D-061)
+- `crates/edu-docs/src/normalize/`: `latex` (OpenCV macros vecthree, vecthreethree, fourfour, matTT,
+  cameramatrix, distcoeffs, fork/forkthree/forkfour expanded; LaTeX → Typst with matrices, cases,
+  arrays, aligned, substack, hdotsfor, text with inline math; unknown → LaTeX kept as text),
+  `doxygen` (cv2 layout: overloads, brief, params, return, note, sa, par, code with language
+  guess, include/snippet note, ref/cite/c/a/b/#enum, Doxygen escapes, C-comment stars, images →
+  placeholders, formulas across lines), `docstring` (NumPy, Google, Sphinx fields, plain; RST roles
+  and directives, doctests, literal blocks, simple tables; wrapped markup joined), `mod` (page with
+  FORMATS §4 headings, Methods for classes, reflow of hand-wrapped lines).
+- Author's request: fix what the legacy `cvhelp.py` missed (`\vecthreethree` and friends; badly
+  formatted text). Checked on a local corpus of the author's lesson symbols (127 docstrings from
+  the `med` and `keras_jax` envs, not committed): 305/305 formulas convert, no Doxygen/RST markup
+  left. Fixes found that way: images with spaces in alt text, one-column arrays as lines, names in
+  formulas as text, ` * ` comment stars, `\substack`, escaped braces after `\\`, `(@ref x)`,
+  RST roles wrapped across lines, `<https://…>` links.
+- Format note: unconverted formulas are a code span, not bare `$…$`, because `$` means Typst (F7a).
+- Tests: 9 new unit tests (edu-docs). Refs: F6, P5.2, D-061.

@@ -74,6 +74,21 @@ interactive when a program asks for input (STDIN); then P3.8 and the following":
   (instead of a context menu: the show has none upstream).
 - [x] C4 GUI check (show: REPL, minimise, launch with `input()`), checkpoint.
 
+Author 2026-12-21 (D-061): "go ahead; for P5.2 improve the conversion (OpenCV macros such as
+\vecthreethree, text that came out badly formatted); docsets folder configurable in the settings".
+- [x] N1 `edu-docs/src/normalize/latex.rs`: OpenCV macro expansion (vecthree, vecthreethree,
+  cameramatrix, distcoeffs, fork, forkthree, forkfour, matTT, fourfour, cvarg) + LaTeX → Typst;
+  unknown command → kept as LaTeX text (code span / ```latex block).
+- [x] N2 `normalize/doxygen.rs` (cv2): signatures/overloads, brief, params, return, note, sa, par,
+  code, include/snippet, ref/cite/anchor/c/p/#refs, images → placeholder, paragraphs re-joined.
+- [x] N3 `normalize/rst.rs` + `numpydoc`/Google/Sphinx fields; doctest → fenced; `.. math::`.
+- [x] N4 `normalize/mod.rs`: `Raw` (dumper JSON) → sectioned Markdown page; tests with own
+  fixtures; local check on the real corpus `/tmp/educheck/corpus/*.jsonl` (not committed).
+- [x] N5 checkpoint P5.2 (305/305 formulas of the corpus convert; scratch tool
+  `crates/edu-docs/examples/normalize.rs` uncommitted).
+- [ ] P5.3a Python source: dumper `crates/edu-docs/src/source/dump.py` (drafted, uncommitted; members,
+  inherited docstrings) + `edu.docsLookup {source: "python", env, symbol}` through `edu-tools`.
+
 ## Decided with the author 2026-12-21 (D-059, D-060)
 D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order):
 - [x] P3.8 Edu tab buttons icon-only (label as tooltip + access name) + "Panes" menu.
@@ -93,11 +108,9 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-061, F6 reworked).
 Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
 8768 --bind 127.0.0.1` inside `web/`).
-1. **P5.2** start: `crates/edu-docs/src/normalize/` — docstring styles (numpydoc/RST, Google,
-   Doxygen of cv2 with the OpenCV macro table), man/plain text → sectioned page (FORMATS §4 headings);
-   formulas → Typst/AsciiMath or kept `$…$`; images → `[figure: name]`. Reference behaviour: the
-   legacy scripts in `~/Didattica/Classroom25_30/bin/{cvhelp,pyhelp}.py` (read only).
-2. P5.3a Python source (dumper script + `edu.docsLookup`), then P5.4 element, P5.5 scroll, P5.3b
+1. **P5.3a** next (see In progress): run the dumper with a `tools.toml` env (desktop only), parse
+   its JSON lines into `normalize::Raw`, return `{text, style, converted, kept, version}`.
+2. Then P5.4 element, P5.5 scroll, P5.3b
    docsets (Zeal folder `D:/Archive/ScienceTechMedia/Development/Docsets`, 66 docsets), P5.3c
    command, P5.6 simplified WYSIWYG.
 3. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.

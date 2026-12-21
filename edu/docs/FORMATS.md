@@ -101,8 +101,8 @@ chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
 The element never re-reads its source by itself. Markup added by the simplified WYSIWYG (also in
 `edu.markdown`): `==text==` highlight, `[text]{color=accent2}` / `{font="Fira Code"}` /
 `{underline}` spans (colours by theme slot name or `#rrggbb`). Images in imported pages are
-placeholders (`[figure: name]`) until Phase 4b. Formulas: converted to Typst (`typstmath:[…]`) or
-AsciiMath where the converter knows every command, otherwise kept as `$…$` LaTeX text.
+placeholders (`[figure: name]`) until Phase 4b. Formulas: Typst `$…$` where the converter knows
+every command, otherwise LaTeX kept as text (`` `$…$` ``, ```` ```latex ````), see §4.
 `view.scroll_pt` (also in `edu.markdown`): the top of the window in the laid-out text.
 
 ### `edu.console` v1
@@ -223,8 +223,17 @@ bundle/
 ```
 
 Each page uses fixed level-2 headings, so `edu.docs` can show excerpts:
-`## Signature` · `## Brief` · `## Description` · `## Parameters` · `## Returns` · `## Notes` ·
-`## Examples` · `## See also`. Missing sections are omitted. Overloads list multiple signatures.
+`## Signature` · `## Brief` · `## Description` · `## Parameters` · `## Returns` · `## Raises` ·
+`## Notes` · `## Examples` · `## See also`, plus `## Methods` (a class's members) and the
+library's own extra sections (`## Attributes`, `## References`, `## Input shape`…). Missing
+sections are omitted. Overloads list multiple signatures. Parameters are a list:
+`- **name** (*type*) — text`.
+
+Pages that `edu-docs::normalize` writes from a source (D-061) differ from provider bundles in
+one point: formulas are **Typst** math (`$…$`, `$$…$$` blocks), since that is the Edu notation;
+a formula with a command the converter doesn't know stays LaTeX as text — a code span
+`` `$…$` `` or a ```` ```latex ```` block — so it is never misread as Typst. Bundle pages
+(below) keep LaTeX and are converted the same way when imported (P5.7).
 
 Page rules. Providers must normalise to these:
 - CommonMark + GFM tables. Code in fenced blocks with a language.

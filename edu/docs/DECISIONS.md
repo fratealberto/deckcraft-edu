@@ -684,9 +684,13 @@ Date: 2026-12-21 · Refs: F6, P5.2–P5.7, C5 · decided by the author (proposal
   (theme colour slots, or `#rrggbb`), font and bold/italic/underline/strike/code/highlight, written
   as markup (`==…==`, `[…]{color=…}` spans). The slide shows the result. Shared with `edu.markdown`.
   Editing directly on the rendered text is not planned.
-- **Images** become placeholders until Phase 4b. **Formulas** are converted to Typst
-  (`typstmath:[…]`) or AsciiMath where the converter knows every command; otherwise they stay as
-  `$…$` LaTeX text (drawn as source until the math engine, D-046).
+- **Images** become placeholders until Phase 4b. **Formulas** are converted to Typst where the
+  converter knows every command, written as `$…$` / `$$…$$` (Typst is the default notation of
+  `$`, F7a); otherwise they stay as LaTeX *text*: a code span `` `$…$` `` or a ```` ```latex ````
+  block, so `$` never holds LaTeX that would be read as Typst. AsciiMath output is not needed.
+  On the author's 127 docstrings (cv2, numpy, scipy, sklearn, keras) all 305 formulas convert.
+- Multi-letter names in formulas (`dst`, `maxRadius`) become Typst text (`"dst"`), since Typst
+  would read them as one unknown variable; two lowercase letters stay a product (`jk`).
 - **Scroll.** Editor: the wheel over the selected element changes the saved `scroll_pt` (a
   command). Show: wheel, or ↑/↓/PgUp/PgDn after Tab, with a visible scroll bar; not saved. Also for
   `edu.markdown`. Other apps and exports show the window at the saved position.
