@@ -883,3 +883,18 @@ Entry format:
 - Tests: plan vars per platform; a shell runner writes a PNG → picture beside the block, the next
   run replaces its media (one picture). Checked for real: Windows mamba env (matplotlib 3.10)
   from WSL, in the app → `fig#1` beside the block, "Made by: code#1". Refs: F5g, D-068.
+
+## 2026-12-21 — UX20 format bar (P5.6)
+- edu-markdown `markup`: `apply(text, selection, Format)` (toggle marks, per-line after block
+  markers, spans merged by property, clear) and `html()` for the parser; `Inline` gains
+  `underline`, `color` (theme slot or RGB), `font` (index into `Doc::fonts`); layout draws them.
+- edu-ui `format_bar`: craft `Bar` on the popup surface in a foreground `Area` (a click on it must
+  not reach the canvas), `IconButton`s with `PressFocus::Keep`, colour buttons = font-colour glyph
+  with `IconMark::bar` of the deck colour, quiet font `Select`.
+- `overlay`: tracks the focused egui text widget's selection; a format becomes a `Pending` edit
+  (common prefix/suffix diff) applied through `TextField::replace_selection` one pass after the
+  region is selected — the pass after a bar press puts the caret at the end (focus arrival), and
+  writing the bound text from outside does too. Found by testing in the app; documented there.
+- Checked in the app: Bold, accent 2, Underline in a row on one selection; font list (Ubuntu
+  Mono); Esc → slide shows bold orange underlined words and the mono item. Tests: toggles, span
+  merge + parse, lists + clear, every byte range of a UTF-8 text. Refs: F6, P5.6, D-069.

@@ -85,6 +85,12 @@ Text reflows at the window's width and is cut at its height (never stretched). F
 (`$…$`, `$$…$$`) are kept in `text` and drawn as their source, marked, until the math engine is
 chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
 
+Inline formats (UX20, D-069), in `edu.markdown` and `edu.docs` text: besides Markdown's own
+marks, `<u>…</u>` (underline), `<mark>…</mark>` (highlight) and `<span style="color: C;
+font-family: F">…</span>`, where C is a theme slot (`text1`, `background1`, `text2`,
+`background2`, `accent1`–`accent6`, `hyperlink`, `followed`) or `#rrggbb`/`#rgb`. Other inline
+HTML is shown as code.
+
 ### `edu.docs` v1
 ```jsonc
 { "text": "## Signature\n\n…",                // the imported page, edited freely (Markdown, as edu.markdown)

@@ -171,7 +171,7 @@ pub fn fallback(data: &MarkdownData, cx: &Context) -> Result<(Fallback, Notes), 
     parse::mark(&mut doc, &data.highlight);
     let look = look(&data.style, cx);
     let width = data.view.map(|v| v.width_pt);
-    let drawing = layout::draw(&doc.blocks, &look, width, data.view.map(|v| v.height_pt));
+    let drawing = layout::draw(&doc, &look, width, data.view.map(|v| v.height_pt));
     let content = drawing.height_pt;
     let (svg, w, h) = drawing.svg(data.view.map(|v| v.height_pt));
     let png = fallback::png(svg.as_bytes(), w.max(h))?;
@@ -185,7 +185,7 @@ pub fn measure(data: &MarkdownData, cx: &Context) -> Result<(f64, f64), Error> {
     let data = &MarkdownData { style, ..data.clone() };
     data.check()?;
     let look = look(&data.style, cx);
-    let d = layout::draw(&parse::parse(&data.text).blocks, &look, data.view.map(|v| v.width_pt), Some(-1.0));
+    let d = layout::draw(&parse::parse(&data.text), &look, data.view.map(|v| v.width_pt), Some(-1.0));
     Ok((d.width_pt, d.height_pt))
 }
 

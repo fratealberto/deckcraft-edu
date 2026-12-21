@@ -25,7 +25,8 @@ use deckcraft_fonts::{FontDb, FontFace};
 use edu_core::fallback::{Rgb, glyphs, hex};
 use kurbo::BezPath;
 
-use crate::parse::{Align, Block, Inline, Item, Run};
+use crate::markup::Paint;
+use crate::parse::{Align, Block, Doc, Inline, Item, Run};
 
 /// Colours and faces of a Markdown element.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,6 +91,8 @@ struct Piece {
 
 struct Ctx<'a> {
     look: &'a Look,
+    /// Families named by spans (`Inline::font`).
+    fonts: &'a [String],
     /// Nothing below this y is drawn (it is still measured).
     clip: f64,
     faces: Faces,
@@ -115,12 +118,13 @@ impl Drawing {
     }
 }
 
-/// `blocks` set in a column `width` points wide (`None`: as wide as the longest line); nothing
-/// below `clip` is drawn, so a window on a long text stays a small picture.
-pub fn draw(blocks: &[Block], look: &Look, width: Option<f64>, clip: Option<f64>) -> Drawing {
+/// `doc`'s blocks set in a column `width` points wide (`None`: as wide as the longest line);
+/// nothing below `clip` is drawn, so a window on a long text stays a small picture.
+pub fn draw(doc: &Doc, look: &Look, width: Option<f64>, clip: Option<f64>) -> Drawing {
+    let blocks = &doc.blocks;
     let pad = look.size_pt * 0.3;
     let column = width.map(|w| (w - 2.0 * pad).max(look.size_pt));
-    let mut cx = Ctx { look, clip: clip.unwrap_or(f64::INFINITY), faces: Faces(HashMap::new()), canvas: Canvas::default() };
+    let mut cx = Ctx { look, fonts: &doc.fonts, clip: clip.unwrap_or(f64::INFINITY), faces: Faces(HashMap::new()), canvas: Canvas::default() };
     let bottom = cx.blocks(blocks, pad, pad, column.unwrap_or(f64::INFINITY), 0);
     let mut svg = String::new();
     for (color, [x, y, rw, rh]) in &cx.canvas.rects {
@@ -253,8 +257,27 @@ impl Ctx<'_> {
         if style.code || style.math {
             return self.faces.get(&self.look.mono.clone(), style_name(style.bold, false));
         }
-        let family = if heading { self.look.heading_family.clone() } else { self.look.family.clone() };
+        let span = style.font.and_then(|i| self.fonts.get(usize::from(i)));
+        let family = match span {
+            Some(f) => f.clone(),
+            None if heading => self.look.heading_family.clone(),
+            None => self.look.family.clone(),
+        };
         self.faces.get(&family, style_name(style.bold || heading, style.italic))
+    }
+
+    /// The colour of a span: a theme slot of the deck (or the element's own colours without a
+    /// deck theme) or a fixed colour.
+    fn paint(&self, paint: Paint) -> [u8; 3] {
+        match paint {
+            Paint::Rgb(c) => c,
+            Paint::Slot(i) => match (self.look.deck, i) {
+                (Some(d), i) => d.get(usize::from(i)).copied().unwrap_or(self.look.text),
+                (None, 4..=9) => self.look.accent,
+                (None, 10 | 11) => self.look.link,
+                (None, _) => self.look.text,
+            },
+        }
     }
 
     fn piece_size(style: Inline, size: f64) -> f64 {
@@ -288,7 +311,9 @@ impl Ctx<'_> {
                 } else if piece.style.code || piece.style.math {
                     self.canvas.rects.push((self.look.code_bg, [pen, y + pitch * 0.1, piece.width, pitch * 0.8]));
                 }
-                let ink = if piece.style.link {
+                let ink = if let Some(paint) = piece.style.color {
+                    self.paint(paint)
+                } else if piece.style.link {
                     self.look.link
                 } else if piece.style.math {
                     self.look.accent
@@ -301,7 +326,7 @@ impl Ctx<'_> {
                     self.canvas.paths.push((ink, path));
                 }
                 let t = (size * 0.06).max(0.6);
-                if piece.style.link {
+                if piece.style.link || piece.style.underline {
                     self.canvas.rects.push((ink, [pen, baseline + size * 0.12, piece.width, t]));
                 }
                 if piece.style.strike {

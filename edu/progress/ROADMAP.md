@@ -106,7 +106,7 @@
 - [x] UX18 (2026-12-21; seam S5 `root` hook, `edu-ui/src/look.rs`, themes embedded instead of installed) Edu application themes (theme files in several hues, rounder, compact, stronger accents) and a theme/density choice (F8b, D-067)
 - [ ] UX18b Edu panes in titled, collapsible groups (egui-gallery-like grouping); the seven tabs fit one row
 - [x] UX19 Figures from code: linked `fig#n` picture (as built: tagged plain picture, D-068), runner `figures = true`, matplotlib capture through `EDU_FIGURES` and `MPLBACKEND=Agg` + a `plt.show` hook; newest figure into the linked element after each run (F5g, D-068)
-- [ ] UX20 (= P5.6, moved up by the author) mini-editor (colour, font, format) on a text selection in Markdown and documentation elements
+- [x] UX20 (= P5.6, moved up by the author; as built: a format bar over the selection, D-069) mini-editor (colour, font, format) on a text selection in Markdown and documentation elements
 - Windows note: the Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`, separate from WSL's `~/.config/deckcraft-edu/tools.toml` (README).
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
@@ -116,7 +116,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] P5.3 (a, b, c done 2026-12-21; c = `[docs.providers]` commands + `normalize::man`, D-064) Sources and `edu.docsLookup {source, symbol}`: (a) Python introspection (small dumper script run with a `tools.toml` env; normalised in Rust); (b) Dash/Zeal docsets (both index schemas, `Documents/` or `tarix.tgz` with a page cache; HTML → Markdown: generic anchor block + Doxygen, Sphinx, cppreference rules); (c) command with `{symbol}` (man sections). Bundle read/check, search and excerpts already done (D-058)
 - [x] P5.4 (2026-12-21: kind, highlight, `edu.insertDocs`, `edu.importDocs`, `edu.docsReimport`, Documentation pane import + reimport, Edu tab button, context menu; docset symbols suggested while typing; Python needs the exact name, D-063) `edu.docs` element (reuses `edu-markdown`): payload `text`/`origin`/`highlight`/`view`; `edu.docsInsert`, `edu.docsReimport` (diff + confirm); **Import Documentation** action (Edu tab + element context menu): choose source, search with completion, preview, sections to keep, words to highlight
 - [ ] P5.5 Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
-- [ ] P5.6 Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)
+- [x] P5.6 (done as UX20) Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)
 - [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
 
 ## Phase 6 — Lesson export (F10)

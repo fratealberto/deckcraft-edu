@@ -57,7 +57,7 @@ pub(crate) enum Pinned {
 }
 
 /// The catalogue's monospace families, found once.
-fn monospace() -> &'static [String] {
+pub(crate) fn monospace() -> &'static [String] {
     static MONO: OnceLock<Vec<String>> = OnceLock::new();
     MONO.get_or_init(|| {
         let catalog = Catalog::global();

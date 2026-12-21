@@ -47,6 +47,7 @@ mod diag_pane;
 mod docs_pane;
 mod fields;
 pub mod fit;
+mod format_bar;
 mod import_docs;
 mod labels;
 mod launch;

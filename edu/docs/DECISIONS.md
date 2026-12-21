@@ -800,3 +800,15 @@ Date: 2026-12-21 · Refs: F5g, UX19 · author's choice (a linked figure element,
   written into the run's figure folder, which is also on `PYTHONPATH`. The next run replaces the
   picture's media and keeps its place and size; the folder is removed after the run. The first
   capture goes right of the block (or the slide's right half), keeping the image's aspect.
+
+## D-069 — Format bar marks are inline HTML
+Date: 2026-12-21 · Refs: F6, P5.6, UX20 · changes the markup planned in D-061
+- The on-slide format bar writes `**…**`, `*…*`, `~~…~~`, `` `…` `` and, for what Markdown has no
+  syntax for, inline HTML: `<u>`, `<mark>`, `<span style="color: accent2; font-family: 'X'">`.
+  `pulldown-cmark` has no `==…==` or `{…}` attribute spans, and inline HTML is plain CommonMark that
+  other viewers (and a later HTML export) show. Colours name the deck's theme slots
+  (`text1`…`accent6`), so they follow the theme; `#rrggbb` is read too.
+- A mark already round the selection is removed (toggle); a span's property is replaced, never
+  nested. A selection over several lines is formatted per line after the list/quote/heading marker.
+- A bar (toolbar) over the field, not a context menu: craft's `TextField` exposes no selection
+  and a menu would take the focus; the bar's buttons keep the focus (`PressFocus::Keep`).

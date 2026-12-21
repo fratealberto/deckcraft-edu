@@ -19,6 +19,8 @@ use std::iter::Peekable;
 
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
+use crate::markup::{self, Html, Paint};
+
 /// Deepest nesting of quotes and lists laid out as such.
 pub const MAX_DEPTH: usize = 16;
 
@@ -32,8 +34,15 @@ pub struct Inline {
     pub link: bool,
     /// A formula shown as its source (no math engine yet).
     pub math: bool,
-    /// One of the element's highlighted words ([`mark`]).
+    /// One of the element's highlighted words ([`mark`]), or `<mark>` text.
     pub mark: bool,
+    /// `<u>` text.
+    pub underline: bool,
+    /// The colour of a `<span style="color: …">`.
+    pub color: Option<Paint>,
+    /// The family of a `<span style="font-family: …">`, as an index into [`Doc::fonts`] (so the
+    /// style stays `Copy`).
+    pub font: Option<u16>,
 }
 
 /// Text in one style. A run whose text is `"\n"` is a hard line break.
@@ -86,14 +95,16 @@ pub enum Block {
 pub struct Doc {
     pub blocks: Vec<Block>,
     pub formulas: usize,
+    /// The font families named by spans, indexed by [`Inline::font`].
+    pub fonts: Vec<String>,
 }
 
 /// Parse `text`.
 pub fn parse(text: &str) -> Doc {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_MATH;
-    let mut p = Reader { events: Parser::new_ext(text, options).peekable(), formulas: 0 };
+    let mut p = Reader { events: Parser::new_ext(text, options).peekable(), formulas: 0, fonts: Vec::new() };
     let blocks = p.blocks(0);
-    Doc { blocks, formulas: p.formulas }
+    Doc { blocks, formulas: p.formulas, fonts: p.fonts }
 }
 
 /// Mark every whole-word occurrence of `words` in the text runs of `doc` (not in fenced code,
@@ -154,6 +165,7 @@ fn mark_runs(runs: &[Run], words: &[&str]) -> Vec<Run> {
 struct Reader<'a, I: Iterator<Item = Event<'a>>> {
     events: Peekable<I>,
     formulas: usize,
+    fonts: Vec<String>,
 }
 
 /// Whether `e` belongs inside a paragraph.
@@ -300,6 +312,8 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
     fn inlines(&mut self) -> Vec<Run> {
         let mut runs: Vec<Run> = Vec::new();
         let mut style = Inline::default();
+        // The style before each open format tag, restored at its close tag.
+        let mut open: Vec<(&'static str, Inline)> = Vec::new();
         let push = |runs: &mut Vec<Run>, text: &str, style: Inline| match runs.last_mut() {
             Some(last) if last.style == style && last.text != "\n" && text != "\n" => last.text.push_str(text),
             _ => runs.push(Run { text: text.to_string(), style }),
@@ -312,7 +326,24 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
             match e {
                 Event::Text(t) => push(&mut runs, &t, style),
                 Event::Code(t) => push(&mut runs, &t, Inline { code: true, ..style }),
-                Event::InlineHtml(t) => push(&mut runs, &t, Inline { code: true, ..style }),
+                Event::InlineHtml(t) => match markup::html(&t) {
+                    Some(Html::Open(name, change)) => {
+                        open.push((name, style));
+                        style.underline |= change.underline;
+                        style.mark |= change.mark;
+                        style.color = change.color.or(style.color);
+                        if let Some(family) = change.font {
+                            style.font = self.font(family).or(style.font);
+                        }
+                    }
+                    Some(Html::Close(name)) => {
+                        if let Some(at) = open.iter().rposition(|(n, _)| *n == name) {
+                            style = open[at].1;
+                            open.truncate(at);
+                        }
+                    }
+                    None => push(&mut runs, &t, Inline { code: true, ..style }),
+                },
                 Event::InlineMath(t) => {
                     self.formulas += 1;
                     push(&mut runs, &format!("${t}$"), Inline { math: true, ..style });
@@ -340,6 +371,18 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
             }
         }
         runs
+    }
+
+    /// The index of `family` in the fonts table, added if new.
+    fn font(&mut self, family: String) -> Option<u16> {
+        let at = match self.fonts.iter().position(|f| *f == family) {
+            Some(at) => at,
+            None => {
+                self.fonts.push(family);
+                self.fonts.len() - 1
+            }
+        };
+        u16::try_from(at).ok()
     }
 
     /// The text of the rest of the current container, through its end event, as one string.

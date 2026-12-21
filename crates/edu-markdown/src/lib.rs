@@ -6,7 +6,7 @@
 //! fences use the code-block highlighter. Formulas are shown as their source and reported until
 //! a math engine is chosen (D-046, D-047).
 //!
-//! Modules: [`parse`] (Markdown → blocks), [`layout`] (blocks → SVG), [`kind`] (the payload and
+//! Modules: [`parse`] (Markdown → blocks), [`markup`] (the format bar's marks), [`layout`] (blocks → SVG), [`kind`] (the payload and
 //! its pictures), `command` (`edu.insertMarkdown`, `edu.updateMarkdown`).
 //!
 //! ## Libraries used and why
@@ -25,6 +25,7 @@
 mod command;
 pub mod kind;
 pub mod layout;
+pub mod markup;
 pub mod parse;
 
 static MARKDOWN: kind::MarkdownKind = kind::MarkdownKind(kind::KIND);

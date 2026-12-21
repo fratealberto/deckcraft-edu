@@ -19,6 +19,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Format bar** for Markdown text and documentation pages: select text in the on-slide field
+  (double-click the element) and a bar appears over it with bold, italic, underline, strike,
+  code, highlight, clear formatting, the deck's theme colours and a font list. It writes Markdown
+  (`**…**`) or inline HTML (`<u>`, `<mark>`, `<span style="color: accent2">`); pressing a button
+  again removes its format. Colours follow the deck's theme.
 - **Figures from code**: a runner with `figures = true` (Tools pane: "Pictures it makes
   (matplotlib) go on the slide") puts the pictures a run makes on the slide, beside the code
   block, as a picture labelled `fig#1` ("Made by: code#1"); the next run replaces it and keeps its
