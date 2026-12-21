@@ -84,9 +84,14 @@
 
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
-- [ ] P5.2 Rewrite the legacy `cvhelp.py`/`pyhelp.py` as a bundle provider: normalisers RST/numpydoc, Google, Doxygen (OpenCV rules + macro table); image download
-- [ ] P5.3 `edu-docs`: import, index, search — read/check, tree, search, excerpts done (D-058); import into the deck after Phase 4b; providers run from `tools.toml` on request with confirmation (D-059)
-- [ ] P5.4 `edu.docs` element: tree + page view + excerpts (sections, max lines) (reuses `edu-markdown`)
+Reworked by the author 2026-12-21 (D-061): one imported page per element, stored as static
+Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python source first.
+- [ ] P5.2 Normalisers in Rust (`edu-docs`): numpydoc/RST, Google, Doxygen (legacy `cvhelp` rules + OpenCV macro table), man/plain text → sectioned page; formulas LaTeX → Typst/AsciiMath where possible, else `$…$` kept; images → placeholder; tests from the legacy `cvhelp.py`/`pyhelp.py` behaviour
+- [ ] P5.3 Sources and `edu.docsLookup {source, symbol}`: (a) Python introspection (small dumper script run with a `tools.toml` env; normalised in Rust); (b) Dash/Zeal docsets (both index schemas, `Documents/` or `tarix.tgz` with a page cache; HTML → Markdown: generic anchor block + Doxygen, Sphinx, cppreference rules); (c) command with `{symbol}` (man sections). Bundle read/check, search and excerpts already done (D-058)
+- [ ] P5.4 `edu.docs` element (reuses `edu-markdown`): payload `text`/`origin`/`highlight`/`view`; `edu.docsInsert`, `edu.docsReimport` (diff + confirm); **Import Documentation** action (Edu tab + element context menu): choose source, search with completion, preview, sections to keep, words to highlight
+- [ ] P5.5 Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
+- [ ] P5.6 Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)
+- [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
 
 ## Phase 6 — Lesson export (F10)
 - [ ] P6.1 Lesson model (slides + notes → chapters) + lesson-folder packaging (F11)

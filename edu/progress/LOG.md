@@ -611,3 +611,14 @@ Entry format:
   python3 -u {file}" with the three buttons; Use → `ask.py` starts; `tools.toml` unchanged.
 - Test: edu-console integration (refused with hint, no trust without confirm, runs once trusted,
   file untouched, changed copy asks again, copy writes the entry).
+
+## 2026-12-21 — Documentation importer planned (D-061); test builds
+- Test builds of 2bb16bc3 for the author in `~/edu-preview/` (Linux, Windows GNU cross-build, web via trunk).
+- Author skipped Phase 4b for now and asked for a documentation importer like the legacy
+  `pyhelp`/`cvhelp`, for several programs and libraries, onto a scrollable, editable element.
+  Surveyed the author's Zeal docsets (66, two index schemas, pages in `Documents/` or `tarix.tgz`)
+  and proposed three sources normalised in Rust. Author's answers: Markdown + simplified WYSIWYG
+  from the context menu; images and unconvertible formulas as placeholders/text until Phase 4b;
+  one Import Documentation action where the source is chosen, manual only.
+- Docs: VISION F6 rewritten; ROADMAP Phase 5 → P5.2–P5.7; FORMATS `edu.docs` v1 schema and
+  `[docs.providers]` kinds; ARCHITECTURE docs flow; D-061. Refs: F6, D-061.

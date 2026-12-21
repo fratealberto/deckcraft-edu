@@ -86,11 +86,24 @@ chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
 
 ### `edu.docs` v1
 ```jsonc
-{ "bundle": "<media id of the bundle zip>", "entry": "cv2.GaussianBlur",
-  "sections": ["signature", "brief", "params"],   // omitted = full page
-  "max_lines": 50,                                 // optional excerpt limit (scroll for the rest)
-  "style": { … } }
+{ "text": "## Signature\n\n…",                // the imported page, edited freely (Markdown, as edu.markdown)
+  "origin": {                                  // where it came from, for Reimport (D-061)
+    "source": "python",                        // python | docset | command | bundle (later)
+    "tool": "devel",                           // tools.toml env / provider name, or the docset name
+    "symbol": "cv2.GaussianBlur",
+    "version": "4.10.0",                       // library version when the source tells it
+    "sections": ["signature", "brief", "parameters"],   // omitted = whole page
+    "imported": "2026-12-21T10:00:00Z" },
+  "highlight": ["ksize", "sigmaX"],            // words marked wherever they appear (optional)
+  "style": { … },                              // as edu.markdown
+  "view": { "width_pt": 430, "height_pt": 380, "scroll_pt": 0 } }
 ```
+The element never re-reads its source by itself. Markup added by the simplified WYSIWYG (also in
+`edu.markdown`): `==text==` highlight, `[text]{color=accent2}` / `{font="Fira Code"}` /
+`{underline}` spans (colours by theme slot name or `#rrggbb`). Images in imported pages are
+placeholders (`[figure: name]`) until Phase 4b. Formulas: converted to Typst (`typstmath:[…]`) or
+AsciiMath where the converter knows every command, otherwise kept as `$…$` LaTeX text.
+`view.scroll_pt` (also in `edu.markdown`): the top of the window in the laid-out text.
 
 ### `edu.console` v1
 ```jsonc
@@ -177,7 +190,9 @@ See [../templates/tools.example.toml](../templates/tools.example.toml).
   `timeout_s`, `stdin` (bool), `default_env`, `repl[]` (arguments that start it interactively
   for the show's console, F5f; a Python runner without them gets `-i -q -u`), `repl_init[]`
   (lines typed in when the interactive console starts).
-- `[docs.providers.<name>]`: `label`, `platform`, `cmd`, `args[]`, `env_vars{}`.
+- `[docs.providers.<name>]`: `label`, `platform`, `cmd`, `args[]`, `env_vars{}`. Planned in D-061:
+  `kind` = `"python"` (introspection with `env`), `"docsets"` (`path` = a folder of `.docset`s,
+  e.g. Zeal's; nothing is run) or `"command"` (`cmd`/`args[]` with `{symbol}`, text output).
 - `[renderers.<name>]` (diagrams): either `urls = ["http://local-kroki:8000", "https://kroki.io"]`
   (tried in order; `POST {url}/{language}/svg`, `options{}` sent as `Kroki-Diagram-Options-*`
   headers) or `cmd`/`args[]` for a local CLI that reads stdin and writes SVG to stdout;

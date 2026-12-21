@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 (console, P3.8, P4.3b done) · **Phase:** 4 done except P4.7; Phase 5 started (P5.1, P5.3 part) · **Branch:** `edu/main`
+**Updated:** 2026-12-21 (doc importer planned, D-061) · **Phase:** 4 done except P4.7; Phase 5 started (P5.1, P5.3 part) · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -90,22 +90,20 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. **Decision for the author before Phase 4b** (doc bundles inside the deck, D-059): carrier for
-   large data.
-   (a) D-024 as planned: `ShapeKind::Extension` (seams S7–S9 in model, render/hit/media walker,
-       PPTX); a `.deckcraft` with it no longer opens in upstream DeckCraft.
-   (b) Smaller alternative: keep the tagged picture and store the bundle as a deck **media blob**
-       (zip) named from the payload; one seam lets `engine/src/media_refs.rs` keep media listed by
-       an extension hook (and PPTX write it as a part). Decks stay readable everywhere; the blob is
-       carried, not understood, by upstream. Needs checking that PPTX keeps unknown parts.
-   Recommendation: (b), then (a) only if (b) hits a wall.
-2. After that: P5.3 import into the deck, provider runs (from `tools.toml`, with confirmation),
-   P5.4 `edu.docs` element.
-3. Still waiting: P3.3 math engine (D-046); `[renderers]` in the real `tools.toml` only if asked.
-4. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md` are gone with
-   /tmp; rewrite if needed; `gh` is not installed); presenter-window buttons bypass interactive
-   highlights (D-040); docs providers not editable in the Tools pane; show console has no
-   live-region announcement of new output.
+Author 2026-12-21: skip Phase 4b for now; build the documentation importer (D-061, F6 reworked).
+Test builds of 2bb16bc3 are in `~/edu-preview/{linux,windows,web}` (web: `python3 -m http.server
+8768 --bind 127.0.0.1` inside `web/`).
+1. **P5.2** start: `crates/edu-docs/src/normalize/` — docstring styles (numpydoc/RST, Google,
+   Doxygen of cv2 with the OpenCV macro table), man/plain text → sectioned page (FORMATS §4 headings);
+   formulas → Typst/AsciiMath or kept `$…$`; images → `[figure: name]`. Reference behaviour: the
+   legacy scripts in `~/Didattica/Classroom25_30/bin/{cvhelp,pyhelp}.py` (read only).
+2. P5.3a Python source (dumper script + `edu.docsLookup`), then P5.4 element, P5.5 scroll, P5.3b
+   docsets (Zeal folder `D:/Archive/ScienceTechMedia/Development/Docsets`, 66 docsets), P5.3c
+   command, P5.6 simplified WYSIWYG.
+3. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.
+4. Still waiting: P3.3 math engine (D-046). Open follow-ups: craft-libs issue texts; presenter-window
+   buttons bypass interactive highlights (D-040); docs providers not editable in the Tools pane;
+   show console has no live-region announcement of new output.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
 --control-token-file /tmp/educheck/tok > app.log 2>&1 & echo $! > app.pid)`, then
 `deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`

@@ -656,3 +656,38 @@ buttons, the show console, tool tests, renderers that are local programs, doc pr
 disabled and says why, with the hint to start `edu-runner` (rule 15); viewing, editing and the
 stored outputs keep working. The page detects the server only when it is served by it (same
 origin, token in the URL).
+
+## D-061 — Documentation importer: one imported page per element, sources chosen by hand
+Date: 2026-12-21 · Refs: F6, P5.2–P5.7, C5 · decided by the author (proposal accepted with changes)
+- **Element.** `edu.docs` holds a **static copy** of one imported page (Markdown in the payload,
+  FORMATS §1), plus `origin` (source, tool, symbol, version, sections, date), `highlight` words and
+  the window with `scroll_pt`. It is an `edu.markdown` with extra fields, so layout, themes,
+  presets and the on-slide editor are reused. A page fits in tags (cap to be fixed in P5.4, about
+  256 KiB), so this part **does not wait for Phase 4b**; only whole-library bundles do (P5.7).
+- **Sources** (author: "an action button that lets me choose the tool, triggered only by hand"):
+  one **Import Documentation** action (Edu tab and the element's context menu) where the user
+  chooses Python introspection (an env of `tools.toml`, as the legacy `pyhelp`/`cvhelp`), a folder
+  of Dash/Zeal docsets, or a command (`man`, `--help`, `Get-Help`). Nothing runs on open or by
+  itself; the user's choice in the dialog is the confirmation for their own `tools.toml` entries;
+  entries from a deck's embedded copy go through the trust request of D-056/D-059. Docsets are
+  only read. Reimport is explicit, shows what changes and asks, since it replaces hand edits.
+- **Normalisation in Rust** (`edu-docs::normalize`), not in the Python provider as ARCHITECTURE
+  first said: the three sources share rules and tests. The Python side only dumps signature,
+  docstring and module version as JSON.
+- **Docsets.** Both index schemas (`searchIndex`; Core Data `ZTOKEN` as in OpenCV, Python 3, C++);
+  pages from `Documents/` or `tarix.tgz` (streaming the OpenCV archive took ~10 s, so pages are
+  cached per docset in the user cache folder). HTML → Markdown takes the block at the symbol's
+  anchor, with rules for Doxygen, Sphinx and cppreference. Needs an SQLite reader and an HTML
+  parser: licences checked against the standard before adding them (rule 26).
+- **Editing** (author: "Markdown + simplified WYSIWYG, only colours, font and format from the
+  context menu"): the on-slide field stays Markdown; a context menu on its selection applies colour
+  (theme colour slots, or `#rrggbb`), font and bold/italic/underline/strike/code/highlight, written
+  as markup (`==…==`, `[…]{color=…}` spans). The slide shows the result. Shared with `edu.markdown`.
+  Editing directly on the rendered text is not planned.
+- **Images** become placeholders until Phase 4b. **Formulas** are converted to Typst
+  (`typstmath:[…]`) or AsciiMath where the converter knows every command; otherwise they stay as
+  `$…$` LaTeX text (drawn as source until the math engine, D-046).
+- **Scroll.** Editor: the wheel over the selected element changes the saved `scroll_pt` (a
+  command). Show: wheel, or ↑/↓/PgUp/PgDn after Tab, with a visible scroll bar; not saved. Also for
+  `edu.markdown`. Other apps and exports show the window at the saved position.
+- **Order:** normalisers + Python source, then the element with scroll, then docsets, then command.
