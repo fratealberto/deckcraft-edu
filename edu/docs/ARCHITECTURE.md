@@ -444,6 +444,7 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.testTool` | `section`, `name`, `language?`, `text?` | `{ok, command, state, status, lines}`: the program with `--version`; a renderer draws a small Graphviz graph (or `text`) |
 | `edu.embedTools` | — | `{runners, envs, unknown}`: copies the entries the deck uses into `EDU_SETTINGS.tools` (one undo step, D-056) |
 | `edu.deckTools` | — | `{entries: [{section, name, state: missing\|same\|different, command, entry}]}` |
+| `edu.embedToolsFrom` | `path`, `confirm?` | `{entries: [{section, name, command}], embedded}`; adds another `tools.toml`'s envs and runners to the deck's copy (same name replaced) and lets this open deck use them; without `confirm` only lists; one undo step (UX8) |
 | `edu.importTools` | `entries: [{section, name}]`, `confirm: true`, `replace?` | `{imported, path}`; writes the user's file (write root under automation) |
 | `edu.replStart` / `edu.replSend` / `edu.replOutput` / `edu.replStop` | `runner?` / `text` / — / — | the show's interactive console (one per app, D-057); runtime only |
 | `edu.renderers` | — | `{path, renderers: [{name, label, kind}]}` from the user's `tools.toml` (edu-diagram) |

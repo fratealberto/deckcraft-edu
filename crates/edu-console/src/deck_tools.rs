@@ -17,6 +17,12 @@
 //!   user lacks, for this open document while the app runs (D-059), after the user has seen
 //!   their commands; with `copy` they are also written into the user's `tools.toml`.
 //!
+//! - `edu.embedToolsFrom {path, confirm?}` reads another `tools.toml` (a colleague's, the
+//!   course's) and adds all its entries to the deck's copy, replacing entries of the same name;
+//!   the user's file is not touched. Without `confirm` it only lists the entries and their command
+//!   lines; with it, it writes them (one undo step) and lets this open deck use them, since the
+//!   user has just seen what they run (UX8).
+//!
 //! Runs read [`tools_for`]: the user's file, plus, once the deck is trusted, the copy's entries
 //! the user lacks (the user's entry wins on a name both have: it has this computer's paths). A
 //! changed copy needs a new confirmation. Without `tools.toml` the trusted copy is enough.
@@ -49,6 +55,7 @@ const EMBED: &str = "edu.embedTools";
 const LIST: &str = "edu.deckTools";
 const IMPORT: &str = "edu.importTools";
 const TRUST: &str = "edu.trustDeckTools";
+const FROM: &str = "edu.embedToolsFrom";
 /// The key of the copy in the deck's Edu settings.
 const KEY: &str = "tools";
 
@@ -62,6 +69,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             params: "{} → {runners: [name], envs: [name], unknown: [name]} (copies the entries the deck uses from tools.toml into the deck)",
             enabled: has_doc,
             run: embed,
+            journal: true,
+            undoable: true,
+        },
+        CommandSpec {
+            id: FROM,
+            label: "Import Tools from File",
+            menu: &[],
+            shortcut: None,
+            params: "{path, confirm?: bool} → {entries: [{section, name, command}], embedded: bool} (adds a tools.toml's entries to the presentation's copy, not to your tools.toml; without confirm only lists them)",
+            enabled: has_doc,
+            run: embed_from,
             journal: true,
             undoable: true,
         },
@@ -241,6 +259,42 @@ fn embed(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
     }
     s.edit(|doc, _| settings.write(doc).map_err(|e| bad(EMBED, e)))?;
     Ok(answer)
+}
+
+fn embed_from(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let path = p.get("path").and_then(Value::as_str).filter(|p| !p.is_empty()).ok_or_else(|| bad(FROM, "`path` is required"))?;
+    let bytes = deckcraft_engine::io::read_file(path).map_err(|e| bad(FROM, e))?;
+    let text = String::from_utf8(bytes).map_err(|_| bad(FROM, format!("{path} is not UTF-8 text")))?;
+    let tools = config::parse(&text).map_err(|e| bad(FROM, format!("{path}: {e}")))?;
+    let mut copy = copy(&s.doc()?.doc).map_err(|e| bad(FROM, e))?;
+    let mut listed = Vec::new();
+    // The copy carries what runs need; renderers stay in the user's file.
+    for section in ["envs", "runners"] {
+        let entries: Map<String, Value> = if section == "envs" {
+            tools.envs.iter().filter_map(|(n, e)| Some((n.clone(), serde_json::to_value(e).ok()?))).collect()
+        } else {
+            tools.runners.iter().filter_map(|(n, r)| Some((n.clone(), serde_json::to_value(r).ok()?))).collect()
+        };
+        let target = copy.entry(section).or_insert_with(|| json!({}));
+        for (name, entry) in entries {
+            listed.push(json!({"section": section, "name": name, "command": command_line(section, &entry)}));
+            if let Some(t) = target.as_object_mut() {
+                t.insert(name, entry);
+            }
+        }
+    }
+    if listed.is_empty() {
+        return Err(bad(FROM, format!("{path} has no [envs] or [runners] entries")));
+    }
+    if p.get("confirm").and_then(Value::as_bool) != Some(true) {
+        return Ok(json!({"entries": listed, "embedded": false}));
+    }
+    let mut settings = Settings::read(&s.doc()?.doc).map_err(|e| bad(FROM, e))?;
+    settings.other.insert(KEY.into(), Value::Object(copy));
+    s.edit(|doc, _| settings.write(doc).map_err(|e| bad(FROM, e)))?;
+    let d = s.doc()?;
+    trust(d.uid, &d.doc);
+    Ok(json!({"entries": listed, "embedded": true}))
 }
 
 /// The command line an entry stands for, to show before importing it.

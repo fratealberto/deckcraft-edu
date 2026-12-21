@@ -744,3 +744,17 @@ Entry format:
 - `edu-ui/src/convert.rs`: the shape context menu offers the two other kinds for one selected element.
 - Tests: text box → code block → one undo restores; Markdown ↔ code through a fenced block. Checked
   in the app (right-click a text box → Convert to Code Block). Refs: F2, F3, UX7.
+
+## 2026-12-21 — UX8 import a tools file into the deck
+- `edu-console/src/deck_tools.rs`: `edu.embedToolsFrom {path, confirm?}` reads the file through
+  `deckcraft_engine::io::read_file` (automation read roots apply), lists envs and runners with their
+  command lines; with `confirm` merges them into the deck's copy (same name replaced; renderers
+  are not carried, as `edu.embedTools`), one undo step, and trusts the new copy for this open deck
+  (the user has just seen the commands, C5/D-059). The user's `tools.toml` is never written.
+- Tools pane: **Tools file** path field with Browse, **Import Tools from File…** → list →
+  **Embed These Tools** / Cancel.
+- Test `another_tools_file_goes_into_the_deck_only_after_its_commands_are_shown` (list writes
+  nothing, confirm embeds, the launch runs without another confirmation, user file untouched, one
+  undo). Checked in the app with `tools.full.example.toml` (8 entries). Note: the Tools pane's own
+  fields are not yet in a `FieldGroup` (labels not aligned as in the other panes; candidate follow-up).
+  Refs: F4, C5, UX8.

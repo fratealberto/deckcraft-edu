@@ -291,6 +291,34 @@ fn deck_tools_run_without_a_user_entry_only_once_trusted_and_a_changed_copy_asks
 }
 
 #[test]
+fn another_tools_file_goes_into_the_deck_only_after_its_commands_are_shown() {
+    let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-deck-from-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (course, student, script) = (dir.join("course.toml"), dir.join("student.toml"), dir.join("demo.csh"));
+    std::fs::write(&course, "[runners.course-sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\nextensions = [\"csh\"]\n").unwrap();
+    std::fs::write(&student, "# mine\n").unwrap();
+    std::fs::write(&script, "echo from the course\n").unwrap();
+    edu_tools::config::set_user_path(Some(student.clone()));
+    let id = s.execute("edu.insertLaunch", &json!({"file": script, "runner": "course-sh"})).unwrap()["id"].clone();
+    let deck = |s: &mut Session| s.execute("edu.deckTools", &json!({})).unwrap()["entries"].as_array().unwrap().len();
+    let shown = s.execute("edu.embedToolsFrom", &json!({"path": course})).unwrap();
+    assert!(shown["entries"][0]["command"].as_str().unwrap().starts_with("sh"), "{shown}");
+    assert_eq!(deck(&mut s), 0, "listing writes nothing");
+    s.execute("edu.embedToolsFrom", &json!({"path": course, "confirm": true})).unwrap();
+    assert_eq!(deck(&mut s), 1);
+    let run = s.execute("edu.launch", &json!({"id": id})).unwrap()["run"].as_u64().unwrap();
+    let done = edu_tools::run::wait(run, std::time::Duration::from_secs(10)).unwrap();
+    assert!(done.lines.iter().any(|(_, t)| t == "from the course"), "{:?}", done.lines);
+    assert_eq!(std::fs::read_to_string(&student).unwrap(), "# mine\n", "the user's file is untouched");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(deck(&mut s), 0, "one undo takes the copy out");
+    edu_tools::config::set_user_path(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_failed_run_keeps_the_error_line_while_the_code_is_unchanged() {
     let mut s = session();
     let id = block(&mut s, "echo ok\nnosuchcommand-edu\nexit 3\n");

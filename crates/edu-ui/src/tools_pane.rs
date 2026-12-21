@@ -68,6 +68,9 @@ struct Draft {
     /// `edu.deckTools` entries as last read (`None`: read again), and the one waiting for a confirmation.
     deck: Option<Vec<Value>>,
     confirming: Option<(String, String)>,
+    /// Another `tools.toml` to embed in the presentation, and its entries once listed (UX8).
+    from: String,
+    from_entries: Option<Vec<Value>>,
     /// The presentation `deck` was read from, and its Edu settings then (an undo changes them).
     uid: Option<u64>,
     settings: Option<String>,
@@ -113,6 +116,8 @@ impl Draft {
             report: String::new(),
             deck: self.deck.take(),
             confirming: None,
+            from: std::mem::take(&mut self.from),
+            from_entries: self.from_entries.take(),
             uid: self.uid,
             settings: self.settings.clone(),
             stamp: self.stamp,
@@ -394,6 +399,7 @@ fn deck_section(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
         }
         draft.deck = None;
     }
+    from_file(app, ui, draft);
     // The deck's entries you lack can run without importing them, once you agree (D-059).
     let pending = app.session.active().map(|d| edu_console::deck_tools::pending(d.uid, &d.doc)).unwrap_or_default();
     if !pending.is_empty() {
@@ -457,6 +463,47 @@ fn deck_section(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
         } else if Button::new(if state == "different" { tl!("Replace Mine…") } else { tl!("Import…") }).show(ui).clicked() {
             draft.confirming = here;
         }
+    }
+}
+
+/// Embed another `tools.toml`'s entries in the presentation (not in yours), after listing what
+/// they run (`edu.embedToolsFrom`, C5).
+fn from_file(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
+    path_field(ui, tl!("Tools file"), &mut draft.from, crate::browse::Pick::File);
+    if draft.from_entries.is_none() {
+        let button = Button::new(tl!("Import Tools from File…"))
+            .tooltip(tl!("Add another tools.toml's entries to this presentation; your tools.toml is not changed"))
+            .enabled(!draft.from.trim().is_empty());
+        if button.show(ui).clicked() {
+            match app.run("edu.embedToolsFrom", json!({"path": draft.from.trim()})) {
+                Ok(r) => draft.from_entries = r["entries"].as_array().cloned(),
+                Err(e) => app.set_status(e),
+            }
+        }
+        return;
+    }
+    Text::new(tl!("These entries go into the presentation, and Run and its buttons may start them on this computer:")).show(ui);
+    for e in draft.from_entries.iter().flatten() {
+        Text::new(format!("{}: {}", text(e, "name"), text(e, "command"))).shade(Shade::Muted).show(ui);
+    }
+    let (mut yes, mut no) = (false, false);
+    Row::new().show(ui, |ui, _| {
+        yes = Button::new(tl!("Embed These Tools")).show(ui).clicked();
+        no = Button::new(tl!("Cancel")).show(ui).clicked();
+    });
+    if yes {
+        match app.run("edu.embedToolsFrom", json!({"path": draft.from.trim(), "confirm": true})) {
+            Ok(r) => app.set_status(format!(
+                "{} {}",
+                tl!("Embedded:"),
+                r["entries"].as_array().into_iter().flatten().map(|e| text(e, "name")).collect::<Vec<_>>().join(", ")
+            )),
+            Err(e) => app.set_status(e),
+        }
+        draft.deck = None;
+    }
+    if yes || no {
+        draft.from_entries = None;
     }
 }
 
