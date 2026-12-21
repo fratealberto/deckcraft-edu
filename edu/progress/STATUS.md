@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 (night, autonomous) · **Phase:** 4 done except P4.7; Phase 5 started (P5.1, P5.3 part) · **Branch:** `edu/main`
+**Updated:** 2026-12-21 (decision review with the author) · **Phase:** 4 done except P4.7; Phase 5 started (P5.1, P5.3 part) · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -63,44 +63,29 @@ morning". Small gaps, no decisions needed:
 - [x] G4 launch buttons hidden by an animation can't be pressed (nor reached by Tab).
 - [x] G3 renderers editable in the Tools pane (+ reload on file change, quote fix in argument fields).
 
-## Deferred to the author
-- D-051: Windows PID by command-line marker (works, ~2 s Stop); confirm, or prefer the D-027 shim.
-- D-052: `activate = "conda"` refused; confirm a prefix is enough for your envs.
-- D-053: runs outside the document, output stored without an undo step, temp copy + deck folder
-  as cwd; confirm. Your `tools.toml` runners already work with it (python, python-win).
-- D-054: launch buttons (picture + `PlayMedia` action, overlay handles the click; runner timeout
-  ignored; programs stop at show end; FORMATS `console`/`style` dropped); confirm.
-- D-055: Tools pane writes your real `tools.toml` (one table at a time, comments kept); agents
-  need a write root around it; confirm.
-- D-056: the deck's copy of its tools is embedded on request (not at every save), lives in
-  `EDU_SETTINGS.tools`; import only after confirmation; confirm.
-- D-057: show console on Ctrl+J (no context-menu entry: needs an upstream seam); runner keys
-  `repl`/`repl_init` added to tools.toml; confirm. Your `python`/`python-win` runners work
-  without changes (Python default arguments).
-- UI: with the Documentation Pane button the Edu tab no longer fits 1440 px: Check/Repair/Redraw
-  go behind the ribbon's `›`. Proposal: one "Panes" drop-down instead of six buttons; your call.
-- D-058: doc bundles read in place by path; where imported bundles live and how a provider
-  runs are open questions for you (storage, confirmation).
-- P4.7 (`edu-runner` HTTP/WebSocket service for the web build) not started: it opens a local
-  network service, so its security model (token, Origin, allowlist) should be agreed first.
+## Decided with the author 2026-12-21 (D-059, D-060)
+D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order):
+- [ ] P3.8 Edu tab buttons icon-only (label as tooltip + access name); "Panes" drop-down if still too wide.
+- [ ] P4.3b deck tools usable without a global entry/`tools.toml`; first use → Use the Deck's Tools /
+  Also Copy to My Tools / Cancel (C5); the user's entry wins when both exist.
+- [ ] P4.6b launch output on the slide (`console` field of `edu.launch`).
+- [ ] P4.5d "Interactive Console" in the show's context menu (new seam, register in SEAMS).
+- Then Phase 4b (native carrier): doc bundles are stored **inside the deck**, so P5.3 import and
+  P5.4 wait for it. Providers run from `tools.toml` only on request, after confirmation.
+- P4.7 model decided (D-060): user-started server serving app + run API, URL with token printed.
 
 ## Full gate
 `check.sh --full` passes completely (all 8 steps). Any failure is a regression. With
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-1. Author (morning): review "Deferred to the author" (D-051…D-058) and the Edu-tab overflow
-   proposal. Try `~/edu-preview/deckcraft`: Edu tab ▸ Documentation Pane with folder
-   `edu/examples/docs-sample`; Tools Pane ▸ Show: Diagram renderers; in the show Tab/Enter on a
-   launch button, Ctrl+J then Up/Down for history.
-2. Phase 5 next, once D-058's open points are decided: where imported bundles live, running a
-   `[docs.providers.*]` provider (with confirmation, C5), rendered pages (needs `edu-markdown`
-   layout in the pane), then the `edu.docs` slide element (P5.4; large data → Phase 4b carrier).
-3. Still waiting: P4.7 security model; P3.3 math engine (D-046); `[renderers]` in your real
-   `tools.toml` only if you ask.
+1. P3.8: `crates/edu-ui/src/tab.rs` — `.icon_only()` on every button (upstream `ribbon/home.rs`
+   uses it); check with `ui.screenshot` + `ui.accessTree` at 1440 px that nothing goes behind `›`.
+2. Then P4.3b, P4.6b, P4.5d (see the list above), each with a checkpoint.
+3. Still waiting: P3.3 math engine (D-046); `[renderers]` in the real `tools.toml` only if asked.
 4. Open follow-ups: craft-libs issue texts (`/tmp/educheck/craft-libs-issue*.md`; `gh` is not
-   installed); presenter-window buttons bypass interactive highlights (D-040); show console has
-   no context-menu entry (needs an upstream seam); docs providers not editable in the Tools pane.
+   installed); presenter-window buttons bypass interactive highlights (D-040); docs providers not
+   editable in the Tools pane.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
 --control-token-file /tmp/educheck/tok > app.log 2>&1 & echo $! > app.pid)`, then
 `deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`

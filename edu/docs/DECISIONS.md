@@ -455,7 +455,7 @@ command `edu.reindentCode {id, width?}` (one undo step); the pane button rewrite
 the change shows before Apply.
 
 ## D-051 — Windows PID of a run started from WSL: look it up by the run's marker
-Date: 2026-12-20 · Refs: F5, P4.4, D-026 point 3 · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F5, P4.4, D-026 point 3 · **confirmed by the author 2026-12-21 (D-059)**
 Interop does not expose the Windows PID, and `taskkill /T /F` needs it. At Stop (or timeout) the
 runner asks PowerShell for the processes whose command line contains the run's *marker* (the
 path of the file it runs, unique for a temporary copy) and runs `taskkill /T /F` on each before
@@ -467,14 +467,14 @@ shim of D-027 (the program reports its PID) stays the later, exact solution for 
 On Linux and macOS a run leads its own process group, which gets `SIGKILL` as a whole.
 
 ## D-052 — `activate = "conda"` is refused for now
-Date: 2026-12-20 · Refs: F4b, P4.1 · **provisional (to confirm)**
+Date: 2026-12-20 · Refs: F4b, P4.1 · **confirmed by the author 2026-12-21 (D-059)**
 FORMATS listed `activate = "conda"` (PATH set up for a conda env). Doing it right for a Windows
 env started from WSL means passing a translated `PATH` through `WSLENV`; D-026 found it is not
 needed for the author's envs. `edu-tools` accepts a command prefix (`activate = ["mamba", "run",
 "-n", "x"]`) and refuses the name `"conda"` with a hint, instead of ignoring it (rule 15).
 
 ## D-053 — Runs live outside the document; the console keeps the last output
-Date: 2026-12-20 · Refs: F5, F5e, P4.5 · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F5, F5e, P4.5 · **confirmed by the author 2026-12-21 (D-059)**
 - A run is process state, not document state: `edu-console` maps (document, console) → run in a
   process-wide table, so undo, save and reopen never see a running program. The window paints
   the live output over the console; when the run ends the output is stored in the console with a
@@ -497,7 +497,7 @@ Date: 2026-12-20 · Refs: F5, F5e, P4.5 · **provisional, taken without the auth
   the last break as a partial line.
 
 ## D-054 — Launch buttons: a picture with a shape action, clicks handled by the Edu overlay
-Date: 2026-12-20 · Refs: F5b, P4.6 · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F5b, P4.6 · **confirmed with changes by the author 2026-12-21: see D-059**
 - `edu.launch` is a tagged picture (like every Edu element) drawn as a button: rounded face,
   play triangle, the label (or the file's name) as outlines. It gets the shape action
   `PlayMedia`, which DeckCraft's show does not follow and PowerPoint ignores on a picture
@@ -524,7 +524,7 @@ animation timeline shows it (`ShowState::timeline` + `state_ordered`, the same t
 with); it is also a keyboard stop (Tab, Enter) named by its label.
 
 ## D-055 — The Tools pane edits the file through commands; agents need a write root
-Date: 2026-12-20 · Refs: F4, P4.2, C5 · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F4, P4.2, C5 · **confirmed by the author 2026-12-21 (D-059)**
 - `edu.tools`, `edu.setTool`, `edu.removeTool`, `edu.testTool` work on the user's `tools.toml`
   itself (not on a process override): one table is replaced or removed, the rest of the file
   and its comments stay (`toml_edit`, P4.1), and the file is written only if it parses.
@@ -543,7 +543,7 @@ Date: 2026-12-20 · Refs: F4, P4.2, C5 · **provisional, taken without the autho
 - Not done: docs providers are not editable in the pane yet (edit the file).
 
 ## D-056 — The deck carries a copy of its tools; importing needs a confirmation
-Date: 2026-12-20 · Refs: F4, C5, P4.3 · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F4, C5, P4.3 · **confirmed with changes by the author 2026-12-21: see D-059**
 - The copy lives in the deck's Edu settings tag (`EDU_SETTINGS` → `tools`), so `.deckcraft` and
   `.pptx` keep it like the presets. It holds only what the deck uses: the runners named by its
   consoles and launch buttons (a button without a runner: the user's runner for its file's
@@ -564,7 +564,7 @@ Date: 2026-12-20 · Refs: F4, C5, P4.3 · **provisional, taken without the autho
   painted over it while the block holds the same code. Not marked when lines wrap (rows move).
 
 ## D-057 — The show's interactive console: Ctrl+J, one per app, runner `repl` arguments
-Date: 2026-12-20 · Refs: F5f, P4.5c · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F5f, P4.5c · **confirmed with changes by the author 2026-12-21: see D-059**
 - Opened and closed in the show by **Ctrl+J** (Cmd+J on macOS), a chord the show does not use;
   F5f's "slide context menu" entry needs a seam in upstream's show menu and is left for later.
   The field takes the keyboard while open, so letters like B or W do not reach the show.
@@ -580,7 +580,7 @@ Date: 2026-12-20 · Refs: F5f, P4.5c · **provisional, taken without the author 
   `>>> >>>` on the last line; no history (Up arrow); no live-region announcement of new output.
 
 ## D-058 — Doc bundles are read in place, by folder path; commands hold no state
-Date: 2026-12-20 · Refs: F6, P5.1, P5.3 · **provisional, taken without the author (to confirm)**
+Date: 2026-12-20 · Refs: F6, P5.1, P5.3 · **confirmed with changes by the author 2026-12-21: see D-059**
 - `edu-docs` reads a bundle folder as FORMATS §4 describes; `edu.docsOpen`/`docsSearch`/`docsPage`
   take its `path` and open it again each time (no cache, no state; fast enough for the sizes
   expected, revisit with the OpenCV bundle).
@@ -596,3 +596,44 @@ Date: 2026-12-20 · Refs: F6, P5.1, P5.3 · **provisional, taken without the aut
   how a provider from `tools.toml` is run to produce one — both need the author (storage size,
   C5 confirmation).
 
+
+## D-059 — Author review of the provisional decisions D-051…D-058
+Date: 2026-12-21 · Refs: F4, F5b, F5f, F6, F14, C5, P4.3, P4.5c, P4.6, P5.3, P5.4
+Confirmed as they are: D-051 (Windows PID by marker; the D-027 shim stays a later improvement),
+D-052 (no `activate = "conda"`; the author uses micromamba, and the envs run by the interpreter's
+path; an env that needs activation uses an explicit prefix such as
+`activate = ["<path>/micromamba", "run", "-p", "<prefix>"]`, with the binary's full path because
+`micromamba` is not on a non-interactive PATH), D-053 (runs outside the document), D-055 (the
+Tools pane writes the user's `tools.toml`).
+Changes:
+- **D-054 launch output:** the launched program's output is shown on the slide again: the
+  FORMATS `console` field of `edu.launch` is implemented (a console element linked to the button
+  shows the live output and keeps the last output, as `edu.run` does).
+- **D-056 deck tools are usable without a global config.** Order: the user's `tools.toml` entry
+  wins when both exist (it carries this machine's paths); otherwise the deck's embedded entry is
+  used, also when there is no `tools.toml` at all. C5: the first Run/Launch that needs an
+  embedded entry shows its command lines and offers **Use the Deck's Tools** (trust for that
+  deck file while the app runs; nothing written), **Also Copy to My Tools** (writes the entries
+  to the user's `tools.toml`), **Cancel**. Nothing goes into the global file without that
+  explicit choice. Automation needs `confirm: true` for the same step.
+- **D-057 menu entry:** besides Ctrl+J, the show's context menu gets an "Interactive Console"
+  entry; this needs a small seam in upstream's show menu (to register in SEAMS).
+- **D-058 bundle storage: inside the deck.** Imported doc bundles are stored in the deck file, so
+  a lesson travels with its documentation. Bundles are large (tens of MB), so this needs the
+  native carrier of Phase 4b (D-024): Phase 4b moves before P5.3 import and P5.4. Reading a
+  bundle folder by path (current commands) stays, for authoring and providers.
+- **D-058 providers:** a `[docs.providers.*]` entry runs only from the user's `tools.toml`, only on
+  an explicit "Generate Documentation" request, after showing the full command and getting
+  confirmation; its output bundle is then imported into the deck.
+- **Edu tab layout:** the buttons become icon-only (upstream `icon_only()`; the label is the
+  hover tooltip and the accessible name), so the tab fits at 1440 px; if a group still
+  overflows, the panes go into one "Panes" drop-down.
+
+## D-060 — Web build execution: the user starts a local server that serves the app and runs code
+Date: 2026-12-21 · Refs: F5, P4.7, C5 · decided by the author
+`edu-runner` is started by the user on their machine. It serves the web build's pages and the
+run API from the same origin, and prints at start-up the URL to open in the browser (with a
+random per-start token in it, as notebook servers do). It listens on 127.0.0.1 only, runs only
+the runners of the user's `tools.toml` (never commands sent by a page or a deck), refuses
+requests without the token, and refuses other Origins. Details (token transport, embedded-tool
+trust over the web) are fixed when P4.7 starts.

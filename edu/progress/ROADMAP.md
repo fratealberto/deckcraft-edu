@@ -49,18 +49,22 @@
 - [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
 - [x] P3.6 Edu ribbon tab (F14, D-049): seam S5 grows `ribbon_tab`; Insert / Panes / Elements groups
 - [x] P3.7 Reindent (F1c, D-050): `edu_code::indent`, `edu.reindentCode`, Reindent button in the Code Block pane
+- [ ] P3.8 Edu tab buttons icon-only with hover label (D-059); "Panes" drop-down if a group still overflows at 1440 px
 - [x] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG with labels as outlines, editing overlay, Diagram pane (D-048)
 
 ## Phase 4 — Tools and execution (F4, F5, C5)
 - [x] P4.1 `edu-tools`: `tools.toml` model with `toml_edit`, user config path, placeholders, environments
 - [x] P4.2 In-app tools editor panel (add/edit/test runners and environments; D-055; renderers still in the file)
 - [x] P4.3 Embedded copy in deck + trust/import dialog (D-056)
+- [ ] P4.3b Deck tools usable without a global entry or `tools.toml` (D-059): user entry wins; first use shows the commands → Use the Deck's Tools / Also Copy to My Tools / Cancel
 - [x] P4.4 Process runner (desktop only): streaming output, stdin, timeout, stop; WSL ↔ Windows interop (path translation, process-tree stop via Windows PID, `WSLENV`, CRLF; D-026); keep a process registry owned by elements (F5d later)
 - [x] P4.5 `edu.console` element + Run button on `edu.code`
 - [x] P4.5b Run diagnostics on screen (F5e), first part: exit code/signal, command used, error line of the code, Run again (D-053); the failing line is marked in the block (editor and show)
-- [x] P4.5c Interactive console in the slide show (F5f; D-057; Ctrl+J, context-menu entry still to do): context-menu/keyboard entry, REPL of a `tools.toml` runtime with its start-up commands, panel/overlay, stops with the show
+- [x] P4.5c Interactive console in the slide show (F5f; D-057; Ctrl+J): context-menu/keyboard entry, REPL of a `tools.toml` runtime with its start-up commands, panel/overlay, stops with the show
+- [ ] P4.5d "Interactive Console" entry in the show's context menu (D-059; new seam)
 - [x] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop; D-054)
-- [ ] P4.7 `edu-runner` service (HTTP + WebSocket over `edu-tools`; 127.0.0.1, Origin check, allowlist); used by the web build
+- [ ] P4.6b Launch output on the slide: `console` field of `edu.launch` (D-059)
+- [ ] P4.7 `edu-runner` service started by the user: serves the web build and the run API on 127.0.0.1, prints a URL with a token, only `tools.toml` runners (D-060)
 
 ## Phase 4d — Live demos (F12, F5d; D-027) — start only after the first demonstrator (P1.9) is stable and P4.4 exists
 - [ ] P4d.1 Measure the interop pipe: JPEG vs raw frames, throughput and camera-to-slide latency
@@ -68,7 +72,7 @@
 - [ ] P4d.3 `edu.live` element: overlay texture in editor and slide show; last frame as fallback
 - [ ] P4d.4 Process registry and `lifetime` (`slide`/`show`/`manual`), grace period, stop escalation; stop all on show end, app exit and crash
 
-## Phase 4b — Native extension carrier (D-024; before doc bundles)
+## Phase 4b — Native extension carrier (D-024; before doc bundle import: bundles live in the deck, D-059)
 - [ ] P4b.1 Seam S7: `ShapeKind::Extension` + model tests
 - [ ] P4b.2 Seam S8: media walker, hit test, render of the fallback
 - [ ] P4b.3 Seam S9: PPTX export as tagged picture (+ kept parts), import back; round-trip tests
@@ -81,7 +85,7 @@
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
 - [ ] P5.2 Rewrite the legacy `cvhelp.py`/`pyhelp.py` as a bundle provider: normalisers RST/numpydoc, Google, Doxygen (OpenCV rules + macro table); image download
-- [ ] P5.3 `edu-docs`: import, index, search — read/check, tree, search, excerpts done (D-058); provider import waits for the bundle storage decision
+- [ ] P5.3 `edu-docs`: import, index, search — read/check, tree, search, excerpts done (D-058); import into the deck after Phase 4b; providers run from `tools.toml` on request with confirmation (D-059)
 - [ ] P5.4 `edu.docs` element: tree + page view + excerpts (sections, max lines) (reuses `edu-markdown`)
 
 ## Phase 6 — Lesson export (F10)

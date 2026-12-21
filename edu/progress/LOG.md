@@ -561,3 +561,14 @@ Entry format:
 - GUI check on `edu/examples/docs-sample`: "LESSON 1.0 · 5 ENTRIES", `lesson` opens its members
   and page, search "mean" lists both means; access tree names fields, buttons and page.
 - Found: the Edu tab overflows at 1440 px (Elements group behind `›`); left for the author.
+
+## 2026-12-21 — Decision review with the author
+- D-051, D-052 (micromamba: interpreter path, explicit prefix if activation is needed), D-053,
+  D-055 confirmed.
+- D-059 records the changes: launch output on the slide (P4.6b); deck tools usable without a
+  global config, first use confirmed, nothing copied to `tools.toml` unless chosen (P4.3b); show
+  context-menu entry for the console (P4.5d, new seam); doc bundles stored inside the deck
+  (Phase 4b before P5.3 import/P5.4); providers only on request with confirmation; Edu tab
+  icon-only (P3.8).
+- D-060: P4.7 runner = user-started local server serving the web build and the run API, URL with
+  token printed at start.
