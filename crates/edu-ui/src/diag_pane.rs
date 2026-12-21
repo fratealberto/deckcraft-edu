@@ -18,13 +18,12 @@
 
 use craft::i18n::Word;
 use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::contract::{Entry, Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
+use craft::ui::form::FieldGroup;
 use craft::ui::layout_components::Row;
 use craft::ui::menu::MenuItem;
 use craft::ui::runtime::commands::CommandRef;
-use craft::ui::text::TextField;
 use deckcraft_ui_egui::{SlideApp, tl};
 use edu_core::element;
 use edu_diagram::kind::{self, DiagramData};
@@ -146,6 +145,12 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft) {
+    FieldGroup::new(Word::plain(tl!("Diagram"))).show(ui, |ui, _| choices(ui, draft));
+    crate::fields::editor(ui, tl!("Diagram source"), tl!("Type the diagram's source here"), &mut draft.source, 14, None);
+}
+
+/// Language and renderer, in one group so their labels line up.
+fn choices(ui: &mut Ui, draft: &mut Draft) {
     let mut languages: Vec<Entry<String>> = LANGUAGES.iter().map(|l| Entry::new(l.to_string(), *l)).collect();
     if !LANGUAGES.contains(&draft.language.as_str()) {
         languages.insert(0, Entry::new(draft.language.clone(), draft.language.clone()));
@@ -155,7 +160,4 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         let renderers: Vec<Entry<String>> = draft.renderers.iter().map(|r| Entry::new(r.clone(), r.clone())).collect();
         crate::pane::select(ui, tl!("Renderer"), &mut draft.renderer, &renderers);
     }
-    Field::new(Word::plain(tl!("Diagram source"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Diagram source")), Bind::bound(&mut draft.source)).mono().lines(14).sizing(Sizing::FillWidth).show(ui);
-    });
 }

@@ -22,7 +22,7 @@ use craft::ui::buttons::Button;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing, TooltipSpec};
 use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
+use craft::ui::form::{Field, FieldGroup};
 use craft::ui::layout_components::Row;
 use craft::ui::menu::MenuItem;
 use craft::ui::pickers::Select;
@@ -385,15 +385,7 @@ fn diff_inks(text: &str) -> Vec<ColorRange> {
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
-    Field::new(Word::plain(tl!("Code"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Code")), Bind::bound(&mut draft.text)).mono().lines(12).sizing(Sizing::FillWidth).show(ui);
-    });
-    let languages: Vec<Entry<String>> = std::iter::once(("", tl!("Plain text")))
-        .chain(highlight::language_names().into_iter().map(|name| (name, name)))
-        .map(|(value, label)| Entry::new(value.to_string(), Word::plain(label)))
-        .collect();
-    select(ui, tl!("Language"), &mut draft.language, &languages);
-    crate::launch::tool_selects(ui, tl!("By the language"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
+    crate::fields::editor(ui, tl!("Code"), tl!("Type or paste code here"), &mut draft.text, 12, None);
     // Rewrites the draft only: the change shows in the field and is applied with Apply (D-050).
     if Button::new(tl!("Reindent"))
         .tooltip(TooltipSpec::new(tl!("Indent by nesting (brace languages) or rescale to 4 spaces per level")))
@@ -402,12 +394,21 @@ fn form(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
     {
         draft.text = edu_code::indent::reindent(&draft.text, &draft.language, 4);
     }
+    FieldGroup::new(Word::plain(tl!("Code Block"))).show(ui, |ui, _| settings(ui, draft, base));
+}
+
+/// The block's settings, in one group so their labels line up (UX4).
+fn settings(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
+    let languages: Vec<Entry<String>> = std::iter::once(("", tl!("Plain text")))
+        .chain(highlight::language_names().into_iter().map(|name| (name, name)))
+        .map(|(value, label)| Entry::new(value.to_string(), Word::plain(label)))
+        .collect();
+    select(ui, tl!("Language"), &mut draft.language, &languages);
+    crate::launch::tool_selects(ui, tl!("By the language"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
     let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
     preset_select(ui, &mut draft.preset, &draft.presets);
     select(ui, tl!("Theme"), &mut draft.look.theme, &themes);
-    Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.look.font)).sizing(Sizing::FillWidth).show(ui);
-    });
+    crate::fields::font(ui, tl!("Font"), crate::fields::Pinned::Monospace, &mut draft.look.font);
     number(ui, tl!("Size (pt)"), &mut draft.look.size);
     if let Some(on) = Checkbox::new(Bind::given(draft.look.line_numbers)).label(Word::plain(tl!("Line numbers"))).show(ui).events.committed() {
         draft.look.line_numbers = *on;

@@ -17,13 +17,12 @@
 
 use craft::i18n::Word;
 use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::contract::{Entry, Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
+use craft::ui::form::FieldGroup;
 use craft::ui::layout_components::Row;
 use craft::ui::menu::MenuItem;
 use craft::ui::runtime::commands::CommandRef;
-use craft::ui::text::TextField;
 use deckcraft_ui_egui::{SlideApp, tl};
 use edu_code::highlight;
 use edu_core::element;
@@ -170,22 +169,13 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft) {
-    Field::new(Word::plain(tl!("Markdown"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Markdown")), Bind::bound(&mut draft.text))
-            .mono()
-            .lines(14)
-            .color_ranges(|text| crate::overlay::inks(text, "markdown"))
-            .sizing(Sizing::FillWidth)
-            .show(ui);
+    crate::fields::editor(ui, tl!("Markdown"), tl!("Type Markdown here"), &mut draft.text, 14, Some(|text| crate::overlay::inks(text, "markdown")));
+    FieldGroup::new(Word::plain(tl!("Markdown Text"))).show(ui, |ui, _| {
+        crate::pane::preset_select(ui, &mut draft.preset, &draft.presets);
+        crate::fields::font(ui, tl!("Font"), crate::fields::Pinned::Theme, &mut draft.look.font);
+        crate::pane::number(ui, tl!("Size (pt)"), &mut draft.look.size);
+        let themes: Vec<Entry<String>> =
+            highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
+        crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);
     });
-    crate::pane::preset_select(ui, &mut draft.preset, &draft.presets);
-    Field::new(Word::plain(tl!("Font"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Font")), Bind::bound(&mut draft.look.font))
-            .placeholder(Word::plain(tl!("The theme's fonts")))
-            .sizing(Sizing::FillWidth)
-            .show(ui);
-    });
-    crate::pane::number(ui, tl!("Size (pt)"), &mut draft.look.size);
-    let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
-    crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);
 }

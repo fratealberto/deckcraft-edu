@@ -726,3 +726,12 @@ Entry format:
 - Gate: `check.sh --full` failed once at `test` with no failing test name kept in its tail (the
   first try also overlapped edits in progress); `cargo nextest run --workspace` twice and
   `cargo xtask ci` then passed (2683 tests, all 8 steps). Treated as transient; watch for it.
+
+## 2026-12-21 — UX4–UX6 pane layout, placeholders, font box
+- `edu-ui/src/fields.rs`: `editor` (label-less multi-line source field with a placeholder; the
+  label stays its accessible name) and `font` (craft `FontPicker`, Plain kind, compact, with a pinned
+  group: catalogue monospace families via `FontClass::of`, found once; or "The theme's fonts" = an
+  empty value). Code Block, Markdown, Diagram and Launch panes wrap their settings in a craft
+  `FieldGroup`, so labels share one column; Reindent moved under the code.
+- Checked in the app: aligned columns, placeholders, the font list opens with Monospace first and a
+  pick replaces the family. Refs: F8, UX4, UX5, UX6.

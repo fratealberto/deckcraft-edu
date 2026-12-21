@@ -86,9 +86,9 @@
 - [x] UX1 (2026-12-21: craft-libs `keys_of` keeps Tab *or* the arrows; Edu fields no longer set `tab_inserts`; workaround only, see the final to-do list) **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
 - [x] UX2 (2026-12-21) Code Block pane: **Runner** and **Environment** choosers listing the `tools.toml` and deck entries (Tools pane list), saved as the payload's `runner`/`env` (FORMATS §1), so different programs run with different interpreters
 - [x] UX3 **Browse…** (folder icon) beside every path field: code File, launch Program file (both kept relative to the deck), Docsets folder, Documentation folder, Tools pane Interpreter/Program/Working folder; through `craft::host` files (`edu-ui/src/browse.rs`)
-- [ ] UX4 Code Block pane layout: labels and options aligned in one label column, consistent widths
-- [ ] UX5 Code field with no side label (full pane width) and a semi-transparent placeholder ("Type or paste code") while empty; accessible name kept. Same for the Markdown pane's text field
-- [ ] UX6 Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
+- [x] UX4 (2026-12-21; also Markdown, Diagram, Launch panes: craft `FieldGroup`) Code Block pane layout: labels and options aligned in one label column, consistent widths
+- [x] UX5 (2026-12-21; Diagram source too) Code field with no side label (full pane width) and a semi-transparent placeholder ("Type or paste code") while empty; accessible name kept. Same for the Markdown pane's text field
+- [x] UX6 (2026-12-21; Markdown too, with "The theme's fonts" first) Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
 - [ ] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
 - [ ] UX8 Tools menu **Import Tools from File…**: read an external `tools.toml` and embed its entries in the deck (deck copy only, never the user's file); show the commands first (C5)
 - [ ] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)

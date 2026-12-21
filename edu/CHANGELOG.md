@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- Edu panes: labels and fields line up in one column; the code, Markdown and diagram source
+  fields use the pane's whole width and show a hint while empty; **Font** is the Home tab's font
+  box, with monospace fonts first for code and "The theme's fonts" first for Markdown.
 - **Runner** and **Environment** in the Code Block pane: each block can run with its own
   interpreter (`runner`/`env` of `edu.insertCode`/`edu.updateCode`); it wins over the choice its
   console remembers.

@@ -34,7 +34,7 @@ use craft::ui::canvas::CanvasSpace;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
+use craft::ui::form::{Field, FieldGroup};
 use craft::ui::layout_components::Row;
 use craft::ui::menu::MenuItem;
 use craft::ui::runtime::commands::CommandRef;
@@ -359,32 +359,34 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             .show(ui);
     }
     let base = crate::browse::deck_dir(app);
-    Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
-        Row::new().show(ui, |ui, _| {
-            TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
-            crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
+    FieldGroup::new(Word::plain(tl!("Launch Button"))).show(ui, |ui, _| {
+        Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
+            Row::new().show(ui, |ui, _| {
+                TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
+                crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
+            });
         });
+        for (label, value) in [(tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
+            Field::new(Word::plain(label)).show(ui, |ui, _| {
+                TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
+            });
+        }
+        tool_selects(ui, tl!("By the file's extension"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
+        if let Some(on) = Checkbox::new(Bind::given(draft.single_instance))
+            .label(Word::plain(tl!("One instance: a new launch stops the running one")))
+            .show(ui)
+            .events
+            .committed()
+        {
+            draft.single_instance = *on;
+        }
+        let consoles = [
+            Entry::new("open".to_string(), tl!("Show its output and input in the show")),
+            Entry::new("minimized".to_string(), tl!("Minimized: open it when needed")),
+            Entry::new("none".to_string(), tl!("None: the program reads no input")),
+        ];
+        crate::pane::select(ui, tl!("Console"), &mut draft.console, &consoles);
     });
-    for (label, value) in [(tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
-        Field::new(Word::plain(label)).show(ui, |ui, _| {
-            TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
-        });
-    }
-    tool_selects(ui, tl!("By the file's extension"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
-    if let Some(on) = Checkbox::new(Bind::given(draft.single_instance))
-        .label(Word::plain(tl!("One instance: a new launch stops the running one")))
-        .show(ui)
-        .events
-        .committed()
-    {
-        draft.single_instance = *on;
-    }
-    let consoles = [
-        Entry::new("open".to_string(), tl!("Show its output and input in the show")),
-        Entry::new("minimized".to_string(), tl!("Minimized: open it when needed")),
-        Entry::new("none".to_string(), tl!("None: the program reads no input")),
-    ];
-    crate::pane::select(ui, tl!("Console"), &mut draft.console, &consoles);
     let running = target.is_some_and(|id| app.session.active().is_some_and(|d| launch::running(d.uid, id)));
     let (mut submit, mut start, mut stop) = (false, false, false);
     Row::new().show(ui, |ui, _| {

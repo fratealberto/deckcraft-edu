@@ -42,6 +42,7 @@ mod browse;
 mod console;
 mod diag_pane;
 mod docs_pane;
+mod fields;
 pub mod fit;
 mod launch;
 mod md_pane;
