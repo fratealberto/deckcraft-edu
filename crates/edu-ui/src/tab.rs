@@ -3,13 +3,16 @@
 //! ## What it does
 //! The **Edu** tab, after View, puts every Edu action in one place, so an element can be added to
 //! any slide, an empty one too:
+//! Insert, Run and Elements are icon-only buttons (the name shows as a tooltip and is the
+//! accessible name), and the panes are one **Panes** menu, so the tab fits a 1440 px window (D-059).
 //! - **Insert**: Code Block and Markdown Text add an empty element in the middle of the slide and
 //!   open both the on-slide editor and the element's pane; Diagram clears the selection and opens
 //!   the Diagram pane, which inserts after a render (it needs a renderer, see `diag_pane`); Launch
 //!   Button opens the Launch Button pane, which asks for the program file first.
 //! - **Run**: run the selected code block (or console) with the user's tools, or launch the
 //!   selected launch button's program; Stop stops either.
-//! - **Panes**: open the Code Block, Markdown Text, Diagram, Launch Button and Tools panes.
+//! - **Panes**: a menu that opens the Code Block, Markdown Text, Diagram, Launch Button, Tools and
+//!   Documentation panes.
 //! - **Elements**: check the deck's Edu elements, repair the ones that need it, redraw them all.
 //!
 //! Every button runs a registered command, so the automation interface can do the same.
@@ -24,10 +27,13 @@
 //! ## Upstream touch points
 //! `deckcraft_ui_egui::extensions::ExtensionTab` (seam S5); upstream icons (`Icon`).
 
+use craft::i18n::Word;
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Props as _, Show as _};
+use craft::ui::buttons::{Button, IconButton};
+use craft::ui::contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger, clicked};
+use craft::ui::controls::disclosure::DisclosureGlyph;
+use craft::ui::menu::{Menu, MenuItem};
 use deckcraft_ui_egui::icons::Icon;
 use deckcraft_ui_egui::{SlideApp, tl};
 use serde_json::{Value, json};
@@ -45,56 +51,61 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             (tl!("Code Block"), Icon::Macros, What::Code),
             (tl!("Markdown Text"), Icon::TextBox, What::Markdown),
             (tl!("Diagram"), Icon::SmartArt, What::Diagram),
-            (tl!("Launch Button"), Icon::Play, What::Launch),
+            (tl!("Launch Button"), Icon::Action, What::Launch),
         ] {
-            if Button::new(label).icon(icon.id()).arrangement(Arrangement::Stacked).enabled(has_slide).show(ui).clicked() {
+            if icon_button(ui, icon, label, has_slide) {
                 insert(app, what);
             }
         }
     });
     row.group(RibbonGroup::new("edu.run", "Run", Icon::Play.id().into()), |ui| {
-        if Button::new(tl!("Run Code"))
-            .icon(Icon::Play.id())
-            .arrangement(Arrangement::Stacked)
-            .enabled(crate::console::can_run(app) || crate::launch::selected_running(app) == Some(false))
-            .show(ui)
-            .clicked()
-        {
+        let can_run = crate::console::can_run(app) || crate::launch::selected_running(app) == Some(false);
+        if icon_button(ui, Icon::Play, tl!("Run Code"), can_run) {
             if crate::launch::selected(app).is_some() { crate::launch::launch_selected(app) } else { crate::console::run_selected(app) }
         }
-        if Button::new(tl!("Stop"))
-            .icon(Icon::Stop.id())
-            .arrangement(Arrangement::Stacked)
-            .enabled(crate::console::can_stop(app) || crate::launch::selected_running(app) == Some(true))
-            .show(ui)
-            .clicked()
-        {
+        let can_stop = crate::console::can_stop(app) || crate::launch::selected_running(app) == Some(true);
+        if icon_button(ui, Icon::Stop, tl!("Stop"), can_stop) {
             if crate::launch::selected(app).is_some() { crate::launch::stop_selected(app) } else { crate::console::stop_selected(app) }
         }
     });
     row.group(RibbonGroup::new("edu.panes", "Panes", Icon::SelectionPane.id().into()), |ui| {
-        for (label, pane) in [
-            (tl!("Code Block Pane"), crate::pane::ID),
-            (tl!("Markdown Pane"), crate::md_pane::ID),
-            (tl!("Diagram Pane"), crate::diag_pane::ID),
-            (tl!("Launch Pane"), crate::launch::ID),
-            (tl!("Tools Pane"), crate::tools_pane::ID),
-            (tl!("Documentation Pane"), crate::docs_pane::ID),
-        ] {
-            Button::command(CommandRef::with_params("view.pane", json!({"pane": pane}))).label(label).icon(Icon::SelectionPane.id()).show(ui);
-        }
+        let opener = Button::new(tl!("Panes"))
+            .icon(Icon::SelectionPane.id())
+            .trailing_icon(DisclosureGlyph::menu_button())
+            .popup(PopupKind::Menu)
+            .tooltip(tl!("Open an Edu pane"))
+            .show(ui);
+        Menu::new(tl!("Panes")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            for (label, pane) in [
+                (tl!("Code Block Pane"), crate::pane::ID),
+                (tl!("Markdown Pane"), crate::md_pane::ID),
+                (tl!("Diagram Pane"), crate::diag_pane::ID),
+                (tl!("Launch Pane"), crate::launch::ID),
+                (tl!("Tools Pane"), crate::tools_pane::ID),
+                (tl!("Documentation Pane"), crate::docs_pane::ID),
+            ] {
+                if MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": pane}))).label(label).show(ui).ran {
+                    cx.request_close();
+                }
+            }
+        });
     });
     row.group(RibbonGroup::new("edu.elements", "Elements", Icon::Check.id().into()), |ui| {
-        if Button::new(tl!("Check")).icon(Icon::Check.id()).show(ui).clicked() {
+        if icon_button(ui, Icon::Check, tl!("Check Edu Elements"), true) {
             check(app);
         }
-        if Button::new(tl!("Repair")).icon(Icon::ResetPicture.id()).show(ui).clicked() {
+        if icon_button(ui, Icon::ResetPicture, tl!("Repair Edu Elements"), true) {
             report(app, "edu.refresh", "repaired", tl!("Edu elements repaired:"));
         }
-        if Button::new(tl!("Redraw All")).icon(Icon::Palette.id()).show(ui).clicked() {
+        if icon_button(ui, Icon::Palette, tl!("Redraw All Edu Elements"), true) {
             report(app, "edu.redraw", "redrawn", tl!("Edu elements redrawn:"));
         }
     });
+}
+
+/// A button showing only `icon`; `label` is its tooltip and its accessible name. Whether it was clicked.
+fn icon_button(ui: &mut egui::Ui, icon: Icon, label: &'static str, enabled: bool) -> bool {
+    clicked(&IconButton::new(icon.id()).label(Word::plain(label)).tooltip(label).enabled(enabled).show(ui))
 }
 
 #[derive(Clone, Copy)]

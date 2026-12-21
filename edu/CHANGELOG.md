@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- Edu tab: icon-only buttons (the name shows on hover) and one **Panes** menu, so the tab fits a
+  1440 px window.
 - **One console in the slide show for the interactive prompt and launched programs**: a launch
   button's program shows its output there and reads your answers (`input()`); the console can be
   minimized to a strip (which shows "Waiting for input" when the program asks) and restored;

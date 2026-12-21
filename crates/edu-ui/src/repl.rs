@@ -202,10 +202,12 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         let (icon, name) = if minimized { (Icon::ChevronUp, tl!("Restore console")) } else { (Icon::ChevronDown, tl!("Minimize console")) };
         let flip = IconButton::new(icon.id())
             .label(Word::plain(name))
+            .tooltip(name)
             .id_salt("edu.repl.flip")
             .show_at(ui, Rect::from_min_size(buttons.min, vec2(button, button)));
         let close = IconButton::new(Icon::Close.id())
             .label(Word::plain(tl!("Close console")))
+            .tooltip(tl!("Close console"))
             .id_salt("edu.repl.close")
             .show_at(ui, Rect::from_min_size(buttons.min + vec2(button, 0.0), vec2(button, button)));
         if craft::ui::contract::clicked(&flip) {

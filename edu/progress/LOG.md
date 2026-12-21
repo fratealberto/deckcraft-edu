@@ -588,3 +588,13 @@ Entry format:
   `fill()` clipped the panel.
 - Tests: edu-console integration (launch reads input; `none` reads nothing; bad mode refused),
   edu-tools unit (prompt joins its answer, `prompt` flag).
+
+## 2026-12-21 — P3.8 Edu tab fits 1440 px
+- `edu-ui/tab.rs`: Insert, Run, Elements as icon-only `IconButton`s (label = tooltip and access
+  name; Launch Button now uses the Action icon, Run keeps Play); the six pane buttons became one
+  **Panes** menu (distinct pane icons were not available, and six look-alike icons would not be
+  readable). Show console buttons got tooltips too.
+- GUI check at 1440×900: the whole tab fits in about a quarter of the width; hover shows "Code
+  Block"; Panes ▸ Tools Pane opens the pane; access tree names every button.
+- Note for the author: with the Panes menu, the labelled buttons would also fit; switching back
+  is a small change if the icons are too small to read.

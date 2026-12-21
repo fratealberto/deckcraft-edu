@@ -49,7 +49,7 @@
 - [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
 - [x] P3.6 Edu ribbon tab (F14, D-049): seam S5 grows `ribbon_tab`; Insert / Panes / Elements groups
 - [x] P3.7 Reindent (F1c, D-050): `edu_code::indent`, `edu.reindentCode`, Reindent button in the Code Block pane
-- [ ] P3.8 Edu tab buttons icon-only with hover label (D-059); "Panes" drop-down if a group still overflows at 1440 px
+- [x] P3.8 Edu tab buttons icon-only with hover label (D-059); "Panes" drop-down if a group still overflows at 1440 px
 - [x] P3.5 `edu.diagram`: external renderers (Kroki URL list, local CLI), cached SVG with labels as outlines, editing overlay, Diagram pane (D-048)
 
 ## Phase 4 — Tools and execution (F4, F5, C5)
