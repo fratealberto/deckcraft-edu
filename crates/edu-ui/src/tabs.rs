@@ -12,7 +12,8 @@
 //! (see `overlay::frame`).
 //!
 //! ## Libraries used and why
-//! - `craft::ui` `Segmented`: the control upstream's Format pane uses for its tabs.
+//! - `craft::ui` `Segmented`: the control upstream's Format pane uses for its tabs, in a compact
+//!   `Bar` so the seven tabs keep one line.
 //!
 //! ## Rust concepts
 //! - A `fn` item per pane id: [`ExtensionPane::body`] is a plain function pointer (`fn(…)`), which
@@ -26,8 +27,9 @@
 use std::sync::Mutex;
 
 use craft::i18n::Word;
+use craft::ui::bars::{Bar, BarKind};
 use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Show as _};
+use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
 use craft::ui::primitives::IconSpec;
 use deckcraft_engine::model::ShapeId;
 use deckcraft_ui_egui::extensions::ExtensionPane;
@@ -100,7 +102,12 @@ fn tools(app: &mut SlideApp, ui: &mut Ui) {
 fn row(app: &mut SlideApp, ui: &mut Ui, current: &'static str) {
     let entries: Vec<Entry<&'static str>> =
         TABS.iter().map(|(id, icon, label)| Entry::new(*id, Word::plain(tl!(*label))).icon(IconSpec::svg(icon.id()))).collect();
-    let picked = Segmented::new(Word::plain(tl!("Edu panes")), Bind::given(current), &entries).show(ui).events.committed().copied();
+    // In a compact bar the segments keep one line and take the compact size, so the seven tabs
+    // fit the pane's width (UX18b).
+    let mut picked = None;
+    Bar::new(Word::plain(tl!("Edu panes")), BarKind::Tool).compact().show(ui, |ui, _| {
+        picked = Segmented::new(Word::plain(tl!("Edu panes")), Bind::given(current), &entries).show(ui).events.committed().copied();
+    });
     if let Some(id) = picked.filter(|id| *id != current) {
         show(app, id);
     }

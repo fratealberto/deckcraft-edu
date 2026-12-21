@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 evening (preview feedback 2: UX14–UX20 done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-21 evening (preview feedback 2: UX14–UX20, UX18b done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -9,8 +9,10 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-UX18b next (author 2026-12-21 "si prosegui": UX19 and UX20 done; then UX18b, then previews + demo +
-tools.toml for Windows/Linux/web).
+Previews next (author 2026-12-21 "si prosegui": UX19, UX20, UX18b done). Sub-steps:
+- [ ] a. `check.sh --full`; Linux release, Windows (`edu/scripts/build-windows.sh`), web (trunk) into `~/edu-preview`
+- [ ] b. demo deck: figures slide (matplotlib, `figures = true`), format bar slide, labels; regenerate with `/tmp/educheck/gen/gen_demo.py`
+- [ ] c. ready tools.toml for Windows (`%APPDATA%\deckcraft-edu\tools.toml`) and Linux/WSL, README in `demo/`
 Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 - [x] P3.0 Showcase deck `edu/examples/showcase.cmds` (+ `src/lesson.py`); `edu/examples/build-demo.sh --open`
   builds `target/edu-demo/` and opens it. Grow it at every step (replace the placeholder slide).
@@ -120,7 +122,7 @@ UX16 labels + Console tab, UX17 code palettes, UX18 interface themes done; previ
 Next, in order:
 A. UX19 figures from code: done (D-068 as built).
 B. UX20 = P5.6 format bar: done (D-069).
-C. UX18b grouped/collapsible pane sections; tabs in one row.
+C. UX18b pane sections and one tab row: done.
 0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
    upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
    ROADMAP "Final to-do list". No upstream reports are filed for now (author).

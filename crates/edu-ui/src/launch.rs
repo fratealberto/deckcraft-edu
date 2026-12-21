@@ -370,43 +370,45 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             .show(ui);
     }
     let base = crate::browse::deck_dir(app);
-    FieldGroup::new(Word::plain(tl!("Launch Button"))).show(ui, |ui, _| {
-        let mut programs = vec![Entry::new(String::new(), tl!("A program file"))];
-        let blocks = draft.blocks.iter().map(|(id, first)| {
-            let short: String = first.chars().take(32).collect();
-            Entry::new(id.to_string(), format!("{} {id}: {short}", tl!("Code block")))
-        });
-        programs.extend(blocks);
-        crate::pane::select(ui, tl!("Program"), &mut draft.block, &programs);
-        if draft.block.is_empty() {
-            Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
-                Row::new().show(ui, |ui, _| {
-                    TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
-                    crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
+    crate::fields::section(ui, tl!("Launch Button"), "edu.launch.form", true, |ui| {
+        FieldGroup::new(Word::plain(tl!("Launch Button"))).show(ui, |ui, _| {
+            let mut programs = vec![Entry::new(String::new(), tl!("A program file"))];
+            let blocks = draft.blocks.iter().map(|(id, first)| {
+                let short: String = first.chars().take(32).collect();
+                Entry::new(id.to_string(), format!("{} {id}: {short}", tl!("Code block")))
+            });
+            programs.extend(blocks);
+            crate::pane::select(ui, tl!("Program"), &mut draft.block, &programs);
+            if draft.block.is_empty() {
+                Field::new(Word::plain(tl!("Program file"))).show(ui, |ui, _| {
+                    Row::new().show(ui, |ui, _| {
+                        TextField::new(Word::plain(tl!("Program file")), Bind::bound(&mut draft.file)).sizing(Sizing::FillWidth).show(ui);
+                        crate::browse::button(ui, tl!("Program file"), crate::browse::Pick::File, base.as_deref(), &mut draft.file);
+                    });
                 });
-            });
-        }
-        for (label, value) in [(tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
-            Field::new(Word::plain(label)).show(ui, |ui, _| {
-                TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
-            });
-        }
-        let by = if draft.block.is_empty() { tl!("By the file's extension") } else { tl!("The code block's") };
-        tool_selects(ui, by, &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
-        if let Some(on) = Checkbox::new(Bind::given(draft.single_instance))
-            .label(Word::plain(tl!("One instance: a new launch stops the running one")))
-            .show(ui)
-            .events
-            .committed()
-        {
-            draft.single_instance = *on;
-        }
-        let consoles = [
-            Entry::new("open".to_string(), tl!("Show its output and input in the show")),
-            Entry::new("minimized".to_string(), tl!("Minimized: open it when needed")),
-            Entry::new("none".to_string(), tl!("None: the program reads no input")),
-        ];
-        crate::pane::select(ui, tl!("Console"), &mut draft.console, &consoles);
+            }
+            for (label, value) in [(tl!("Label"), &mut draft.label), (tl!("Arguments"), &mut draft.args)] {
+                Field::new(Word::plain(label)).show(ui, |ui, _| {
+                    TextField::new(Word::plain(label), Bind::bound(value)).sizing(Sizing::FillWidth).show(ui);
+                });
+            }
+            let by = if draft.block.is_empty() { tl!("By the file's extension") } else { tl!("The code block's") };
+            tool_selects(ui, by, &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
+            if let Some(on) = Checkbox::new(Bind::given(draft.single_instance))
+                .label(Word::plain(tl!("One instance: a new launch stops the running one")))
+                .show(ui)
+                .events
+                .committed()
+            {
+                draft.single_instance = *on;
+            }
+            let consoles = [
+                Entry::new("open".to_string(), tl!("Show its output and input in the show")),
+                Entry::new("minimized".to_string(), tl!("Minimized: open it when needed")),
+                Entry::new("none".to_string(), tl!("None: the program reads no input")),
+            ];
+            crate::pane::select(ui, tl!("Console"), &mut draft.console, &consoles);
+        });
     });
     let running = target.is_some_and(|id| app.session.active().is_some_and(|d| launch::running(d.uid, id)));
     let (mut submit, mut start, mut stop) = (false, false, false);

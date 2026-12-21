@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Fixed
+- Documentation pane: with no docsets folder set yet, it shows a hint instead of an error in
+  the status bar.
 - Documentation pane: the docsets count was always 0, and the Import section's docset list did
   not update after **Save** (there is also a **Refresh Lists** button now). The Import section
   lists its four steps until the first lookup.
@@ -19,6 +21,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Edu pane layout**: the seven tabs fit one row (a compact tab bar), and each tab's parts are
+  titled sections that fold (Code / Code Block, Markdown / Markdown Text, Import Documentation /
+  Docsets / Browse a Documentation Bundle, Your Tools / This presentation's tools…).
 - **Format bar** for Markdown text and documentation pages: select text in the on-slide field
   (double-click the element) and a bar appears over it with bold, italic, underline, strike,
   code, highlight, clear formatting, the deck's theme colours and a font list. It writes Markdown

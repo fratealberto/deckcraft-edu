@@ -170,13 +170,24 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft) {
-    crate::fields::editor(ui, tl!("Markdown"), tl!("Type Markdown here"), &mut draft.text, 14, Some(|text| crate::overlay::inks(text, "markdown")));
-    FieldGroup::new(Word::plain(tl!("Markdown Text"))).show(ui, |ui, _| {
-        crate::pane::preset_select(ui, &mut draft.preset, &draft.presets);
-        crate::fields::font(ui, tl!("Font"), crate::fields::Pinned::Theme, &mut draft.look.font);
-        crate::pane::number(ui, tl!("Size (pt)"), &mut draft.look.size);
-        let themes: Vec<Entry<String>> =
-            highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
-        crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);
+    crate::fields::section(ui, tl!("Markdown"), "edu.markdown.text", true, |ui| {
+        crate::fields::editor(
+            ui,
+            tl!("Markdown"),
+            tl!("Type Markdown here"),
+            &mut draft.text,
+            14,
+            Some(|text| crate::overlay::inks(text, "markdown")),
+        );
+    });
+    crate::fields::section(ui, tl!("Markdown Text"), "edu.markdown.style", true, |ui| {
+        FieldGroup::new(Word::plain(tl!("Markdown Text"))).show(ui, |ui, _| {
+            crate::pane::preset_select(ui, &mut draft.preset, &draft.presets);
+            crate::fields::font(ui, tl!("Font"), crate::fields::Pinned::Theme, &mut draft.look.font);
+            crate::pane::number(ui, tl!("Size (pt)"), &mut draft.look.size);
+            let themes: Vec<Entry<String>> =
+                highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
+            crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);
+        });
     });
 }

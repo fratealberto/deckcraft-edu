@@ -65,10 +65,15 @@ fn docsets_status(v: &Value) -> String {
 /// The Zeal/Dash docsets folder setting: read once, saved on request.
 fn docsets_folder(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     if d.docsets_state.is_none() {
-        d.docsets_state = Some(match app.run("edu.docsets", json!({})) {
+        // Read quietly (not through `app.run`, which puts errors on the status bar): no folder
+        // yet is the normal start, said below as a hint.
+        d.docsets_state = Some(match app.session.execute("edu.docsets", &json!({})) {
             Ok(v) => {
                 d.docsets = s(&v, "setting");
                 Ok(docsets_status(&v))
+            }
+            Err(_) if d.docsets.trim().is_empty() => {
+                Ok(tl!("No docsets folder yet: choose Zeal's or Dash's docsets folder and press Save.").to_string())
             }
             Err(e) => Err(e.to_string()),
         });
@@ -102,9 +107,13 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let key = egui::Id::unique(ID);
     let mut d = ui.data_mut(|m| m.get_temp_mut_or_default::<Draft>(key).clone());
     crate::import_docs::section(app, ui, &mut d.import);
-    Text::new(tl!("Docsets")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
-    docsets_folder(app, ui, &mut d);
-    Text::new(tl!("Browse a Documentation Bundle")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    crate::fields::section(ui, tl!("Docsets"), "edu.docs.docsets", true, |ui| docsets_folder(app, ui, &mut d));
+    crate::fields::section(ui, tl!("Browse a Documentation Bundle"), "edu.docs.bundle", false, |ui| bundle(app, ui, &mut d));
+    ui.data_mut(|m| m.insert_temp(key, d));
+}
+
+/// A documentation bundle's entries: browse, search, read a page (P5.1).
+fn bundle(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     Field::new(Word::plain(tl!("Documentation folder"))).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
             TextField::new(Word::plain(tl!("Documentation folder")), Bind::bound(&mut d.path)).mono().sizing(Sizing::FillWidth).show(ui);
@@ -117,7 +126,6 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let path = d.path.trim().to_string();
     if path.is_empty() {
         Text::new(tl!("Give the folder of a documentation bundle (it holds manifest.json).")).shade(Shade::Muted).show(ui);
-        ui.data_mut(|m| m.insert_temp(key, d));
         return;
     }
     let want = (path.clone(), d.query.trim().to_string(), d.parent.clone());
@@ -193,5 +201,4 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             }
         }
     }
-    ui.data_mut(|m| m.insert_temp(key, d));
 }

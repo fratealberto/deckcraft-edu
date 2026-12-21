@@ -77,8 +77,16 @@ fn source_key(source: &str) -> &'static str {
 
 /// The section, at the top of the Documentation pane.
 pub(crate) fn section(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
-    reimport(app, ui, d);
-    Text::new(tl!("Import Documentation")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+    if selected_page(app).is_some() {
+        crate::fields::section(ui, tl!("Selected documentation page"), "edu.docs.selected", true, |ui| reimport(app, ui, d));
+    } else {
+        d.reimport = None;
+    }
+    crate::fields::section(ui, tl!("Import Documentation"), "edu.docs.import", true, |ui| import(app, ui, d));
+}
+
+/// Choose a source, look a symbol up, pick sections and insert the page.
+fn import(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     if d.page.is_none() {
         // The steps, until the first lookup shows them in action.
         for step in [
@@ -261,7 +269,6 @@ fn reimport(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
         d.reimport = None;
         return;
     };
-    Text::new(tl!("Selected documentation page")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
     if Button::new(tl!("Check the Source")).tooltip(tl!("Look the page up again and list what changed")).show(ui).clicked() {
         d.reimport = Some((id, app.run("edu.docsReimport", json!({"id": id})).map_err(|e| e.to_string())));
     }

@@ -255,6 +255,13 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let tools = draft.tools.clone().unwrap_or_default();
     let path = text(&tools, "path");
     Text::new(format!("{} {path}", tl!("Settings file:"))).shade(Shade::Muted).show(ui);
+    crate::fields::section(ui, tl!("Your Tools"), "edu.tools.user", true, |ui| user_tools(app, ui, &mut draft, &tools));
+    crate::fields::section(ui, tl!("This presentation's tools"), "edu.tools.deck", true, |ui| deck_section(app, ui, &mut draft));
+    ui.data_mut(|d| d.insert_temp(key, draft));
+}
+
+/// The entries of the user's `tools.toml`: pick, edit, save, delete, test.
+fn user_tools(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft, tools: &Value) {
     crate::pane::select(
         ui,
         tl!("Show"),
@@ -385,8 +392,6 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
                 .show(ui);
         });
     }
-    deck_section(app, ui, &mut draft);
-    ui.data_mut(|d| d.insert_temp(key, draft));
 }
 
 /// The presentation's copy of its tools: embed it, see what you lack, import after confirming.
@@ -394,7 +399,6 @@ fn deck_section(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
     if app.session.active().is_none() {
         return;
     }
-    Text::new(tl!("This presentation's tools")).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
     if draft.deck.is_none() {
         draft.deck = Some(app.run("edu.deckTools", json!({})).map(|v| v["entries"].as_array().cloned().unwrap_or_default()).unwrap_or_default());
     }

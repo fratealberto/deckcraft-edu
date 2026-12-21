@@ -3,6 +3,8 @@
 //! ## What it does
 //! - [`editor`]: a multi-line source field with no side label, so it takes the pane's whole width;
 //!   while empty it shows a dimmed placeholder. Its accessible name stays the label.
+//! - [`section`]: a titled section that folds (craft's `Section`, as upstream's Format pane),
+//!   remembered per pane for the session (UX18b).
 //! - [`font`]: upstream's font box (the Home tab's), with a group pinned above the catalogue:
 //!   monospace families for code, or "the theme's fonts" (an empty value) for Markdown.
 //!
@@ -25,6 +27,7 @@ use craft::i18n::Word;
 use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft::ui::form::Field;
 use craft::ui::primitives::ColorRange;
+use craft::ui::sections::Section;
 use craft::ui::text::TextField;
 use deckcraft_ui_egui::tl;
 use egui::Ui;
@@ -45,6 +48,12 @@ pub(crate) fn editor(
         field = field.color_ranges(inks);
     }
     field.show(ui);
+}
+
+/// A titled section that folds, open at first when `open`; `salt` keeps its state apart from the
+/// other panes' sections.
+pub(crate) fn section(ui: &mut Ui, title: &'static str, salt: &'static str, open: bool, mut body: impl FnMut(&mut Ui)) {
+    Section::new(Word::plain(title)).id_salt(salt).initially_open(open).show(ui, |ui, _| body(ui));
 }
 
 /// What the font box lists above the catalogue.

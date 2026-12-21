@@ -145,8 +145,12 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft) {
-    FieldGroup::new(Word::plain(tl!("Diagram"))).show(ui, |ui, _| choices(ui, draft));
-    crate::fields::editor(ui, tl!("Diagram source"), tl!("Type the diagram's source here"), &mut draft.source, 14, None);
+    crate::fields::section(ui, tl!("Diagram"), "edu.diagram.style", true, |ui| {
+        FieldGroup::new(Word::plain(tl!("Diagram"))).show(ui, |ui, _| choices(ui, draft));
+    });
+    crate::fields::section(ui, tl!("Diagram source"), "edu.diagram.text", true, |ui| {
+        crate::fields::editor(ui, tl!("Diagram source"), tl!("Type the diagram's source here"), &mut draft.source, 14, None);
+    });
 }
 
 /// Language and renderer, in one group so their labels line up.

@@ -385,16 +385,20 @@ fn diff_inks(text: &str) -> Vec<ColorRange> {
 }
 
 fn form(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
-    crate::fields::editor(ui, tl!("Code"), tl!("Type or paste code here"), &mut draft.text, 12, None);
-    // Rewrites the draft only: the change shows in the field and is applied with Apply (D-050).
-    if Button::new(tl!("Reindent"))
-        .tooltip(TooltipSpec::new(tl!("Indent by nesting (brace languages) or rescale to 4 spaces per level")))
-        .show(ui)
-        .clicked()
-    {
-        draft.text = edu_code::indent::reindent(&draft.text, &draft.language, 4);
-    }
-    FieldGroup::new(Word::plain(tl!("Code Block"))).show(ui, |ui, _| settings(ui, draft, base));
+    crate::fields::section(ui, tl!("Code"), "edu.code.text", true, |ui| {
+        crate::fields::editor(ui, tl!("Code"), tl!("Type or paste code here"), &mut draft.text, 12, None);
+        // Rewrites the draft only: the change shows in the field and is applied with Apply (D-050).
+        if Button::new(tl!("Reindent"))
+            .tooltip(TooltipSpec::new(tl!("Indent by nesting (brace languages) or rescale to 4 spaces per level")))
+            .show(ui)
+            .clicked()
+        {
+            draft.text = edu_code::indent::reindent(&draft.text, &draft.language, 4);
+        }
+    });
+    crate::fields::section(ui, tl!("Code Block"), "edu.code.style", true, |ui| {
+        FieldGroup::new(Word::plain(tl!("Code Block"))).show(ui, |ui, _| settings(ui, draft, base));
+    });
 }
 
 /// The block's settings, in one group so their labels line up (UX4).

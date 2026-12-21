@@ -898,3 +898,13 @@ Entry format:
 - Checked in the app: Bold, accent 2, Underline in a row on one selection; font list (Ubuntu
   Mono); Esc → slide shows bold orange underlined words and the mono item. Tests: toggles, span
   merge + parse, lists + clear, every byte range of a UTF-8 text. Refs: F6, P5.6, D-069.
+
+## 2026-12-21 — UX18b pane sections, one tab row
+- `fields::section` = craft `Section::new` (as upstream's Format pane) with a per-pane salt;
+  Code, Markdown, Diagram, Console, Launch, Docs (selected page, import, docsets, bundle — the
+  bundle folded at first) and Tools (your tools, the presentation's tools) use it; the bodies
+  that returned early became functions (`docs_pane::bundle`, `import_docs::import`,
+  `tools_pane::user_tools`). The tab `Segmented` sits in a compact `Bar`, so the seven tabs keep
+  one line at the default pane width. Docs pane: the first docsets read goes through
+  `session.execute` (no status-bar error when no folder is set) with a hint instead.
+- Checked in the app (demo deck): Code, Docs and Tools tabs. Refs: F14b, UX18b.

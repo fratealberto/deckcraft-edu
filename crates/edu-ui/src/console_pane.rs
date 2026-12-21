@@ -40,12 +40,14 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     let blocks = crate::labels::blocks(app);
     let mut source = data["source"].as_u64().map(|s| s.to_string()).unwrap_or_default();
     let before = source.clone();
-    FieldGroup::new(Word::plain(tl!("Console"))).show(ui, |ui, _| {
-        let mut entries: Vec<Entry<String>> = blocks.iter().map(|(b, name)| Entry::new(b.to_string(), name.clone())).collect();
-        if !blocks.iter().any(|(b, _)| b.to_string() == source) {
-            entries.insert(0, Entry::new(source.clone(), tl!("A block not on this slide")));
-        }
-        crate::pane::select(ui, tl!("Runs"), &mut source, &entries);
+    crate::fields::section(ui, tl!("Console"), "edu.console.form", true, |ui| {
+        FieldGroup::new(Word::plain(tl!("Console"))).show(ui, |ui, _| {
+            let mut entries: Vec<Entry<String>> = blocks.iter().map(|(b, name)| Entry::new(b.to_string(), name.clone())).collect();
+            if !blocks.iter().any(|(b, _)| b.to_string() == source) {
+                entries.insert(0, Entry::new(source.clone(), tl!("A block not on this slide")));
+            }
+            crate::pane::select(ui, tl!("Runs"), &mut source, &entries);
+        });
     });
     if source != before
         && let Ok(block) = source.parse::<u32>()
