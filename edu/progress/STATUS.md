@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 evening (preview feedback 2: UX14–UX20, UX18b done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-21 evening (preview feedback 2 done; previews at 8cf35c60) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -9,10 +9,12 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-Previews next (author 2026-12-21 "si prosegui": UX19, UX20, UX18b done). Sub-steps:
-- [ ] a. `check.sh --full`; Linux release, Windows (`edu/scripts/build-windows.sh`), web (trunk) into `~/edu-preview`
-- [ ] b. demo deck: figures slide (matplotlib, `figures = true`), format bar slide, labels; regenerate with `/tmp/educheck/gen/gen_demo.py`
-- [ ] c. ready tools.toml for Windows (`%APPDATA%\deckcraft-edu\tools.toml`) and Linux/WSL, README in `demo/`
+Previews built at 8cf35c60 (2026-12-21 evening) in `~/edu-preview`, waiting for the author's test
+on Windows, Linux and web:
+- [x] a. `check.sh --full` passed (8 steps); linux, windows (`build-windows.sh`), web (trunk) copied
+- [x] b. demo deck: 12 slides (11 figures from matplotlib, 12 format bar), generator `/tmp/educheck/gen/gen_demo.py`
+- [x] c. `config/tools-windows.toml` (→ `%APPDATA%\deckcraft-edu\tools.toml`), `config/tools-linux.toml`
+  (+ `config/xdg/` to try without touching the user's file); `demo/README.txt` explains both
 Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 - [x] P3.0 Showcase deck `edu/examples/showcase.cmds` (+ `src/lesson.py`); `edu/examples/build-demo.sh --open`
   builds `target/edu-demo/` and opens it. Grow it at every step (replace the placeholder slide).
@@ -116,13 +118,10 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-Author feedback 2 (2026-12-21 evening, ROADMAP "Preview feedback 2"): UX14 fixes, UX15 Edu tabs,
-UX16 labels + Console tab, UX17 code palettes, UX18 interface themes done; previews rebuilt at
-6d4d36a1 in `~/edu-preview` (demo generator: `/tmp/educheck/gen/gen_demo.py <cli>`, not in repo).
-Next, in order:
-A. UX19 figures from code: done (D-068 as built).
-B. UX20 = P5.6 format bar: done (D-069).
-C. UX18b pane sections and one tab row: done.
+Wait for the author's feedback on the previews in `~/edu-preview` (BUILD_COMMIT 8cf35c60): Windows
+(`windows/deckcraft.exe` + `config/tools-windows.toml`), Linux (`linux/deckcraft`, `config/`), web
+(`web/serve.sh`). Then, unless the feedback says otherwise: UX13 kroki.io option (ask before sending
+anything to kroki.io), P5.5 scroll, upstream sync (last 2026-12-19, due), Phase 6b.
 0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
    upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
    ROADMAP "Final to-do list". No upstream reports are filed for now (author).

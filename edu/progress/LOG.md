@@ -908,3 +908,13 @@ Entry format:
   one line at the default pane width. Docs pane: the first docsets read goes through
   `session.execute` (no status-bar error when no folder is set) with a hint instead.
 - Checked in the app (demo deck): Code, Docs and Tools tabs. Refs: F14b, UX18b.
+
+## 2026-12-21 — Previews for Windows, Linux and web (8cf35c60)
+- `check.sh --full`: all 8 steps pass. Built Linux release, Windows (`build-windows.sh`), web
+  (trunk) into `~/edu-preview`; demo deck regenerated with slides 11 (matplotlib figure made by a
+  run, runner `figures = true`) and 12 (format bar); README updated.
+- Ready configs (outside the repo): `config/tools-windows.toml` (Windows paths of the author's
+  envs, WSL envs through wsl.exe, runner `python` with figures, docsets on D:, man/pydoc) and
+  `config/tools-linux.toml` (+ `config/xdg/` for a trial without touching the user's file). Both
+  parsed by `edu.tools`; the Linux one finds the D: docsets. Re-ran slide 11 in the preview app:
+  the figure is replaced in place, "Used by: con#2, fig#1".
