@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Convert to Code Block / Markdown Text / Text Box** in the context menu of a text box,
+  Markdown or code element (`edu.convert`): the text and the place are kept, one undo brings the
+  old element back. A code block becomes a fenced Markdown block and back.
 - Edu panes: labels and fields line up in one column; the code, Markdown and diagram source
   fields use the pane's whole width and show a hint while empty; **Font** is the Home tab's font
   box, with monospace fonts first for code and "The theme's fonts" first for Markdown.

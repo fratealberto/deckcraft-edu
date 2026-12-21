@@ -157,3 +157,34 @@ fn a_deck_themed_block_takes_the_new_theme_colours_when_redrawn() {
     assert_eq!(s.execute("edu.redraw", &json!({"ids": [id]})).unwrap()["redrawn"], json!([id]));
     assert!(svg(&s, &id).contains("#141820"), "redrawn on the new background");
 }
+
+#[test]
+fn a_text_box_becomes_a_code_block_in_its_place_and_one_undo_brings_it_back() {
+    let mut s = session();
+    let made = s.execute("insert.textBox", &json!({"text": "x = 1\nprint(x)", "rect": [60, 80, 300, 90]})).unwrap();
+    let before = s.doc().unwrap().current_slide().unwrap().shapes.len();
+    let place = shape(&s, &made["id"]).xfrm.unwrap();
+    let code = s.execute("edu.convert", &json!({"id": made["id"], "to": "code", "language": "python"})).unwrap();
+    let block = shape(&s, &code["id"]);
+    let data: CodeData = serde_json::from_value(element::read(&block).unwrap().unwrap().data).unwrap();
+    assert_eq!((data.text.as_str(), data.language.as_str()), ("x = 1\nprint(x)", "python"));
+    let at = block.xfrm.unwrap();
+    assert!((at.x, at.y) == (place.x, place.y), "same place: {at:?} vs {place:?}");
+    assert_eq!(s.doc().unwrap().current_slide().unwrap().shapes.len(), before, "the text box is gone");
+    s.execute("edit.undo", &json!({})).unwrap();
+    let shapes = &s.doc().unwrap().current_slide().unwrap().shapes;
+    assert_eq!(shapes.len(), before);
+    assert!(shapes.iter().any(|x| x.id.0 as u64 == made["id"].as_u64().unwrap()), "one undo restores the text box");
+}
+
+#[test]
+fn markdown_and_code_convert_through_a_fenced_block() {
+    let mut s = session();
+    let id = insert(&mut s, "def f():\n    return 1\n");
+    let md = s.execute("edu.convert", &json!({"id": id, "to": "markdown"})).unwrap();
+    let text = element::read(&shape(&s, &md["id"])).unwrap().unwrap().data["text"].as_str().unwrap().to_string();
+    assert!(text.starts_with("```py\n") && text.ends_with("\n```"), "{text}");
+    let back = s.execute("edu.convert", &json!({"id": md["id"], "to": "code"})).unwrap();
+    let data: CodeData = serde_json::from_value(element::read(&shape(&s, &back["id"])).unwrap().unwrap().data).unwrap();
+    assert_eq!((data.language.as_str(), data.text.as_str()), ("py", "def f():\n    return 1"));
+}

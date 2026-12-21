@@ -5,7 +5,8 @@
 //! apps call it at the top of `main`. The crate also holds the commands that work on all kinds:
 //! - `edu.check` lists the Edu elements whose pictures are out of date (lost SVG, resized or
 //!   cropped in another app, old payload version) and those that can't be read;
-//! - `edu.refresh` redraws them from their payloads, in one undo step.
+//! - `edu.refresh` redraws them from their payloads, in one undo step;
+//! - `edu.convert` turns a text box, Markdown text or code block into another of them (`convert`).
 //!
 //! Nothing is repaired on open (D-034): the GUI runs `edu.check` and asks the user first.
 //!
@@ -21,6 +22,8 @@
 //! - `xtask/src/layers.rs` (seam S6): layer L6, after `edu-code` in `INTRA_LAYER_ORDER`.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
+
+mod convert;
 
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
 use deckcraft_engine::model::ShapeId;
@@ -106,6 +109,7 @@ fn specs() -> Vec<CommandSpec> {
             journal: true,
             undoable: true,
         },
+        convert::spec(),
     ]
 }
 

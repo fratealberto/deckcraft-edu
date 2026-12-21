@@ -423,6 +423,7 @@ touch points), see [LIBRARIES.md](LIBRARIES.md).
 | `edu.sourceStatus` | — | `{blocks: [{slide, id, path, select, file: ok/changed/relinked/missing/broken, detail, edited}]}` |
 | `edu.refreshSource` | `ids?`, `force?` | `{refreshed, unchanged, skipped: [{id, reason}]}`, one undo step |
 | `edu.redraw` | `ids?` | `{redrawn}`, one undo step (edu-app, D-041) |
+| `edu.convert` | `id`, `to` (`code`/`markdown`/`text`), `language?` | `{id}`: a text box, Markdown or code element replaced in place by the other kind, text kept (Markdown ↔ code through one fenced block), one undo step (edu-app, UX7) |
 | `edu.presets` | — | `{presets, used: {name: [id]}}` (edu-app) |
 | `edu.setPreset` | `name`, `style` (null deletes) | `{name, redrawn}`, one undo step (edu-app, D-039) |
 | `edu.writeSource` | `id`, `confirm?` | `{path, changed, diff, written}`; writes only with `confirm` (D-038) |

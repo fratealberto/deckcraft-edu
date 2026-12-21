@@ -89,7 +89,7 @@
 - [x] UX4 (2026-12-21; also Markdown, Diagram, Launch panes: craft `FieldGroup`) Code Block pane layout: labels and options aligned in one label column, consistent widths
 - [x] UX5 (2026-12-21; Diagram source too) Code field with no side label (full pane width) and a semi-transparent placeholder ("Type or paste code") while empty; accessible name kept. Same for the Markdown pane's text field
 - [x] UX6 (2026-12-21; Markdown too, with "The theme's fonts" first) Font picker for the code font (reuse upstream's font list/dialog; monospace fonts first)
-- [ ] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
+- [x] UX7 Context menu on a text box / Markdown / code element: convert text or Markdown ↔ code block (text kept, undoable)
 - [ ] UX8 Tools menu **Import Tools from File…**: read an external `tools.toml` and embed its entries in the deck (deck copy only, never the user's file); show the commands first (C5)
 - [ ] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
 - [x] UX11 Launch pane: **Browse…** for the program file (UX3)

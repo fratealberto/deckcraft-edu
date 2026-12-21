@@ -735,3 +735,12 @@ Entry format:
   `FieldGroup`, so labels share one column; Reindent moved under the code.
 - Checked in the app: aligned columns, placeholders, the font list opens with Monospace first and a
   pick replaces the family. Refs: F8, UX4, UX5, UX6.
+
+## 2026-12-21 — UX7 convert menu
+- `edu-app/src/convert.rs`: `edu.convert {id, to, language?}` reads the element (Edu payload or the
+  shape's plain text), inserts the other kind at the same rect through `edu.insertCode` /
+  `edu.insertMarkdown` / `insert.textBox`, deletes the old one; one undo step (nested commands, as
+  `edit.paste`). Markdown that is exactly one fenced block becomes its code and language.
+- `edu-ui/src/convert.rs`: the shape context menu offers the two other kinds for one selected element.
+- Tests: text box → code block → one undo restores; Markdown ↔ code through a fenced block. Checked
+  in the app (right-click a text box → Convert to Code Block). Refs: F2, F3, UX7.

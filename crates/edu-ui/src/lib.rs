@@ -40,6 +40,7 @@
 
 mod browse;
 mod console;
+mod convert;
 mod diag_pane;
 mod docs_pane;
 mod fields;
@@ -81,6 +82,7 @@ fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     diag_pane::menu(app, ui);
     console::menu(app, ui);
     launch::menu(app, ui);
+    convert::menu(app, ui);
 }
 
 fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace) {
