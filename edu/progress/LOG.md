@@ -842,3 +842,17 @@ Entry format:
   the app (Docs tab open → select the code block → Code tab). Refs: F14b, D-065.
 - Noticed: the demo's slide 1 shows its layout's empty title placeholders behind the text (fix in
   the demo generator).
+
+## 2026-12-21 — UX16 labels and the Console tab
+- `edu-core::label`: prefixes per kind, lowest free `prefix#n` in the deck, automatic names
+  (`Code 265`) told from chosen ones; inserts of code, Markdown/docs, diagram, console and launch
+  name the shape with it. `edu.labelElements` (edu-app) relabels automatic names, one undo step.
+- `edu-ui::labels`: Label field on top of every tab (`shape.rename` on Enter or leaving; a used
+  label refused with a note; refilled when the name changes elsewhere), "Used by" for code
+  blocks, the tag over the selection (`paint_overlay`, accent fill, `Ink::OnDark` caption).
+  `console_pane` (Console tab): Runs = a code block of the slide by label → `edu.updateConsole
+  {source}` (checked to be a code block). Edu tab ▸ Label All.
+- Checked in the app on the demo's slide 2: tags, Console tab follows the selection, rename to
+  `output`, `code#1` refused, "Used by: output". Test: labels at insert, relabel keeps chosen
+  names, undo. Note: seven tabs wrap to two rows at the default pane width (icons; acceptable).
+  Refs: F14c, D-066.

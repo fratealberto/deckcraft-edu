@@ -41,12 +41,14 @@
 
 mod browse;
 mod console;
+mod console_pane;
 mod convert;
 mod diag_pane;
 mod docs_pane;
 mod fields;
 pub mod fit;
 mod import_docs;
+mod labels;
 mod launch;
 mod md_pane;
 mod overlay;
@@ -86,6 +88,7 @@ fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craf
     console::canvas(app, ui, space);
     launch::canvas(app, ui, space);
     overlay::canvas(app, ui, space);
+    labels::canvas(app, ui, space);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {

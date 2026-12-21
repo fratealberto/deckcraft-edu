@@ -27,6 +27,7 @@
 
 pub mod element;
 pub mod fallback;
+pub mod label;
 pub mod registry;
 pub mod repair;
 pub mod settings;

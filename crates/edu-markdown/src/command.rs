@@ -201,12 +201,7 @@ fn insert_as(s: &mut Session, p: &Value, cmd: &'static str, element: &'static st
     let (pictures, notes) = draw(cmd, &cx, &data)?;
     let id = s.edit(|doc, sel| {
         let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(cmd, "the presentation has no room for more objects"))?);
-        let mut shape = Shape {
-            id,
-            name: format!("{} {}", if element == kind::DOCS_KIND { "Documentation" } else { "Markdown" }, id.0),
-            xfrm: Some(xfrm),
-            ..Default::default()
-        };
+        let mut shape = Shape { id, name: edu_core::label::next(doc, element).unwrap_or_default(), xfrm: Some(xfrm), ..Default::default() };
         shape.kind = ShapeKind::Picture { fill: PictureFill::default() };
         dress(doc, cmd, &mut shape, element, &data, pictures)?;
         deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(cmd, "no slide"))?.push(shape);

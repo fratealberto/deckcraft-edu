@@ -110,7 +110,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             UPDATE,
             "Update Console",
-            "{id: console id, runner?, env?, size?: pt, font?, rect?: [x,y,w,h] (default: the shape's size)} → {id}",
+            "{id: console id, source?: code block id it runs (same slide), runner?, env?, size?: pt, font?, rect?: [x,y,w,h] (default: the shape's size)} → {id}",
             has_slide,
             update,
             true,
@@ -298,7 +298,8 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             };
             s.edit(|doc, sel| {
                 let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(RUN, "the presentation has no room for more objects"))?);
-                let mut shape = Shape { id, name: format!("Console {}", id.0), xfrm: Some(xfrm), ..Default::default() };
+                let mut shape =
+                    Shape { id, name: edu_core::label::next(doc, kind::KIND).unwrap_or_default(), xfrm: Some(xfrm), ..Default::default() };
                 shape.kind = ShapeKind::Picture { fill: PictureFill::default() };
                 dress(doc, RUN, &mut shape, &data)?;
                 deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(RUN, "no slide"))?.push(shape);
@@ -447,6 +448,11 @@ fn update(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let id = id_param(UPDATE, p)?;
     let (shape, data) = find(s, UPDATE, id, kind::KIND)?;
     let mut data: ConsoleData = serde_json::from_value(data).map_err(|e| bad(UPDATE, e))?;
+    if let Some(block) = p.get("source").filter(|v| !v.is_null()) {
+        let block = block.as_u64().and_then(|b| u32::try_from(b).ok()).ok_or_else(|| bad(UPDATE, "`source` must be a code block id"))?;
+        find(s, UPDATE, block, edu_code::kind::KIND)?;
+        data.source = block;
+    }
     if let Some(r) = string(UPDATE, p, "runner")? {
         data.runner = r;
     }

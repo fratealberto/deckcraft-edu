@@ -105,6 +105,9 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         if big_button(ui, Icon::Palette, tl!("Redraw All"), tl!("Redraw All Edu Elements"), true) {
             report(app, "edu.redraw", "redrawn", tl!("Edu elements redrawn:"));
         }
+        if big_button(ui, Icon::AltText, tl!("Label All"), tl!("Give Edu elements with automatic names a label (code#1, md#1…)"), true) {
+            report(app, "edu.labelElements", "labelled", tl!("Edu elements labelled:"));
+        }
     });
 }
 

@@ -37,8 +37,9 @@ use egui::Ui;
 use serde_json::json;
 
 /// The tabs, in order: pane id, icon, label.
-const TABS: [(&str, Icon, &str); 6] = [
+const TABS: [(&str, Icon, &str); 7] = [
     (crate::pane::ID, Icon::Macros, "Code"),
+    (crate::console_pane::ID, Icon::Play, "Console"),
     (crate::md_pane::ID, Icon::TextBox, "Markdown"),
     (crate::diag_pane::ID, Icon::SmartArt, "Diagram"),
     (crate::launch::ID, Icon::Action, "Launch"),
@@ -52,6 +53,7 @@ const TITLE: &str = "Edu";
 /// The Edu panes, for the extension's `panes`.
 pub(crate) const PANES: &[ExtensionPane] = &[
     ExtensionPane { id: crate::pane::ID, title: TITLE, body: code },
+    ExtensionPane { id: crate::console_pane::ID, title: TITLE, body: console },
     ExtensionPane { id: crate::md_pane::ID, title: TITLE, body: markdown },
     ExtensionPane { id: crate::diag_pane::ID, title: TITLE, body: diagram },
     ExtensionPane { id: crate::launch::ID, title: TITLE, body: launch },
@@ -62,6 +64,11 @@ pub(crate) const PANES: &[ExtensionPane] = &[
 fn code(app: &mut SlideApp, ui: &mut Ui) {
     row(app, ui, crate::pane::ID);
     crate::pane::body(app, ui);
+}
+
+fn console(app: &mut SlideApp, ui: &mut Ui) {
+    row(app, ui, crate::console_pane::ID);
+    crate::console_pane::body(app, ui);
 }
 
 fn markdown(app: &mut SlideApp, ui: &mut Ui) {
@@ -98,6 +105,7 @@ fn row(app: &mut SlideApp, ui: &mut Ui, current: &'static str) {
         show(app, id);
     }
     ui.add_space(ui.spacing().item_spacing.y);
+    crate::labels::field(app, ui);
 }
 
 fn show(app: &mut SlideApp, id: &str) {
@@ -114,6 +122,7 @@ pub(crate) fn tab_of(kind: &str) -> Option<&'static str> {
         edu_markdown::kind::DOCS_KIND => crate::docs_pane::ID,
         edu_diagram::kind::KIND => crate::diag_pane::ID,
         edu_console::launch::KIND => crate::launch::ID,
+        edu_console::kind::KIND => crate::console_pane::ID,
         _ => return None,
     })
 }

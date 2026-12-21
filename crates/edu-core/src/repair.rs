@@ -172,7 +172,7 @@ fn walk<'a>(shapes: &'a [Shape], visit: &mut impl FnMut(&'a Shape)) {
     }
 }
 
-fn find_mut(shapes: &mut [Shape], id: ShapeId) -> Option<&mut Shape> {
+pub(crate) fn find_mut(shapes: &mut [Shape], id: ShapeId) -> Option<&mut Shape> {
     for shape in shapes {
         if shape.id == id {
             return Some(shape);

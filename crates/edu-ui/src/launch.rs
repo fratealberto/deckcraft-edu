@@ -349,16 +349,7 @@ impl Draft {
 
 /// The code blocks of the current slide: id and first line, for the Program choice (UX10).
 fn slide_blocks(app: &SlideApp) -> Vec<(u32, String)> {
-    let Some(slide) = app.session.active().and_then(|d| d.current_slide()) else { return vec![] };
-    slide
-        .shapes
-        .iter()
-        .filter_map(|s| {
-            let e = edu_core::element::read(s).ok().flatten().filter(|e| e.kind == edu_code::kind::KIND)?;
-            let first = e.data["text"].as_str().unwrap_or_default().lines().find(|l| !l.trim().is_empty()).unwrap_or_default().trim().to_string();
-            Some((s.id.0, first))
-        })
-        .collect()
+    crate::labels::blocks(app)
 }
 
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {

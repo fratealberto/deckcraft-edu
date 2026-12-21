@@ -44,6 +44,7 @@ const REFRESH: &str = "edu.refresh";
 const PRESETS: &str = "edu.presets";
 const REDRAW: &str = "edu.redraw";
 const SET_PRESET: &str = "edu.setPreset";
+const LABEL: &str = "edu.labelElements";
 
 /// Make every Edu kind and command known. Call it once, before the first command runs.
 pub fn register() -> Result<(), &'static str> {
@@ -113,6 +114,17 @@ fn specs() -> Vec<CommandSpec> {
             undoable: true,
         },
         convert::spec(),
+        CommandSpec {
+            id: LABEL,
+            label: "Label Edu Elements",
+            menu: &[],
+            shortcut: None,
+            params: "{} → {labelled: [id]} (elements with an automatic name such as `Code 265` get `code#1`, `md#1`…; names you chose stay; one undo step)",
+            enabled: has_doc,
+            run: label_elements,
+            journal: true,
+            undoable: true,
+        },
     ]
     .into_iter()
     .chain(import_docs::specs())
@@ -216,6 +228,14 @@ fn check(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
 /// The Edu elements among `shapes`, inside groups too.
 fn count(shapes: &[deckcraft_engine::model::Shape]) -> usize {
     shapes.iter().map(|x| usize::from(edu_core::element::is_element(x) || edu_core::element::is_stripped(x)) + count(x.children())).sum()
+}
+
+fn label_elements(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
+    if edu_core::label::plan(&s.doc()?.doc).is_empty() {
+        return Ok(json!({"labelled": []}));
+    }
+    let done = s.edit(|doc, _| Ok(edu_core::label::automatic_to_labels(doc)))?;
+    Ok(json!({"labelled": done.iter().map(|id| id.0).collect::<Vec<_>>()}))
 }
 
 fn refresh(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {

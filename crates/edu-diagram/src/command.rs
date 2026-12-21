@@ -155,7 +155,7 @@ fn insert(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     });
     let id = s.edit(|doc, sel| {
         let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(INSERT, "the presentation has no room for more objects"))?);
-        let mut shape = Shape { id, name: format!("Diagram {}", id.0), xfrm: Some(xfrm), ..Default::default() };
+        let mut shape = Shape { id, name: edu_core::label::next(doc, crate::kind::KIND).unwrap_or_default(), xfrm: Some(xfrm), ..Default::default() };
         shape.kind = ShapeKind::Picture { fill: PictureFill::default() };
         dress(doc, INSERT, &mut shape, &data, pictures)?;
         deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(INSERT, "no slide"))?.push(shape);

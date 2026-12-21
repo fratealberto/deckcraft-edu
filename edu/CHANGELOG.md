@@ -19,6 +19,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Labels**: every new Edu element gets a short label (`code#1`, `md#1`, `doc#1`, `diag#1`,
+  `con#1`, `run#1`), its shape name; the selected element shows it in a small tag over its corner.
+  Each Edu tab has a **Label** field to rename it (a label already used is refused). A code block's
+  tab says which consoles and launch buttons use it (**Used by**). Edu tab ▸ **Label All** gives
+  labels to elements made before (`edu.labelElements`).
+- **Console tab**: choose which code block of the slide a console runs (**Runs**, by label);
+  `edu.updateConsole` takes `source`. The launch pane's code block choice shows labels too.
 - **One Edu pane with tabs** (Code, Markdown, Diagram, Launch, Docs, Tools): every Edu pane now
   shows the tab row and opens in the same place. While it is open, selecting an Edu element brings
   its tab forward; a double-click on an Edu element opens the pane on its tab (and edits code,

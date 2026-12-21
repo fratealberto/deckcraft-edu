@@ -101,7 +101,7 @@
 ## Preview feedback 2 (author, 2026-12-21 evening)
 - [x] UX14 Docsets folder: status always "0 docsets", Import list not refreshed after Save (+ **Refresh Lists**); docset pages from the author's real docsets (numpydoc parameters, signature language, `printf` ranking); Runner/Environment lists include trusted deck tools; Import section shows its steps
 - [x] UX15 (2026-12-21, `edu-ui/src/tabs.rs`) One **Edu pane with tabs** (Code, Markdown, Diagram, Console, Launch, Documentation, Tools); the selected Edu element brings its tab forward; double-click opens it (F14b, D-065)
-- [ ] UX16 **Labels**: shape names `code#1`, `md#1`… given at insert (unique), a tag over the selected element in the editor, a **Label** field in each tab (`shape.rename`); console / launch / figure pick their code block **by label** (F14c, D-066)
+- [x] UX16 (2026-12-21, `edu-core/src/label.rs`, `edu-ui/src/labels.rs`, `console_pane.rs`) **Labels**: shape names `code#1`, `md#1`… given at insert (unique), a tag over the selected element in the editor, a **Label** field in each tab (`shape.rename`); console / launch / figure pick their code block **by label** (F14c, D-066)
 - [ ] UX17 Code-block palettes: Solarized light/dark and light/dark per hue (blue, green, amber, violet, rose), contrast-checked (F8b, D-067)
 - [ ] UX18 Edu application themes (theme files in several hues, rounder, compact, stronger accents) and `edu.installThemes`; Edu panes in titled collapsible groups (F8b, D-067)
 - [ ] UX19 Figures from code: `edu.figure` element, runner `figures = true`, matplotlib capture through `EDU_FIGURES` and `MPLBACKEND=Agg` + a `plt.show` hook; newest figure into the linked element after each run (F5g, D-068)

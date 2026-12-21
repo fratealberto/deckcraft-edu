@@ -235,3 +235,20 @@ fn an_imported_page_is_reimported_only_when_confirmed() {
     edu_tools::config::set_override(None);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn new_elements_get_free_labels_and_only_automatic_names_are_relabelled() {
+    let mut s = session();
+    let a = insert(&mut s, "a = 1");
+    let b = insert(&mut s, "b = 2");
+    assert_ne!(shape(&s, &a).name, shape(&s, &b).name);
+    assert!(shape(&s, &a).name.starts_with("code#") && shape(&s, &b).name.starts_with("code#"));
+    tamper(&mut s, &a, |x| x.name = "Code 77".into());
+    tamper(&mut s, &b, |x| x.name = "sorting".into());
+    let r = s.execute("edu.labelElements", &json!({})).unwrap();
+    assert_eq!(r["labelled"], json!([a]));
+    assert!(shape(&s, &a).name.starts_with("code#"));
+    assert_eq!(shape(&s, &b).name, "sorting");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(shape(&s, &a).name, "Code 77");
+}
