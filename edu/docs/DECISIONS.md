@@ -1001,3 +1001,20 @@ Date: 2026-12-22 · Refs: F10, F11, P6.1 · decided while building (author away;
   layout already gives glyph outlines) written through upstream's `pdf` crate; (b) HTML first
   (P6.2), with PDF from the browser's print; (c) chapters as a "notes page" PDF from upstream's
   notes layout, extended.
+
+## D-080 — Lesson web page (P6.2, first part, as built)
+Date: 2026-12-22 · Refs: F10, P6.2, D-079 · decided while building (author away; review welcome)
+- **One `index.html`** plus `slides/slide-NNN.png` in a new or empty folder: contents (chapters =
+  sections), then per visible slide its picture (upstream `render_png`, 1.5 px/pt by default), its
+  speaker notes and its Edu elements' text. Hidden slides are left out. One page, not a site:
+  simplest to send, print or put on a course page; a multi-page site can come with P6.6/F11b.
+- **Notes are Markdown**, read by `edu-markdown`'s own parser and written as HTML by our writer, so
+  notes, slides and the HTML agree (same formula markers, same inline HTML subset; anything else is
+  shown escaped as code). No HTML writer dependency. Formulas: `edu-math` paths as inline SVG sized
+  in em (`currentColor`, `role="img"`, the source as `aria-label`); one that can't be typeset stays
+  as source and is listed in the answer's `unset` and the status bar. Links keep only their text
+  (the parser keeps no URL; to add when needed).
+- **Code blocks** keep their theme and highlighted lines (bands); their language in the summary.
+  A short inline script adds **Copy** buttons (F10 allows script in exported output); without it the
+  page is complete. No run buttons yet: the page says code runs in the desktop app (P4.7 adds them).
+- Markdown and documentation elements are collapsible (`<details>`), open on print.

@@ -8,6 +8,7 @@ use crate::lesson::lesson;
 
 const MODEL: &str = "edu.lessonModel";
 const FOLDER: &str = "edu.exportLessonFolder";
+const HTML: &str = "edu.exportLessonHtml";
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -30,6 +31,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             params: "{path: a new or empty folder} → {folder, deck, copied: [path], missing?: [path], outside?: [path]} (desktop; the saved presentation as it is now, plus the files its Edu elements use at the same relative paths; paths outside the deck's folder are listed, not copied)",
             enabled: has_doc,
             run: folder,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: HTML,
+            label: "Export Lesson as Web Page",
+            menu: &[],
+            shortcut: None,
+            params: "{path: a new or empty folder, scale?: slide picture pixels per point (default 1.5)} → {folder, index, slides, unset: [{source, reason}], warning?} (desktop; index.html with contents, each visible slide's picture, its notes as text with formulas, its code blocks highlighted with a Copy button and its Markdown and documentation text; code runs only in the desktop app)",
+            enabled: has_doc,
+            run: html,
             journal: false,
             undoable: false,
         },
@@ -72,4 +84,39 @@ fn folder(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(target_arch = "wasm32")]
 fn folder(_: &mut Session, _: &Value) -> Result<Value> {
     Err(bad(FOLDER, "the web build can't write folders: export the lesson folder from the desktop app"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn html(s: &mut Session, p: &Value) -> Result<Value> {
+    use std::path::Path;
+    let to = p.get("path").and_then(Value::as_str).filter(|t| !t.is_empty()).ok_or_else(|| bad(HTML, "`path` must name a folder"))?;
+    let scale = p.get("scale").and_then(Value::as_f64).unwrap_or(1.5);
+    if !(0.25..=4.0).contains(&scale) {
+        return Err(bad(HTML, "`scale` must be between 0.25 and 4"));
+    }
+    let d = s.doc()?;
+    let lesson = lesson(&d.doc, &d.title());
+    let colors = edu_core::settings::Context::of(&d.doc).ok().and_then(|cx| cx.colors);
+    let page = crate::html::page(&lesson, &d.doc, colors);
+    let to = Path::new(to);
+    crate::folder::fresh(to).map_err(|e| bad(HTML, e))?;
+    std::fs::create_dir_all(to.join("slides")).map_err(|e| bad(HTML, e))?;
+    let shown: Vec<usize> = lesson.chapters.iter().flat_map(|c| &c.slides).filter(|s| !s.hidden).map(|s| s.index).collect();
+    for &i in &shown {
+        let (png, ..) = deckcraft_engine::cmd::file::render_png(&d.doc, i, scale, false);
+        std::fs::write(to.join(crate::html::picture_name(i)), png).map_err(|e| bad(HTML, e))?;
+    }
+    let index = to.join("index.html");
+    std::fs::write(&index, &page.html).map_err(|e| bad(HTML, e))?;
+    let unset: Vec<Value> = page.unset.iter().map(|(source, reason)| json!({"source": source, "reason": reason})).collect();
+    let mut answer = json!({"folder": to.display().to_string(), "index": index.display().to_string(), "slides": shown.len(), "unset": unset});
+    if let Some((source, reason)) = page.unset.first() {
+        answer["warning"] = json!(format!("{} formula(s) in the notes shown as source; first: ${source}$: {reason}", page.unset.len()));
+    }
+    Ok(answer)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn html(_: &mut Session, _: &Value) -> Result<Value> {
+    Err(bad(HTML, "the web build can't write folders: export the web page from the desktop app"))
 }

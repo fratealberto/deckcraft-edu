@@ -7,7 +7,8 @@
 //!   Documentation pane) and tools from a file (the Tools pane, which lists what they run first).
 //! - **Export**: the selected element's source, or its picture as SVG or PNG
 //!   (`edu.exportElement`, desktop), the presentation as PDF (upstream's export), and the
-//!   lesson folder: the saved deck and the files its elements use (`edu.exportLessonFolder`, desktop).
+//!   lesson folder: the saved deck and the files its elements use (`edu.exportLessonFolder`, desktop),
+//!   and the lesson as a web page (`edu.exportLessonHtml`, desktop).
 //!
 //! ## Libraries used and why
 //! `craft` menus and its host files service, the one upstream's Open and Export use.
@@ -41,6 +42,7 @@ enum Action {
     Markdown,
     Export { id: u32, format: &'static str },
     LessonFolder,
+    LessonHtml,
 }
 
 /// Picks waiting for an answer, with the context whose host asked.
@@ -95,6 +97,10 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
         let saved = app.session.active().is_some_and(|d| d.path.is_some());
         if item(ui, tl!("Lesson Folder…"), desktop && saved) {
             pick(ui, PickRequest::folder("edu.exportLessonFolder"), Action::LessonFolder);
+            cx.request_close();
+        }
+        if item(ui, tl!("Lesson as Web Page…"), desktop && app.session.active().is_some()) {
+            pick(ui, PickRequest::folder("edu.exportLessonHtml"), Action::LessonHtml);
             cx.request_close();
         }
     });
@@ -198,6 +204,16 @@ fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Contex
             let Some(path) = paths.first() else { return };
             match app.run("edu.exportLessonFolder", json!({"path": path.to_string_lossy()})) {
                 Ok(r) => app.set_status(lesson_status(&r)),
+                Err(e) => app.set_status(e),
+            }
+        }
+        (Picked::Paths(paths), Action::LessonHtml) => {
+            let Some(path) = paths.first() else { return };
+            match app.run("edu.exportLessonHtml", json!({"path": path.to_string_lossy()})) {
+                Ok(r) => match r["warning"].as_str() {
+                    Some(w) => app.set_status(w.to_string()),
+                    None => app.set_status(format!("{} {}", tl!("Web page written:"), r["index"].as_str().unwrap_or_default())),
+                },
                 Err(e) => app.set_status(e),
             }
         }

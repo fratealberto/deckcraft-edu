@@ -35,13 +35,7 @@ pub fn inside(path: &str) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn pack<'a>(deck: &[u8], deck_name: &str, from: &Path, files: impl IntoIterator<Item = &'a String>, to: &Path) -> Result<Packed, String> {
     let shown = |p: &Path| p.display().to_string();
-    if to.exists() {
-        let mut entries = std::fs::read_dir(to).map_err(|e| format!("can't read {}: {e}", shown(to)))?;
-        if entries.next().is_some() {
-            return Err(format!("{} is not empty: choose a new or empty folder", shown(to)));
-        }
-    }
-    std::fs::create_dir_all(to).map_err(|e| format!("can't create {}: {e}", shown(to)))?;
+    fresh(to)?;
     let deck_path = to.join(deck_name);
     std::fs::write(&deck_path, deck).map_err(|e| format!("can't write {}: {e}", shown(&deck_path)))?;
     let mut packed = Packed { folder: shown(to), deck: shown(&deck_path), ..Packed::default() };
@@ -63,6 +57,19 @@ pub fn pack<'a>(deck: &[u8], deck_name: &str, from: &Path, files: impl IntoItera
         packed.copied.push(file.clone());
     }
     Ok(packed)
+}
+
+/// Create `to`, which must not exist yet or be empty: an export never overwrites or deletes.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn fresh(to: &Path) -> Result<(), String> {
+    let shown = to.display();
+    if to.exists() {
+        let mut entries = std::fs::read_dir(to).map_err(|e| format!("can't read {shown}: {e}"))?;
+        if entries.next().is_some() {
+            return Err(format!("{shown} is not empty: choose a new or empty folder"));
+        }
+    }
+    std::fs::create_dir_all(to).map_err(|e| format!("can't create {shown}: {e}"))
 }
 
 #[cfg(test)]

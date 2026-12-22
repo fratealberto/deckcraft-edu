@@ -162,7 +162,7 @@ pub fn draw(doc: &Doc, look: &Look, width: Option<f64>, clip: Option<f64>) -> Dr
 /// refuses it and it has a backslash. Never as AsciiMath unasked: almost any text is valid
 /// AsciiMath (`frobnicate` is ten letters), so a mistyped Typst name would pass unreported.
 /// `Err` holds why it failed.
-fn typeset(source: &str, notation: Option<Notation>, display: bool, size: f64) -> Result<Formula, String> {
+pub fn typeset(source: &str, notation: Option<Notation>, display: bool, size: f64) -> Result<Formula, String> {
     let engine = edu_math::engine();
     let request = |notation| Request { source, notation, display, size_pt: size, family: MATH_FAMILY };
     if let Some(n) = notation {
@@ -175,6 +175,12 @@ fn typeset(source: &str, notation: Option<Notation>, display: bool, size: f64) -
         }
         Err(e) => Err(e.to_string()),
     }
+}
+
+/// The notation a formula run is read in: its own, the element's (`default`), or for `stem:`
+/// AsciiMath (as in AsciiDoc); `None` lets [`typeset`] try Typst, then LaTeX.
+pub fn notation_of(style: Inline, default: Option<Notation>) -> Option<Notation> {
+    style.notation.or(default).or(style.stem.then_some(Notation::AsciiMath))
 }
 
 /// The face style name `deckcraft-fonts` uses for `bold` and `italic`.
@@ -491,10 +497,9 @@ impl Ctx<'_> {
         None
     }
 
-    /// The notation a formula run is read in: its own, the element's, or for `stem:` AsciiMath
-    /// (as in AsciiDoc).
+    /// [`notation_of`] with this element's default.
     fn notation(&self, style: Inline) -> Option<Notation> {
-        style.notation.or(self.look.math).or(style.stem.then_some(Notation::AsciiMath))
+        notation_of(style, self.look.math)
     }
 
     fn code(&mut self, language: &str, text: &str, x: f64, y: f64, width: f64) -> f64 {

@@ -306,3 +306,30 @@ fn a_lesson_has_chapters_from_sections_and_its_folder_holds_the_files_its_elemen
     assert!(s.execute("edu.exportLessonFolder", &json!({"path": out.to_str().unwrap()})).is_err(), "a folder in use is refused");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas() {
+    let mut s = session();
+    let root = std::env::temp_dir().join(format!("edu-lesson-html-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    insert(&mut s, "if a < b:\n    print(\"<tag>\")\n");
+    let notes = "Explain **why**: $sum_(i=1)^n i$ and $frobnicate(x)$.\n\n- first <b>point</b>";
+    s.execute("slide.notes", &json!({"index": 0, "text": notes})).unwrap();
+    s.execute("slide.hide", &json!({"index": 1, "hidden": true})).unwrap();
+    let hidden = s.doc().unwrap().doc.slides.iter().filter(|x| x.hidden).count();
+    assert!(hidden >= 1);
+    let visible = s.doc().unwrap().doc.slides.len() - hidden;
+
+    let r = s.execute("edu.exportLessonHtml", &json!({"path": root.to_str().unwrap(), "scale": 0.5})).unwrap();
+    assert_eq!(r["slides"], visible);
+    assert_eq!(r["unset"][0]["source"], "frobnicate(x)", "a formula that can't be typeset is reported");
+    let html = std::fs::read_to_string(root.join("index.html")).unwrap();
+    assert_eq!(html.matches("<article").count(), visible, "hidden slides are left out");
+    assert!(html.contains("<strong>why</strong>") && html.contains("<svg class=\"math\""), "notes keep Markdown and draw formulas");
+    assert!(html.contains("&lt;tag&gt;") && html.contains("&lt;b&gt;") && !html.contains("<b>point"), "code and notes are escaped, not markup");
+    assert!(html.contains("desktop app"), "the page says code does not run there");
+    let pictures = std::fs::read_dir(root.join("slides")).unwrap().count();
+    assert_eq!(pictures, visible);
+    assert!(s.execute("edu.exportLessonHtml", &json!({"path": root.to_str().unwrap()})).is_err(), "a folder in use is refused");
+    let _ = std::fs::remove_dir_all(&root);
+}

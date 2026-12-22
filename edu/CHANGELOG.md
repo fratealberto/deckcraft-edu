@@ -11,6 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   number sets, relations and arrows (the commands most used in scientific papers). A formula
   that can't be typeset stays as marked source and the status bar says which and why. The demo
   has a **Formulas** slide.
+- **Import/Export ▸ Lesson as Web Page…**: writes `index.html` and the slide pictures into a new
+  folder: contents by section, each visible slide with its speaker notes (Markdown, formulas
+  typeset) and its code blocks highlighted with a **Copy** button; Markdown and documentation
+  text can be unfolded. Code does not run in the page (it says so). Automation: `edu.exportLessonHtml`.
 - **Import/Export ▸ Lesson Folder…**: writes the saved presentation and the files its code blocks
   and launch buttons use into a new folder, at the same relative paths, so the folder can be
   moved or given to students as it is. Files outside the presentation's folder are listed in the

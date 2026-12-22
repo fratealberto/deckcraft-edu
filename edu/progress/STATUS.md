@@ -115,20 +115,17 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-22, current:** previews in `~/edu-preview` are built at **78ee3ee8** (linux, windows,
-web, demo with 13 slides + the two embedded-tools variants; `demo/README.txt` updated). The author
-is testing them and collecting more feedback. Since then: `10a0e54d` (systems of equations align
-on relations; `\left…\right` delimiters grow) and **P3.3b AsciiMath** (`edu-math::asciimath`,
-Markdown markers and math fences, element/preset `math` setting, D-078), both not yet in a preview.
-0. Crash fixed 2026-12-22 (`edu_ui::scroll::text_extent`: `then_some` evaluated a `clamp` with a
-   negative max for a text shorter than its window). It is in the 78ee3ee8 previews: rebuild them.
-1. Next preview rebuild: `git -C /tmp/educheck/wt checkout --detach <HEAD>` then
-   `/tmp/educheck/rebuild-all.sh` (rm-before-cp; the demo generator `/tmp/educheck/gen/gen_demo.py`
-   now has slide 14 "AsciiMath, systems, matrices"; `DEMO_DECK=…` writes elsewhere for a test).
-   Update "New in this build" in `~/edu-preview/demo/README.txt`.
+**2026-12-22, current:** previews in `~/edu-preview` at **e1f54341** (crash fix, AsciiMath slide 14,
+systems of equations; `demo/README.txt` updated); the author tests them and collects feedback.
+Since then (not in a preview): P6.1 lesson folder, P6.2 lesson web page.
+0. Preview recipe: `git -C /tmp/educheck/wt checkout --detach <HEAD>` then `/tmp/educheck/rebuild-all.sh`
+   (rm-before-cp; demo generator `/tmp/educheck/gen/gen_demo.py`, `DEMO_DECK=…` writes elsewhere
+   for a test); update "New in this build" in `~/edu-preview/demo/README.txt`.
+1b. **P6.2 first part done** (D-080): `edu.exportLessonHtml`. Left for later: run/launch buttons
+   (P4.7), link targets.
 2. Phase 6: **P6.1 done** (`edu-export`: `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸
    Lesson Folder…, D-079). **Waiting for the author:** how P6.3 makes PDF chapters without Typst
-   (options in D-079). Meanwhile P6.2 HTML export can start (static site from the lesson model:
+   (options in D-079). P6.2 first part done (see 1b); the original plan was (static site from the lesson model:
    slides as SVG/PNG via upstream export, notes as text, code blocks as highlighted HTML with copy
    buttons; run buttons only with P4.7). UX13 (kroki choice) needs the author.
 3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.

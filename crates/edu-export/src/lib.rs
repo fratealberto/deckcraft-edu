@@ -6,10 +6,13 @@
 //!   chapter exports (P6.2, P6.3) start from this model; `edu.lessonModel` gives it to automation.
 //! - [`folder`] packs a **lesson folder** (FORMATS.md §5): a copy of the deck and of the files its
 //!   elements use, at the same relative paths, so no path is rewritten (`edu.exportLessonFolder`).
+//! - [`html`] writes the lesson as one web page with the slides' pictures, the notes and the
+//!   elements' text (`edu.exportLessonHtml`, P6.2).
 //!
 //! ## Libraries used and why
 //! `deckcraft-engine` for the model and commands, `edu-core` to read element payloads,
-//! `edu-code` / `edu-console` for the payload types that name files, `serde` for the JSON answer.
+//! `edu-code` / `edu-console` for the payload types that name files, `edu-markdown` (and through it
+//! `edu-math`) to read notes and draw formulas, `serde` for the JSON answer.
 //!
 //! ## Rust concepts used here
 //! - `#[derive(Serialize)]` on the model: the command's answer is the model itself, so the JSON
@@ -24,6 +27,7 @@
 
 mod command;
 pub mod folder;
+pub mod html;
 pub mod lesson;
 
 /// Make the export commands known.

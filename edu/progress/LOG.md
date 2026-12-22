@@ -1113,3 +1113,13 @@ Entry format:
 - Open question for the author: P6.3 PDF chapters without Typst (D-079). Refs: F10, F11, P6.1, D-079.
 - Seam S6 (`xtask/src/layers.rs`): `edu-export` L6 in the Edu chain before `edu-app`; `edu-math`
   L5, which UX26 forgot (`cargo xtask layers` reported both). SEAMS.md updated.
+
+## 2026-12-22 — P6.2 lesson web page (first part)
+- `edu-export::html` + `edu.exportLessonHtml {path, scale?}` + Import/Export ▸ Lesson as Web Page….
+  `edu-markdown::layout::{typeset, notation_of}` made public for reuse; `folder::fresh` shared.
+- Test `a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas` (hidden slide
+  left out, Markdown kept, formulas as SVG, a bad formula reported, code and inline HTML escaped,
+  folder in use refused). Checked in headless Chromium: the demo deck (14 slides, 2.2 MB) and the
+  sample with notes formulas (inline, display, AsciiMath matrix) render correctly.
+- Previews rebuilt at e1f54341 (`ALL_OK`): crash fix, AsciiMath slide 14, systems of equations.
+  Refs: F10, P6.2, D-080.
