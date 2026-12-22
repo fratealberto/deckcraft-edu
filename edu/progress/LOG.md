@@ -1129,3 +1129,12 @@ Entry format:
   `<a href>` for http(s), mailto, `#…` and relative targets only (test of rejected schemes; the
   integration test checks a `javascript:` link stays text). Slides still draw only the text.
   Refs: F10, P6.2, D-080.
+
+## 2026-12-22 — Console output announced to screen readers (rule 21)
+- `edu-ui::news`: per run, the finished lines printed since the last frame (not typed lines) go
+  to craft's live region (`runtime::access::announce`, polite); more than 3 are summarised with the
+  last one; a waiting prompt is read once. Hooked in the editor consoles (`console.rs`) and the
+  show console (`repl.rs`). `edu-tools::run::Snapshot` gained `partial` (unfinished trailing lines).
+- Unit test of the counting; in the app a run streamed its lines without trouble, but the
+  announcement itself is not observable through the control channel (it lives one frame and the
+  channel has no announcement query), so it is not GUI-verified. Closes the STATUS follow-up.

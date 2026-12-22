@@ -83,6 +83,8 @@ pub struct Snapshot {
     pub lines: Vec<(Stream, String)>,
     /// Lines dropped from the start.
     pub dropped: usize,
+    /// How many of the last `lines` are not finished yet (text without a line break, 0–2).
+    pub partial: usize,
     pub state: State,
     pub elapsed: Duration,
     pub stdin: bool,
@@ -156,16 +158,19 @@ pub fn snapshot(id: u64) -> Option<Snapshot> {
     let stdin = false;
     let prompt = stdin && r.partial.iter().any(|p| !p.is_empty());
     let mut lines: Vec<(Stream, String)> = r.lines.iter().cloned().collect();
+    let complete = lines.len();
     for (stream, bytes) in [(Stream::Out, &r.partial[0]), (Stream::Err, &r.partial[1])] {
         if !bytes.is_empty() {
             lines.push((stream, text(bytes)));
         }
     }
+    let partial = lines.len() - complete;
     Some(Snapshot {
         id,
         command: r.command.clone(),
         lines,
         dropped: r.dropped,
+        partial,
         state: r.state.clone().unwrap_or(State::Running),
         elapsed,
         stdin,

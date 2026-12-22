@@ -205,6 +205,9 @@ fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     painter.rect_filled(rect, 6.0, rgb(kind::BACKGROUND).gamma_multiply(0.94));
     let snap = current.as_ref().and_then(|(s, _)| run_of(s)).and_then(run::snapshot);
     let live = snap.as_ref().is_some_and(|s| !s.state.finished());
+    if let Some(s) = &snap {
+        crate::news::announce(ui.ctx(), s);
+    }
     let title = match (current.as_ref().map(|(s, _)| s), &snap) {
         (Some(Source::Repl), Some(s)) => format!("{} · {}", tl!("Interactive console"), s.command),
         (Some(Source::Launch { caption, .. }), Some(s)) if live => format!("{caption} · {}", s.command),

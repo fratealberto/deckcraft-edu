@@ -30,6 +30,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 - Code Block and Markdown Text panes: the size box lists the Home tab's sizes and has Increase /
   Decrease Font Size buttons. "Step through highlights in the show" is now **Animate highlights**.
 
+- Screen readers hear new console output (editor and slide show consoles): the new lines a
+  program prints, summarised when there are many, and the question of a program waiting for input.
+
 ### Fixed
 - The app closed with an internal error when a Markdown text or documentation page was shorter
   than its box (the scroll bar's range was computed even when there was nothing to scroll).

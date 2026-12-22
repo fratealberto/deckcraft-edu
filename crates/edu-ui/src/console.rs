@@ -161,6 +161,7 @@ pub(crate) fn canvas(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace) {
         let Some(data) = console(shape) else { continue };
         let Some(run) = edu_console::run_of(uid, shape.id.0) else { continue };
         let Some(snap) = run::snapshot(run) else { continue };
+        crate::news::announce(ui.ctx(), &snap);
         let x = deckcraft_engine::cmd::xfrm_of(&d.doc, &d.selection, shape);
         let a = x.affine();
         let corners = [(0.0, 0.0), (x.w, 0.0), (0.0, x.h), (x.w, x.h)].map(|(px, py)| space.view.to_screen(a * Point::new(px, py)));

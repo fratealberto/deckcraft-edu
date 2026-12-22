@@ -55,6 +55,7 @@ mod launch;
 mod look;
 mod look_ui;
 mod md_pane;
+mod news;
 mod overlay;
 mod pane;
 mod programs;
