@@ -125,7 +125,7 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-22, latest:** L0c (D-086): built-in Python runner on an environment, web pictures
+**2026-12-22, latest (previews at d9e52cb6):** L0c (D-086): built-in Python runner on an environment, web pictures
 downloaded on import; whole course in `~/edu-preview/library/all-lessons`. Waiting for the
 author's judgement; then e. UX32, f. P6.3, L1–L3.
 
