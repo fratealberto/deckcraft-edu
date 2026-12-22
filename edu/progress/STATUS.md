@@ -135,10 +135,12 @@ Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **U
 (run lifetime + **Programs** in the show bar, F5j, D-073); next **UX26** math engine
 (author 2026-12-22: coverage from paper statistics, D-077; isolated interface), then **UX27** Settings and
 Import/Export drop-downs (D-076), **UX28** pane font controls + "Animate highlights" (D-075). Sub-steps UX26:
-  a. [ ] move `edu-docs/src/normalize/latex.rs` to new crate `edu-math` (move only, own commit)
-  b. [ ] `ast`, `symbols` (Typst names → char + class), `typst` parser, tests
-  c. [ ] `layout` (boxes: scripts, fractions, roots, big operators, delimiters, matrices, accents) → paths
-  d. [ ] `MathEngine` trait + `Own`; Markdown/docs draw formulas; per-formula errors
+  a. [x] move `edu-docs/src/normalize/latex.rs` to new crate `edu-math` (move only, own commit)
+  b. [x] `ast`, `symbols` (Typst names → char + class), `typst` parser, tests
+  c. [x] `layout` (boxes: scripts, fractions, roots, big operators, delimiters, matrices, accents) → paths;
+     `drawn` draws ~70 symbols craft-fonts lack (∀ ∈ ⊂ ⊕ ⟨⟩ ⇒ ⋯ …); visual check `/tmp/educheck/math.png`
+  d. [ ] `MathEngine` trait + `Own` (done); next: `edu-markdown` draws `$…$`/`$$…$$` with
+     `edu_math::engine()` (parse.rs keeps them as `math: true` source today); per-formula errors keep the source
   e. [ ] demo slide with formulas; docs; GUI check `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.

@@ -1002,3 +1002,24 @@ Entry format:
 - Checked in the app: editor wheel/drag on code and Markdown, show wheel on both without turning
   the page, Tab → Edit code / bar → arrows and PgDn scroll, show end restores. Refs: F7b, D-072,
   UX24, P5.5.
+
+## 2026-12-22 — UX26 own math engine (parser, layout, drawn symbols)
+- Coverage from paper statistics (D-077): Writefull's 100 most frequent LaTeX commands in 300k
+  arXiv papers (fractions, `\left/\right`, Greek, sums/integrals, roots, accents, `\mathcal`,
+  `\mathbf`, `\text`, spacing, relations, arrows) plus amsmath environments (matrices, cases,
+  aligned lines).
+- `edu-math`: `ast` (Node tree, TeX classes), `symbols` (Typst names, shorthands, operators),
+  `typst` (Typst-math parser), `latex::to_typst_math` (letters as variables, `\over`, old font
+  switches), `layout` (TeX-like boxes: class spacing, scripts at 70/50 %, display operators with
+  limits, fractions, roots, accents, growing delimiters, matrices, lines), `drawn` (~70 symbols
+  craft-fonts lacks — set relations, logic, circled operators, long arrows, dots — drawn as
+  strokes or composed from glyphs, so output matches on every platform; system fonts come after,
+  a hollow box and a `missing` entry last).
+- Isolated interface: `MathEngine` trait, `Request` → `Formula` (path, width, ascent, descent,
+  missing), `engine()` returns the built-in `Own`; another library or an external tool replaces it
+  there (D-074).
+- Found: no bundled font covers ∀ ∈ ⊂ ⟨⟩ ⇒ … (only system DejaVu/FreeSerif do); stroke outlines
+  and glyph outlines share a positive orientation, so overlaps fill.
+- Tests: relations of fractions, scripts, display limits, growing delimiters, roots/matrices, an
+  unknown name errors, seven paper-style LaTeX formulas lay out with nothing missing. Visual check
+  rendered to PNG. Wasm build ok. Next: draw formulas in `edu-markdown`. Refs: F7d, D-074, D-077, UX26.

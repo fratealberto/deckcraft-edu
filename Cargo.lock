@@ -3055,6 +3055,12 @@ dependencies = [
 [[package]]
 name = "edu-math"
 version = "0.20.0"
+dependencies = [
+ "deckcraft-fonts",
+ "edu-core",
+ "kurbo",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "edu-tools"

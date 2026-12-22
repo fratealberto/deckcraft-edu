@@ -9,3 +9,7 @@ description = "DeckCraft Edu math: formula notations and their layout"
 workspace = true
 
 [dependencies]
+thiserror = { workspace = true }
+deckcraft-fonts = { workspace = true }
+edu-core = { path = "../edu-core" }
+kurbo = { workspace = true }

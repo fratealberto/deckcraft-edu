@@ -53,7 +53,17 @@ pub struct Unknown;
 
 /// `latex` (math mode, macros already expanded) as Typst math, or `Err` when a command is unknown.
 pub fn to_typst(latex: &str) -> Result<String, Unknown> {
-    let mut p = Parser { s: latex.chars().collect(), i: 0, depth: 0, extra_cells: 0 };
+    convert(latex, false)
+}
+
+/// `latex` as Typst math for the math engine: a run of letters is a product of variables (`xy`),
+/// as in TeX, instead of a docstring's name.
+pub fn to_typst_math(latex: &str) -> Result<String, Unknown> {
+    convert(latex, true)
+}
+
+fn convert(latex: &str, letters: bool) -> Result<String, Unknown> {
+    let mut p = Parser { s: latex.chars().collect(), i: 0, depth: 0, extra_cells: 0, letters };
     let (out, stop) = p.expr(false)?;
     if stop != Stop::Eof {
         return Err(Unknown);
@@ -77,6 +87,8 @@ struct Parser {
     depth: usize,
     /// Cells an `\hdotsfor{n}` spans beyond its own, added by the environment around it.
     extra_cells: usize,
+    /// Letters are variables, not names (see [`to_typst_math`]).
+    letters: bool,
 }
 
 /// Symbols: LaTeX command → Typst.
@@ -363,6 +375,29 @@ impl Parser {
                             self.raw_group()?;
                             return if env { Ok((out.join(" "), Stop::End)) } else { Err(Unknown) };
                         }
+                        // TeX's infix fraction: what came before over what follows, to the group's end.
+                        "over" => {
+                            let num = out.join(" ");
+                            self.depth += 1;
+                            let (den, stop) = self.expr(env)?;
+                            self.depth -= 1;
+                            return Ok((format!("frac({num}, {den})"), stop));
+                        }
+                        // Old font switches: they style the rest of the group.
+                        "cal" | "bf" | "it" | "sf" | "tt" => {
+                            let f = match name.as_str() {
+                                "cal" => "cal",
+                                "bf" => "bold",
+                                "it" => "italic",
+                                "sf" => "sans",
+                                _ => "mono",
+                            };
+                            self.depth += 1;
+                            let (rest, stop) = self.expr(env)?;
+                            self.depth -= 1;
+                            out.push(format!("{f}({rest})"));
+                            return Ok((out.join(" "), stop));
+                        }
                         _ => {
                             let piece = self.command(&name, env)?;
                             if !piece.is_empty() {
@@ -384,7 +419,7 @@ impl Parser {
                         run.len() == 2 && !(run.starts_with(|c: char| c.is_ascii_uppercase()) && run.ends_with(|c: char| c.is_ascii_lowercase()));
                     out.push(if run.len() == 1 || FUNCTIONS.contains(&run.as_str()) {
                         run
-                    } else if pair {
+                    } else if pair || self.letters {
                         run.chars().map(String::from).collect::<Vec<_>>().join(" ")
                     } else {
                         format!("\"{run}\"")
