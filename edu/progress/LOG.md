@@ -1204,3 +1204,11 @@ Entry format:
   the rows that fit in 40 % of the window (never fewer than its starting lines); past that the
   text scrolls inside. Unit test drives a headless egui frame (fails without the cap: 5613 px of
   700). Refs: UX4.
+
+## 2026-12-23 — Default Python over deck runners; activated PATH
+- Author: with `winmambadevel` ticked, runs still used a Python without `cv2`. Reproduced
+  headlessly with a Windows build of `deckcraft-cli` and a copy of the author's `tools.toml`
+  (`APPDATA` through `WSLENV`): the built-in runner picks the devel interpreter, and the program
+  starts. Likely causes left: a trusted demo deck's own Python runner (WSL `keras_jax`, no
+  `cv2`) beat the mark, or a program started `python` from the system `PATH`. Both addressed
+  (D-087): `Tools::add_deck`, PATH activation in `plan`. Tests: config + plan. Refs: F4, D-087.

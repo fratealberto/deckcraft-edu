@@ -1176,3 +1176,16 @@ on the web as links (D-083).
   certificate checks, 20 s, 20 MB), only `http(s)`, only real pictures (a page in their place is
   refused); each address once, into `$TMP/deckcraft-edu-web`, then copied into the deck like a
   local picture. A failure keeps the link and is listed in `missing` with the reason.
+
+## D-087 — The user's default Python wins over a deck's Python runner; environments run activated (author 2026-12-23)
+The author ticked an environment as default Python and still saw a Python without `cv2`. The
+built-in runner picked the right interpreter headlessly (Windows CLI, author's `tools.toml`), so
+two gaps remained: a trusted presentation's Python runner (e.g. the demo decks', on a WSL
+environment) beat the user's mark, and a conda environment started by path lacks its
+`Library\bin` folders and runs `python` subprocesses from the system `PATH`.
+- `Tools::add_deck`: when the user marks a Python environment `default` and has no Python
+  runner of their own, a deck's Python runners are not added (its other entries are).
+- `plan`: an environment without `activate`, started on this computer (not across WSL), gets
+  its folders first on `PATH` (Windows: the folder, `Library\mingw-w64\bin`, `Library\usr\bin`,
+  `Library\bin`, `Scripts`, `bin`; Linux: the interpreter's folder), before the `PATH` there was.
+- The checkbox reads "Default Python: run Python code here unless one of my runners runs it".

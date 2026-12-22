@@ -8,7 +8,9 @@
 //! - a Windows tool started from WSL gets its path placeholders as Windows paths, its variables
 //!   listed in `WSLENV`, and `PYTHONUTF8=1` when it is Python (D-026);
 //! - a Linux tool started from Windows goes through `wsl.exe -e`;
-//! - an environment's `activate` array is put in front of the command (`["mamba", "run", "-n", "x"]`).
+//! - an environment's `activate` array is put in front of the command (`["mamba", "run", "-n", "x"]`);
+//! - otherwise an environment started on this computer gets its folders first on `PATH` (its
+//!   `Library\bin` and `Scripts` on Windows), as an activated environment would.
 //!
 //! Nothing is started here: [`crate::run`] does that.
 //!
@@ -156,6 +158,17 @@ pub fn plan(runner: &Runner, env: Option<&Env>, vars: &Vars, host: &Host, home: 
             vars_env.insert("PYTHONPATH".into(), path);
         }
     }
+    if !cross
+        && !from_windows
+        && let Some(dirs) = env.filter(|e| e.activate.is_empty()).and(python.as_deref()).and_then(|p| activated(p, tool))
+    {
+        // As an activated environment: its folders first on PATH, so the DLLs of its packages
+        // and the programs it starts (`python`, `pip`) are its own.
+        let sep = if tool == Platform::Windows { ";" } else { ":" };
+        let old = vars_env.get("PATH").cloned().or_else(|| std::env::var("PATH").ok()).filter(|p| !p.is_empty());
+        let path = dirs.into_iter().chain(old).collect::<Vec<_>>().join(sep);
+        vars_env.insert("PATH".into(), path);
+    }
     let mut env_out: Vec<(String, String)> = vars_env.into_iter().collect();
     if (cross || from_windows) && !env_out.is_empty() {
         // A variable reaches a Windows process only when WSLENV lists it.
@@ -179,6 +192,23 @@ pub fn plan(runner: &Runner, env: Option<&Env>, vars: &Vars, host: &Host, home: 
         program = "wsl.exe".into();
     }
     Ok(Plan { program, args, env: env_out, cwd, timeout_s: runner.timeout_s, stdin: runner.stdin, windows: tool == Platform::Windows })
+}
+
+/// The folders an activated environment puts first on `PATH`, from its interpreter's path: a
+/// Windows environment's folder, its conda `Library` folders and `Scripts`; a Linux one's `bin`.
+/// `None` for a bare program name (found on `PATH` already).
+fn activated(python: &str, tool: Platform) -> Option<Vec<String>> {
+    let windows = tool == Platform::Windows;
+    let cut = python.rfind(if windows { ['\\', '/'].as_slice() } else { ['/'].as_slice() })?;
+    let dir = &python[..cut];
+    if dir.is_empty() {
+        return None;
+    }
+    if !windows {
+        return Some(vec![dir.to_string()]);
+    }
+    let sub = |s: &str| format!("{dir}\\{s}");
+    Some(vec![dir.to_string(), sub("Library\\mingw-w64\\bin"), sub("Library\\usr\\bin"), sub("Library\\bin"), sub("Scripts"), sub("bin")])
 }
 
 /// `text` with every `{name}` replaced; `{{` and `}}` are literal braces.
@@ -230,7 +260,26 @@ mod tests {
         assert_eq!(p.program, "/home/me/envs/a/bin/python");
         assert_eq!(p.args, ["-u", "/l/src/a.py", "{x}"]);
         assert_eq!(p.cwd.as_deref(), Some("/l/src"));
-        assert!(!p.windows && p.env.is_empty());
+        assert!(!p.windows);
+        let names: Vec<&str> = p.env.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(names, ["PATH"], "only the activated PATH is added");
+        assert!(p.env[0].1.starts_with("/home/me/envs/a/bin"), "{}", p.env[0].1);
+    }
+
+    #[test]
+    fn an_environment_on_this_computer_runs_as_if_activated_but_a_bare_name_does_not() {
+        let r = runner("platform = \"windows\"\ncmd = \"{python}\"\nargs = [\"{file}\"]\nenv_vars = { PATH = \"C:\\\\old\" }");
+        let env: Env = toml::from_str("platform = \"windows\"\npython = 'C:\\m\\envs\\dev\\python.exe'").unwrap();
+        let vars = Vars { file: Some("C:\\l\\a.py".into()), ..Vars::default() };
+        let p = plan(&r, Some(&env), &vars, &Host::Windows, home).unwrap();
+        let path = p.env.iter().find(|(k, _)| k == "PATH").map(|(_, v)| v.clone()).unwrap_or_default();
+        let parts: Vec<&str> = path.split(';').collect();
+        assert_eq!(parts.first(), Some(&"C:\\m\\envs\\dev"), "{path}");
+        assert!(parts.contains(&"C:\\m\\envs\\dev\\Library\\bin") && parts.contains(&"C:\\m\\envs\\dev\\Scripts"), "{path}");
+        assert_eq!(parts.last(), Some(&"C:\\old"), "the PATH there was stays after them");
+        let bare: Env = toml::from_str("platform = \"windows\"\npython = \"python\"").unwrap();
+        let p = plan(&r, Some(&bare), &vars, &Host::Windows, home).unwrap();
+        assert!(p.env.iter().any(|(k, v)| k == "PATH" && v == "C:\\old"), "a bare name changes nothing");
     }
 
     #[test]

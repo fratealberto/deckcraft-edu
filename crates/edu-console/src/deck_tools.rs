@@ -177,13 +177,7 @@ pub fn tools_for(uid: u64, doc: &Presentation) -> Result<Tools, String> {
     if copy.is_empty() || !is_trusted(uid, &copy) {
         return Ok(tools);
     }
-    let deck = copy_tools(&copy);
-    for (name, env) in deck.envs {
-        tools.envs.entry(name).or_insert(env);
-    }
-    for (name, runner) in deck.runners {
-        tools.runners.entry(name).or_insert(runner);
-    }
+    tools.add_deck(copy_tools(&copy));
     Ok(tools)
 }
 

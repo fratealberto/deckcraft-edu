@@ -9,6 +9,13 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
+**Feedback 2026-12-23 (author)**, one checkpoint each:
+- [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
+- [ ] SVG pictures draw their text and embedded raster images (seam S2: craft-svg `tree-render`,
+  fonts from `FontDb::global()` through a usvg `FontResolver`, data-URL images within limits);
+  seen on 2.03 slides 7, 9, 10 (PowerPoint-exported SVGs)
+- [ ] AsciiDoc import: 16:9 slides option (reveal.js keeps the nominal canvas centred and lets
+  the background fill a wider screen); then re-import all-lessons and lib-out, rebuild previews
 **Feedback 7 + Phase 6b (author 2026-12-22, D-082–D-084)**, in this order, one checkpoint each:
 - [x] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)
 - [x] b. UX30 docs pane: controls on top, preview max height + scroll, editable preview inserted as edited

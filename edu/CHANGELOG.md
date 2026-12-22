@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- **Default Python** (Tools pane, Environments) now also wins over a Python runner carried by a
+  presentation, and programs run with the environment's folders first on `PATH`, as in an
+  activated environment (conda packages find their DLLs; `python` started by a program is the
+  environment's).
 - The **Code**, **Markdown** and **Diagram source** fields of the Edu panes stop growing at about
   40% of the window's height and scroll inside, so the controls below them stay in view.
 - **Python runs with just an environment**: when your tools have no runner for `.py` files,

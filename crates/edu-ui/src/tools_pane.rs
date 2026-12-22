@@ -316,7 +316,7 @@ fn user_tools(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft, tools: &Value)
         path_field(ui, tl!("Interpreter"), &mut draft.python, crate::browse::Pick::File);
         field(ui, tl!("Command prefix (activation)"), &mut draft.activate, true);
         if let Some(on) = Checkbox::new(Bind::given(draft.python_default))
-            .label(Word::plain(tl!("Run Python files here when no runner is set for them")))
+            .label(Word::plain(tl!("Default Python: run Python code here unless one of my runners runs it")))
             .show(ui)
             .events
             .committed()

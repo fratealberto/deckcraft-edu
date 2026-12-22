@@ -211,6 +211,22 @@ impl Tools {
         self.envs.get(name).ok_or_else(|| Error::Unknown("environment", name.to_string(), list(self.envs.keys())))
     }
 
+    /// Add a presentation's tools to the user's (`self`): only the entries the user lacks, and no
+    /// Python runner when the user marked a Python environment `default` and has no Python runner
+    /// of their own, since that mark says where the user wants Python to run (author 2026-12-23).
+    pub fn add_deck(&mut self, deck: Tools) {
+        let own_python = self.envs.values().any(|e| e.default && !e.python.trim().is_empty()) && self.runner_for(&["py"]).is_none();
+        for (name, env) in deck.envs {
+            self.envs.entry(name).or_insert(env);
+        }
+        for (name, runner) in deck.runners {
+            if own_python && runner.extensions.iter().any(|e| e.trim_start_matches('.').eq_ignore_ascii_case("py")) {
+                continue;
+            }
+            self.runners.entry(name).or_insert(runner);
+        }
+    }
+
     /// The first runner (by name) that runs files with one of `extensions`.
     pub fn runner_for<'a>(&'a self, extensions: &[&str]) -> Option<(&'a str, &'a Runner)> {
         self.runners
@@ -334,6 +350,22 @@ mod tests {
         let env = marked.runner_or_python(&["py"], None, &Host::Windows).and_then(|(_, r)| r.default_env);
         assert_eq!(env.as_deref(), Some("win2"), "the environment marked default wins");
         assert!(Tools::default().runner_or_python(&["py"], None, &Host::Linux).is_none(), "an environment is needed");
+    }
+
+    #[test]
+    fn a_decks_python_runner_gives_way_to_the_users_default_environment() {
+        let deck = parse("[envs.far]\nplatform = \"linux\"\npython = \"/far/python\"\n[runners.python]\ncmd = \"{python}\"\nextensions = [\"py\"]\ndefault_env = \"far\"\n[runners.sh]\ncmd = \"bash\"\nextensions = [\"sh\"]").unwrap();
+        let user = parse("[envs.mine]\nplatform = \"windows\"\npython = 'C:\\py\\python.exe'").unwrap();
+        let env_with = |mut user: Tools| {
+            user.add_deck(deck.clone());
+            (user.runner_or_python(&["py"], None, &Host::Windows).and_then(|(_, r)| r.default_env), user.runner_for(&["sh"]).is_some())
+        };
+        assert_eq!(env_with(user.clone()), (Some("far".into()), true), "without a mark the deck's runner is used");
+        let mut marked = user;
+        if let Some(e) = marked.envs.get_mut("mine") {
+            e.default = true;
+        }
+        assert_eq!(env_with(marked), (Some("mine".into()), true), "the marked environment wins; other runners still come");
     }
 
     #[test]
