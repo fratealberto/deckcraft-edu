@@ -8,7 +8,8 @@
 //! - `edu.refresh` redraws them from their payloads, in one undo step;
 //! - `edu.convert` turns a text box, Markdown text or code block into another of them (`convert`);
 //! - `edu.importDocs` / `edu.docsReimport` put a looked-up documentation page on the slide and
-//!   refresh it on request (`import_docs`).
+//!   refresh it on request (`import_docs`);
+//! - `edu.exportElement` gives an element's source or picture out as a file (`export`).
 //!
 //! Nothing is repaired on open (D-034): the GUI runs `edu.check` and asks the user first.
 //!
@@ -26,6 +27,7 @@
 #![forbid(unsafe_code)]
 
 mod convert;
+mod export;
 mod import_docs;
 
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
@@ -114,6 +116,7 @@ fn specs() -> Vec<CommandSpec> {
             undoable: true,
         },
         convert::spec(),
+        export::spec(),
         CommandSpec {
             id: LABEL,
             label: "Label Edu Elements",

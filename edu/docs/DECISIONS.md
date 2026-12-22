@@ -915,6 +915,14 @@ Date: 2026-12-22 · Refs: F14d, UX27
   `edu.importTools`). Export adds one command, `edu.exportElement {id, path, format}` (`source`:
   the code text or the Markdown source; `svg`/`png`: the element's fallback picture), and calls
   upstream's PDF export for the presentation.
+- As built (2026-12-22, UX27): ribbon groups **Import/Export** and **Settings** (gear) replace
+  Elements and Look. Theme and density are submenus with radio marks (a select inside a popup
+  menu would open a popup over a popup). Import: Code from File (desktop: a file-backed block;
+  web: its text), Markdown from File, Picture (`app.insertPictureDialog`), Documentation Page and
+  Tools from File (they open their panes: tools need the listed-commands confirmation, C5).
+  Export: element source / SVG / PNG through `edu.exportElement` (`path` writes, desktop; without
+  it the answer carries the content), disabled on the web for now; the presentation as PDF
+  through upstream's `export_as("pdf")`.
 
 ## D-077 — Math coverage chosen from arXiv command frequencies
 Date: 2026-12-22 · Refs: F7d, UX26

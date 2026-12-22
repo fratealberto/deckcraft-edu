@@ -1,27 +1,34 @@
-//! # look_ui — the Edu tab's **Look** group (UX18)
+//! # look_ui — the interface theme and density, as submenus of the Edu tab's Settings (UX18, UX27)
 //!
-//! Two selects: the interface theme ([`crate::look::themes`]) and the density. A change applies on
-//! the next frame and is saved in `look.json`; a failed save goes to the status line.
+//! Two submenus with a radio mark on the current choice: the interface theme
+//! ([`crate::look::themes`]) and the density. A change applies on the next frame and is saved in
+//! `look.json`; a failed save goes to the status line.
 
 use craft::i18n::Word;
-use craft::ui::contract::{Bind, Entry, Show as _};
-use craft::ui::pickers::Select;
+use craft::ui::contract::Show as _;
+use craft::ui::menu::{Menu, MenuItem};
 use deckcraft_ui_egui::{SlideApp, tl};
 use egui::Ui;
 
 use crate::look;
 
-pub(crate) fn controls(app: &mut SlideApp, ui: &mut Ui) {
+pub(crate) fn submenus(app: &mut SlideApp, ui: &mut Ui) {
     let now = look::current();
     let mut next = now.clone();
-    let themes: Vec<Entry<String>> = look::themes().into_iter().map(|(id, name)| Entry::new(id, name)).collect();
-    if let Some(id) = Select::new(Word::plain(tl!("Interface theme")), Bind::given(now.theme.clone()), &themes).show(ui).events.committed() {
-        next.theme = id.clone();
-    }
-    let densities = [Entry::new(None, tl!("DeckCraft's density")), Entry::new(Some(false), tl!("Compact")), Entry::new(Some(true), tl!("Roomy"))];
-    if let Some(d) = Select::new(Word::plain(tl!("Density")), Bind::given(now.roomy), &densities).show(ui).events.committed() {
-        next.roomy = *d;
-    }
+    Menu::submenu_row(ui, Word::plain(tl!("Interface Theme")), |ui, _| {
+        for (id, name) in look::themes() {
+            if MenuItem::new(name).radio_mark(now.theme == id).show(ui).response.clicked() {
+                next.theme = id;
+            }
+        }
+    });
+    Menu::submenu_row(ui, Word::plain(tl!("Density")), |ui, _| {
+        for (roomy, label) in [(None, tl!("DeckCraft's density")), (Some(false), tl!("Compact")), (Some(true), tl!("Roomy"))] {
+            if MenuItem::new(Word::plain(label)).radio_mark(now.roomy == roomy).show(ui).response.clicked() {
+                next.roomy = roomy;
+            }
+        }
+    });
     if next != now
         && let Err(e) = look::set(next)
     {

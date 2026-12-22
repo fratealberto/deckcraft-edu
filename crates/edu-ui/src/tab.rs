@@ -14,7 +14,10 @@
 //!   selected launch button's program; Stop stops either.
 //! - **Panes**: a menu that opens the Code Block, Markdown Text, Diagram, Launch Button, Tools and
 //!   Documentation panes.
-//! - **Elements**: check the deck's Edu elements, repair the ones that need it, redraw them all.
+//! - **Import/Export**: a menu of what comes in and goes out (`crate::import_export`).
+//! - **Settings**: a gear menu with the Tools pane, the interface theme and density, and the
+//!   element checks: check the deck's Edu elements, repair the ones that need it, redraw them all,
+//!   label them (UX27, D-076).
 //!
 //! Every button runs a registered command, so the automation interface can do the same.
 //!
@@ -28,6 +31,7 @@
 //! ## Upstream touch points
 //! `deckcraft_ui_egui::extensions::ExtensionTab` (seam S5); upstream icons (`Icon`).
 
+use craft::i18n::Word;
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::ui::buttons::{Arrangement, Button};
@@ -95,22 +99,49 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         });
     });
-    row.group(RibbonGroup::new("edu.elements", "Elements", Icon::Check.id().into()), |ui| {
-        if big_button(ui, Icon::Check, tl!("Check"), tl!("Check Edu Elements"), true) {
-            check(app);
-        }
-        if big_button(ui, Icon::ResetPicture, tl!("Repair"), tl!("Repair Edu Elements"), true) {
-            report(app, "edu.refresh", "repaired", tl!("Edu elements repaired:"));
-        }
-        if big_button(ui, Icon::Palette, tl!("Redraw All"), tl!("Redraw All Edu Elements"), true) {
-            report(app, "edu.redraw", "redrawn", tl!("Edu elements redrawn:"));
-        }
-        if big_button(ui, Icon::AltText, tl!("Label All"), tl!("Give Edu elements with automatic names a label (code#1, md#1…)"), true) {
-            report(app, "edu.labelElements", "labelled", tl!("Edu elements labelled:"));
-        }
+    row.group(RibbonGroup::new("edu.io", "Import/Export", Icon::Export.id().into()), |ui| {
+        crate::import_export::menu(app, ui);
     });
-    row.group(RibbonGroup::new("edu.look", "Look", Icon::Palette.id().into()), |ui| {
-        crate::look_ui::controls(app, ui);
+    row.group(RibbonGroup::new("edu.settings", "Settings", Icon::Settings.id().into()), |ui| {
+        settings(app, ui);
+    });
+}
+
+/// The gear menu: the Tools pane, the look, and the element checks.
+fn settings(app: &mut SlideApp, ui: &mut egui::Ui) {
+    let has_doc = app.session.active().is_some();
+    let opener = Button::new(tl!("Settings"))
+        .icon(Icon::Settings.id())
+        .arrangement(Arrangement::Stacked)
+        .trailing_icon(DisclosureGlyph::menu_button())
+        .popup(PopupKind::Menu)
+        .tooltip(tl!("Tools, interface theme and density, and checks of the Edu elements"))
+        .show(ui);
+    Menu::new(tl!("Settings")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        if MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": crate::tools_pane::ID}))).label(tl!("Tools Pane")).show(ui).ran {
+            cx.request_close();
+        }
+        crate::look_ui::submenus(app, ui);
+        MenuItem::heading(tl!("Edu Elements")).show(ui);
+        let rows: [(&'static str, &'static str, Option<(&str, &str, &'static str)>); 4] = [
+            (tl!("Check"), tl!("Check Edu Elements"), None),
+            (tl!("Repair"), tl!("Repair Edu Elements"), Some(("edu.refresh", "repaired", tl!("Edu elements repaired:")))),
+            (tl!("Redraw All"), tl!("Redraw All Edu Elements"), Some(("edu.redraw", "redrawn", tl!("Edu elements redrawn:")))),
+            (
+                tl!("Label All"),
+                tl!("Give Edu elements with automatic names a label (code#1, md#1…)"),
+                Some(("edu.labelElements", "labelled", tl!("Edu elements labelled:"))),
+            ),
+        ];
+        for (label, tip, command) in rows {
+            if MenuItem::new(Word::plain(label)).tooltip(tip).enabled(has_doc).show(ui).response.clicked() {
+                match command {
+                    None => check(app),
+                    Some((command, key, done)) => report(app, command, key, done),
+                }
+                cx.request_close();
+            }
+        }
     });
 }
 

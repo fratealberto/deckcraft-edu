@@ -121,7 +121,7 @@
 - [x] UX26 Math engine `edu-math` (replaces P3.3): `MathEngine` trait, own engine for a Typst-math subset, external-tool hook (unused), Markdown/docs draw formulas, demo slide with formulas (F7d, D-074). Coverage target from the arXiv command frequencies (D-077)
 
 ## Preview feedback 6 (author, 2026-12-22)
-- [ ] UX27 Edu tab: **Settings** drop-down (Tools pane, theme, density, Check, Repair, Redraw, Label) and **Import/Export** drop-down (F14d, D-076)
+- [x] UX27 (2026-12-22; `tab.rs`, `import_export.rs`, `edu-app/src/export.rs`; element export desktop only) Edu tab: **Settings** drop-down (Tools pane, theme, density, Check, Repair, Redraw, Label) and **Import/Export** drop-down (F14d, D-076)
 - [ ] UX28 Code and Markdown panes: font picker, size with presets, grow/shrink like Home (F1d, D-075); label "Animate highlights"
 
 ## Phase 5 — Library documentation (F6)

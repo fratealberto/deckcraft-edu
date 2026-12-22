@@ -49,6 +49,7 @@ mod fields;
 pub mod fit;
 mod format_bar;
 mod import_docs;
+mod import_export;
 mod labels;
 mod launch;
 mod look;
@@ -116,6 +117,7 @@ fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     scroll::frame(app);
     tools_pane::frame(app);
     fit::frame(app);
+    import_export::frame(app);
 }
 
 /// Make every Edu kind, command and window part known. Call it once, before the app starts.

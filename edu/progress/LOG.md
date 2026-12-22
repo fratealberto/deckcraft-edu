@@ -1036,3 +1036,18 @@ Entry format:
   capped (`MAX_NEST`): `1/1/1/…` and 20 000 nested brackets are refused, not a stack overflow
   (hostile-input test in `edu-math`).
 - Demo: slide 13 "Formulas" in the generator. Refs: F7d, D-074, D-077, UX26.
+
+## 2026-12-22 — UX27 Edu tab: Settings and Import/Export menus
+- Ribbon: **Import/Export** and **Settings** (gear) groups replace Elements and Look. Settings:
+  Tools Pane, Interface Theme and Density submenus (radio marks; `look_ui::submenus`), and
+  Check / Repair / Redraw All / Label All under "Edu Elements". Import/Export
+  (`edu-ui/src/import_export.rs`): Code from File (file-backed on the desktop, text on the
+  web), Markdown from File, Picture (`app.insertPictureDialog`), Documentation Page and Tools
+  from File (open their panes), Element Source / SVG / PNG (desktop), Presentation as PDF
+  (upstream `export_as`). Picks wait in a static list answered in `frame`.
+- New command `edu.exportElement {id, format: source|svg|png, path?}` (`edu-app/src/export.rs`):
+  content in the answer without `path`, a file with it (desktop; the web build refuses and says
+  so). Test `an_element_gives_out_its_source_and_its_pictures_and_writes_them_to_a_file`.
+- Checked in the app: both menus open, the theme submenu marks the current theme and a click
+  switches and saves it, the export rows are enabled with an element selected. Not driven: the
+  file pickers (zenity windows). Refs: F14d, D-076, UX27.

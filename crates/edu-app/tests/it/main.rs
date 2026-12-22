@@ -252,3 +252,25 @@ fn new_elements_get_free_labels_and_only_automatic_names_are_relabelled() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(shape(&s, &a).name, "Code 77");
 }
+
+#[test]
+fn an_element_gives_out_its_source_and_its_pictures_and_writes_them_to_a_file() {
+    let mut s = session();
+    let id = insert(&mut s, "print('hi')\n");
+    let r = s.execute("edu.exportElement", &json!({"id": id})).unwrap();
+    assert_eq!((r["text"].as_str(), r["ext"].as_str()), (Some("print('hi')\n"), Some("py")));
+    let r = s.execute("edu.exportElement", &json!({"id": id, "format": "svg"})).unwrap();
+    let svg = deckcraft_engine::cmd::base64_decode(r["base64"].as_str().unwrap()).unwrap();
+    assert!(String::from_utf8_lossy(&svg).contains("<svg"));
+    let r = s.execute("edu.exportElement", &json!({"id": id, "format": "png"})).unwrap();
+    let png = deckcraft_engine::cmd::base64_decode(r["base64"].as_str().unwrap()).unwrap();
+    assert!(png.starts_with(b"\x89PNG"));
+    let path = std::env::temp_dir().join(format!("edu-export-{}.py", std::process::id()));
+    let r = s.execute("edu.exportElement", &json!({"id": id, "path": path.to_string_lossy()})).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "print('hi')\n", "{r}");
+    let _ = std::fs::remove_file(&path);
+    // A shape that is no Edu element, and a format that doesn't exist, are refused.
+    let title = s.doc().unwrap().current_slide().unwrap().shapes[0].id.0;
+    assert!(s.execute("edu.exportElement", &json!({"id": title})).is_err());
+    assert!(s.execute("edu.exportElement", &json!({"id": id, "format": "gif"})).is_err());
+}

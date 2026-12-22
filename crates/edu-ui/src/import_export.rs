@@ -1,0 +1,199 @@
+//! # import_export — the Edu tab's **Import/Export** menu (UX27, D-076)
+//!
+//! ## What it does
+//! One drop-down for what comes in and goes out of a deck:
+//! - **Import**: code from a file (a file-backed code block on the desktop, its text on the web),
+//!   Markdown from a file, a picture (upstream's Insert Picture), a documentation page (the
+//!   Documentation pane) and tools from a file (the Tools pane, which lists what they run first).
+//! - **Export**: the selected element's source, or its picture as SVG or PNG
+//!   (`edu.exportElement`, desktop), and the presentation as PDF (upstream's export).
+//!
+//! ## Libraries used and why
+//! `craft` menus and its host files service, the one upstream's Open and Export use.
+//!
+//! ## Rust concepts used here
+//! - The picker answers in a later frame: each request's ticket waits in a `Mutex<Vec<…>>` (a
+//!   `static`, shared by every frame) and [`frame`] asks for the answers.
+//!
+//! ## Upstream touch points
+//! `SlideApp::export_as` (File ▸ Export's PDF), the `app.insertPictureDialog` command.
+
+use std::path::Path;
+use std::sync::Mutex;
+
+use craft::host::{Host, PickId, PickRequest, Picked};
+use craft::i18n::Word;
+use craft::keymap::CommandRef;
+use craft::ui::buttons::{Arrangement, Button};
+use craft::ui::contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use craft::ui::controls::disclosure::DisclosureGlyph;
+use craft::ui::menu::{Menu, MenuItem};
+use deckcraft_ui_egui::icons::Icon;
+use deckcraft_ui_egui::{SlideApp, tl};
+use edu_core::element;
+use serde_json::{Value, json};
+
+/// What a pick is for.
+#[derive(Clone, Copy)]
+enum Action {
+    Code,
+    Markdown,
+    Export { id: u32, format: &'static str },
+}
+
+/// Picks waiting for an answer, with the context whose host asked.
+static PENDING: Mutex<Vec<(PickId, Action, egui::Context)>> = Mutex::new(Vec::new());
+
+pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
+    let has_slide = app.session.active().is_some_and(|d| d.current_slide().is_some());
+    let element = selected_element(app);
+    let desktop = !cfg!(target_arch = "wasm32");
+    let opener = Button::new(tl!("Import/Export"))
+        .icon(Icon::Export.id())
+        .arrangement(Arrangement::Stacked)
+        .trailing_icon(DisclosureGlyph::menu_button())
+        .popup(PopupKind::Menu)
+        .tooltip(tl!("Import code, Markdown, pictures, documentation or tools; export an element or the presentation"))
+        .show(ui);
+    Menu::new(tl!("Import/Export")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        MenuItem::heading(tl!("Import")).show(ui);
+        if item(ui, tl!("Code from File…"), has_slide) {
+            pick(ui, PickRequest::open("edu.importCode"), Action::Code);
+            cx.request_close();
+        }
+        if item(ui, tl!("Markdown from File…"), has_slide) {
+            pick(ui, PickRequest::open("edu.importMarkdown").filter(tl!("Markdown"), &["md", "markdown", "txt"]), Action::Markdown);
+            cx.request_close();
+        }
+        let commands = [
+            (CommandRef::new("app.insertPictureDialog"), tl!("Picture from File…")),
+            (CommandRef::with_params("view.pane", json!({"pane": crate::docs_pane::ID})), tl!("Documentation Page…")),
+            (CommandRef::with_params("view.pane", json!({"pane": crate::tools_pane::ID})), tl!("Tools from File…")),
+        ];
+        for (command, label) in commands {
+            if MenuItem::command(command).label(label).show(ui).ran {
+                cx.request_close();
+            }
+        }
+        MenuItem::heading(tl!("Export")).show(ui);
+        // Disabled without one selected element (and on the web, which has no file to write).
+        for (label, format) in [(tl!("Element Source…"), "source"), (tl!("Element as SVG…"), "svg"), (tl!("Element as PNG…"), "png")] {
+            if item(ui, label, desktop && element.is_some())
+                && let Some((id, name)) = &element
+            {
+                save(app, ui, *id, format, name);
+                cx.request_close();
+            }
+        }
+        if item(ui, tl!("Presentation as PDF…"), app.session.active().is_some()) {
+            app.export_as("pdf", json!({}));
+            cx.request_close();
+        }
+    });
+}
+
+/// A plain menu row; whether it was clicked.
+fn item(ui: &mut egui::Ui, label: &'static str, enabled: bool) -> bool {
+    MenuItem::new(Word::plain(label)).enabled(enabled).show(ui).response.clicked()
+}
+
+/// The one selected Edu element: its id and a file name stem.
+fn selected_element(app: &SlideApp) -> Option<(u32, String)> {
+    let d = app.session.active()?;
+    let [shape] = d.selected_shapes()[..] else { return None };
+    element::read(shape).ok().flatten().map(|_| (shape.id.0, shape.name.clone()))
+}
+
+/// Ask the picker; the answer is handled in [`frame`].
+fn pick(ui: &egui::Ui, request: PickRequest, action: Action) {
+    let Some(host) = Host::try_of(ui) else { return };
+    // Ask first, store after: the picker may run a modal loop that repaints.
+    let ticket = host.files().pick(request);
+    if let Ok(mut pending) = PENDING.lock() {
+        pending.push((ticket, action, ui.ctx().clone()));
+    }
+}
+
+/// Ask where to save the element's `format`, named after it.
+fn save(app: &mut SlideApp, ui: &egui::Ui, id: u32, format: &'static str, name: &str) {
+    // The command knows the extension (a code block's language): ask it without a path first.
+    let ext = match app.run("edu.exportElement", json!({"id": id, "format": format})) {
+        Ok(r) => r["ext"].as_str().unwrap_or("txt").to_string(),
+        Err(e) => return app.set_status(e),
+    };
+    let stem: String = name.chars().map(|c| if c.is_alphanumeric() || matches!(c, '-' | '_') { c } else { '-' }).collect();
+    let stem = stem.trim_matches('-');
+    let file = format!("{}.{ext}", if stem.is_empty() { "element" } else { stem });
+    let request = PickRequest::save("edu.exportElement").file_name(file).suggested_extension(ext.clone()).filter(ext.clone(), &[ext.as_str()]);
+    pick(ui, request, Action::Export { id, format });
+}
+
+/// Handle the picks answered since the last frame.
+pub(crate) fn frame(app: &mut SlideApp) {
+    let answered: Vec<(Action, Picked, egui::Context)> = match PENDING.lock() {
+        Ok(mut pending) => {
+            let mut out = Vec::new();
+            pending.retain(|(ticket, action, ctx)| {
+                let answer = Host::try_of_ctx(ctx).and_then(|host| host.files().take_answer(*ticket));
+                match answer {
+                    Some(picked) => {
+                        out.push((*action, picked, ctx.clone()));
+                        false
+                    }
+                    None => true,
+                }
+            });
+            out
+        }
+        Err(_) => return,
+    };
+    for (action, picked, ctx) in answered {
+        answer(app, action, picked, &ctx);
+    }
+}
+
+fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Context) {
+    match (&picked, action) {
+        (Picked::Unavailable(why) | Picked::Failed(why), _) => app.set_status(why.clone()),
+        (Picked::Paths(paths), Action::Code) => {
+            if let Some(path) = paths.first() {
+                report(app, "edu.insertCode", json!({"path": path.to_string_lossy()}));
+            }
+        }
+        (Picked::Contents(files), Action::Code) => {
+            if let Some((name, bytes)) = files.first() {
+                let language = Path::new(name).extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default();
+                report(app, "edu.insertCode", json!({"text": String::from_utf8_lossy(bytes), "language": language}));
+            }
+        }
+        (Picked::Paths(paths), Action::Markdown) => {
+            let Some(path) = paths.first() else { return };
+            match Host::try_of_ctx(ctx).map(|host| host.files().read(path)) {
+                Some(Ok(bytes)) => report(app, "edu.insertMarkdown", json!({"text": String::from_utf8_lossy(&bytes)})),
+                Some(Err(e)) => app.set_status(e.to_string()),
+                None => {}
+            }
+        }
+        (Picked::Contents(files), Action::Markdown) => {
+            if let Some((_, bytes)) = files.first() {
+                report(app, "edu.insertMarkdown", json!({"text": String::from_utf8_lossy(bytes)}));
+            }
+        }
+        (Picked::Saved { path, .. }, Action::Export { id, format }) => {
+            let path = path.to_string_lossy().to_string();
+            match app.run("edu.exportElement", json!({"id": id, "format": format, "path": path})) {
+                Ok(_) => app.set_status(format!("{} {path}", tl!("Exported to"))),
+                Err(e) => app.set_status(e),
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Run an insert; a failure, or formulas shown as source, goes to the status line.
+fn report(app: &mut SlideApp, command: &str, params: Value) {
+    match app.run(command, params) {
+        Ok(r) => crate::md_pane::warn_formulas(app, &r),
+        Err(e) => app.set_status(e),
+    }
+}

@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   number sets, relations and arrows (the commands most used in scientific papers). A formula
   that can't be typeset stays as marked source and the status bar says which and why. The demo
   has a **Formulas** slide.
+- Edu tab: **Settings** (gear) gathers the Tools pane, the interface theme and density, and Check,
+  Repair, Redraw All and Label All; the Elements and Look groups are gone.
 
 ### Fixed
 - **Embed Tools in Presentation** no longer removes the presentation's tools that are not in
@@ -31,6 +33,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- Edu tab ▸ **Import/Export**: import code or Markdown from a file, a picture, a documentation
+  page or tools; export the selected element's source, or its picture as SVG or PNG (desktop),
+  and the presentation as PDF. `edu.exportElement` does the element export for automation.
 - **Scroll bars** on code blocks, Markdown text and documentation pages longer than their window:
   drag, click or wheel in the editor (saved), wheel, drag or keys after Tab in the slide show
   (undone at the show's end). `edu.updateMarkdown` takes `scroll_pt`.
