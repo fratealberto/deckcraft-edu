@@ -56,6 +56,7 @@ mod look_ui;
 mod md_pane;
 mod overlay;
 mod pane;
+mod programs;
 mod repl;
 pub mod show;
 mod show_code;
@@ -74,10 +75,15 @@ static EXTENSION: Extension = Extension {
     frame: Some(frame),
     show_step: Some(show::step),
     show_overlay: Some(show::overlay),
-    show_bar: Some(repl::show_bar),
+    show_bar: Some(show_bar),
     leave: Some(console::leave),
     root: Some(look::root),
 };
+
+fn show_bar(ui: &mut egui::Ui) {
+    repl::show_bar(ui);
+    programs::show_bar(ui);
+}
 
 fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
     overlay::menu(app, ui);

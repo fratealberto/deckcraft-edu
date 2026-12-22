@@ -968,3 +968,18 @@ Entry format:
   `edu.run`. craft's quiet `IconButton` was nearly invisible over a slide, hence the painted face.
 - Checked in the app: show ▶ on block → new run, slide unchanged, no field; ▶ on console → run
   again; editor ▶ → text applied and run. Refs: F5i, D-072, UX23.
+
+## 2026-12-22 — UX25 run lifetime and Programs in the show
+- `edu-code`: `CodeData.timeout_s` (absent: until the show ends; 0: until the block's slide is
+  left; N: at most N s); `edu.insertCode`/`edu.updateCode` take it (null clears: read raw, since
+  the param helper hides null — caught by the new test). `edu-console`: a block's N > 0 replaces
+  the runner's timeout; `running(uid)` lists unfinished code runs with their block;
+  `launch::running_runs`. `edu-ui/src/programs.rs`: the show overlay stops 0-limit runs once the
+  show is on another slide, gathers code/launch/console runs; **Programs (n)** toggle in the show
+  bar opens a dark list at the slide's top right (label · secs · command, **Stop**), text scaled
+  with the slide; show end stops code runs (`show_code::frame`). Pane: "Time limit (s)" field.
+- Seam S5 grown: the floating show bar's 520-point width gets `extensions::show_bar_room()` (240
+  per extension adding controls); without it **End** and the new toggle were cut off.
+- Checked in the app: 0-limit block stopped on slide change; Programs (2) → list → Stop ends the
+  process; show.end stops the other; pane shows 0. Test
+  `a_blocks_time_limit_replaces_the_runners_and_clears_with_null`. Refs: F5j, D-073, UX25.

@@ -74,6 +74,10 @@ pub struct CodeData {
     pub runner: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub env: String,
+    /// How long a run of this block may live (D-073): `0` stops it when its slide is left in the
+    /// show, `N` stops it after N seconds; unset, the runner's timeout. Runs stop at the show's end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_s: Option<u64>,
     /// Keys this version doesn't interpret, kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,

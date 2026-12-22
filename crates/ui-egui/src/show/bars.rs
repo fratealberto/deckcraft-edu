@@ -46,7 +46,10 @@ pub(crate) fn show(ui: &mut Ui, show: &Show, doc: &Presentation, room: Rect, now
                 });
         });
     } else if !show.grid && (show.pointer_awake(now) || show.zoom_arm) {
-        let rect = Rect::from_min_size(pos2(room.min.x + 16.0, room.max.y - 50.0), vec2((room.width() - 32.0).clamp(32.0, 520.0), STRIP_HEIGHT));
+        let rect = Rect::from_min_size(
+            pos2(room.min.x + 16.0, room.max.y - 50.0),
+            vec2((room.width() - 32.0).clamp(32.0, 520.0 + crate::extensions::show_bar_room()), STRIP_HEIGHT),
+        ); // EDU-SEAM(S5): room for extension controls (UX25)
         let mut child = ui.new_child(UiBuilder::new().id_salt("show.floating.bar").max_rect(rect));
         Bar::new(Word::plain("Slide show controls"), BarKind::Tool).over_picture().background_press(BarBackgroundPress::Absorb).show(
             &mut child,

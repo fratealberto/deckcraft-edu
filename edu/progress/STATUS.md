@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21 and UX22 done; previews at 209871de) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21–UX23, UX25 done; previews at 209871de; next UX26 math engine) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -130,9 +130,8 @@ b. [ ] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scr
 c. [ ] UX24 editor: bar on the right edge + wheel over the selected element (canvas hook).
 d. [ ] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
 e. [ ] GUI check, docs, previews (rm the old exe before copying).
-Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **UX25** run lifetime
-(`timeout_s` on code blocks: empty = show end, 0 = slide change, N = max N s) + show bar
-**Programs** list with Stop (F5j, D-073); **UX26** math engine `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
+Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **UX25** done
+(run lifetime + **Programs** in the show bar, F5j, D-073); next **UX26** math engine `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.
 Previews in `~/edu-preview` (209871de) are the current test builds.

@@ -434,3 +434,17 @@ fn a_figure_the_run_writes_goes_beside_its_block_and_the_next_run_replaces_it() 
     let none = s.execute("edu.run", &json!({"id": plain, "runner": "figsh", "wait": 10})).unwrap();
     assert!(none["figure"].is_null());
 }
+
+#[test]
+fn a_blocks_time_limit_replaces_the_runners_and_clears_with_null() {
+    let mut s = session();
+    let id = block(&mut s, "sleep 30\n");
+    s.execute("edu.updateCode", &json!({"id": id, "timeout_s": 1})).unwrap();
+    let r = s.execute("edu.run", &json!({"id": id, "wait": 15})).unwrap();
+    assert_ne!(r["state"], "exited", "stopped by the block's limit, long before the runner's 20 s: {r}");
+    assert!(r["status"].as_str().unwrap_or_default().to_lowercase().contains("time"), "{r}");
+    s.execute("edu.updateCode", &json!({"id": id, "timeout_s": null})).unwrap();
+    let shape = s.doc().unwrap().current_slide().unwrap().shapes.iter().find(|x| x.id.0 as u64 == id.as_u64().unwrap()).cloned().unwrap();
+    let data: edu_code::kind::CodeData = serde_json::from_value(element::read(&shape).unwrap().unwrap().data).unwrap();
+    assert_eq!(data.timeout_s, None);
+}

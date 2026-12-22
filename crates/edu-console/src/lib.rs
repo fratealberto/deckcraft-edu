@@ -30,7 +30,7 @@ pub mod repl;
 mod tools;
 pub mod trust;
 
-pub use command::{finished, run_of, status};
+pub use command::{Running, finished, run_of, running, status};
 
 static CONSOLE: kind::ConsoleKind = kind::ConsoleKind;
 static LAUNCH: launch::LaunchKind = launch::LaunchKind;

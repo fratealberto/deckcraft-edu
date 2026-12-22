@@ -866,6 +866,10 @@ Date: 2026-12-22 · Refs: F5j, F5d, UX25
   buttons, the interactive console) with Stop for each; it is the presenter's way out of a
   program that hangs or was left running.
 - This is the first part of F5d; frame pipes and the escalating stop stay for F12.
+- As built (UX25): the 0-limit check runs in the show overlay each frame (block's slide ≠ shown
+  slide → stop), so a show that starts elsewhere stops it at once too. The list is painted over
+  the slide's top-right corner (a craft `Button` per Stop). The upstream show bar was a fixed 520
+  points; seam S5 lets extensions widen it (`show_bar_room`) instead of squeezing the toggle.
 
 ## D-074 — Our own math engine in a replaceable crate
 Date: 2026-12-22 · Refs: F7, F7a, F7d, O3, D-046, D-047, UX26

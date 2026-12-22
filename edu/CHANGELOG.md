@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Programs in the show**: **Programs (n)** in the slide show's control bar lists the running
+  programs with a **Stop** button each. Programs started from code blocks stop when the show
+  ends; a code block's **Time limit (s)** stops them when the slide is left (0) or after N seconds.
 - **Run buttons**: a round ▶ on each code block in the slide show runs it without opening the
   edit field; a ▶ on a console runs its block again; editing a code block on the slide (double-
   click) shows a ▶ beside the field that applies the text and runs it.

@@ -321,6 +321,8 @@ pub(crate) fn frame(app: &mut SlideApp) {
             }
             (Some(was), false) => {
                 s.showing = None;
+                // Code runs live until the show ends (D-073).
+                crate::programs::stop_code_runs(was);
                 if let Some(e) = s.edit.take() {
                     close(s, &e, false);
                 }

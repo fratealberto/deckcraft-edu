@@ -143,6 +143,11 @@ pub(crate) fn show_bar(ui: &mut Ui) {
     }
 }
 
+/// Room the extensions' show-bar controls need beyond the bar's own 520 points (none without them).
+pub(crate) fn show_bar_room() -> f32 {
+    all().into_iter().filter(|e| e.show_bar.is_some()).count() as f32 * 240.0
+}
+
 pub(crate) fn leave() {
     for f in all().into_iter().filter_map(|e| e.leave) {
         f();

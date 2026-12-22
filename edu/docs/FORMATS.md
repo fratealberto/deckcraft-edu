@@ -31,6 +31,8 @@ can be recognised without parsing the payload. On mismatch the payload wins and 
             "first_line": 12 },                  // absent = natural size; first_line 1-based, default 1
   "highlight": [[3, 5], [9, 9]],        // optional: 1-based inclusive line ranges drawn on a band
   "interactive": true,                  // optional (P2.6d): in the slide show, one highlight range per advance
+  "timeout_s": 0,                       // optional (UX25): absent = a run lives until the show ends; 0 = until the
+                                        // show leaves the block's slide; N = at most N s (replaces the runner's limit)
   "steps": [ … ]                        // reserved for walkthrough steps (F1b, O7); not read yet
 }
 ```

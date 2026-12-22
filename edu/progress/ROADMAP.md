@@ -117,7 +117,7 @@
 - [ ] UX24 (= P5.5, extended to code blocks) Scroll bars: `edu.scrollElement` (code by lines, Markdown/docs by `view.scroll_pt`); editor bar + wheel (saved); show bar + wheel + keys after Tab (not saved) (F7b, D-072)
 
 ## Preview feedback 5 (author, 2026-12-22)
-- [ ] UX25 Run lifetime and Programs menu: runs stop at the show's end; code block `timeout_s` (0 = stop when the slide is left, N = at most N s); show bar **Programs** list with Stop per program (F5j, D-073)
+- [x] UX25 Run lifetime and Programs menu: runs stop at the show's end; code block `timeout_s` (0 = stop when the slide is left, N = at most N s); show bar **Programs** list with Stop per program (F5j, D-073)
 - [ ] UX26 Math engine `edu-math` (replaces P3.3): `MathEngine` trait, own engine for a Typst-math subset, external-tool hook (unused), Markdown/docs draw formulas, demo slide with formulas (F7d, D-074)
 
 ## Phase 5 — Library documentation (F6)

@@ -230,6 +230,16 @@ pub fn running(uid: u64, id: u32) -> bool {
     runs().get(&(uid, id)).is_some_and(|v| v.iter().any(|r| run::snapshot(*r).is_some_and(|s| !s.state.finished())))
 }
 
+/// The programs the launch buttons of document `uid` are running now: (button, run).
+pub fn running_runs(uid: u64) -> Vec<(u32, u64)> {
+    runs()
+        .iter()
+        .filter(|((u, _), _)| *u == uid)
+        .flat_map(|((_, id), list)| list.iter().map(move |r| (*id, *r)))
+        .filter(|(_, r)| run::snapshot(*r).is_some_and(|s| !s.state.finished()))
+        .collect()
+}
+
 /// Stop every program of button `id`; whether one was running.
 pub fn stop(uid: u64, id: u32) -> bool {
     let list = runs().get(&(uid, id)).cloned().unwrap_or_default();

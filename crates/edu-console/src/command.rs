@@ -58,6 +58,25 @@ struct Live {
     code_hash: String,
     /// The run's figures folder and its code block, when the runner captures figures (F5g).
     figures: Option<(std::path::PathBuf, u32)>,
+    /// The code block that ran.
+    block: u32,
+}
+
+/// A program a console of a document is running: (console, code block, run).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Running {
+    pub console: u32,
+    pub block: u32,
+    pub run: u64,
+}
+
+/// The programs the consoles of document `uid` are running now.
+pub fn running(uid: u64) -> Vec<Running> {
+    live()
+        .iter()
+        .filter(|((u, _), l)| *u == uid && run::snapshot(l.run).is_some_and(|s| !s.state.finished()))
+        .map(|((_, console), l)| Running { console: *console, block: l.block, run: l.run })
+        .collect()
 }
 
 static LIVE: Mutex<BTreeMap<(u64, u32), Live>> = Mutex::new(BTreeMap::new());
@@ -279,7 +298,11 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         figures: figures.as_ref().map(|f| f.to_string_lossy().into_owned()),
         ..Vars::default()
     };
-    let planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| bad(RUN, e))?;
+    let mut planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| bad(RUN, e))?;
+    // The block's own limit replaces the runner's (D-073); 0 is "until the slide is left", not a limit.
+    if let Some(limit) = code.timeout_s.filter(|n| *n > 0) {
+        planned.timeout_s = Some(limit);
+    }
     // A file run in place: Stop finds a Windows program by the file as its command line shows it.
     let marker = if marker.is_empty() { on_disk.map(|f| crate::launch::marker(&planned, f)).unwrap_or_default() } else { marker };
     // The console: the block's, else a new one in the same step as the run.
@@ -319,7 +342,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
     let started = run::start(&planned, Some(&marker)).map_err(|e| bad(RUN, e))?;
     live().insert(
         (uid, console_id),
-        Live { run: started, first_line, code_hash: edu_code::file::hash(&code.text), figures: figures.map(|f| (f, block_id)) },
+        Live { run: started, first_line, code_hash: edu_code::file::hash(&code.text), figures: figures.map(|f| (f, block_id)), block: block_id },
     );
     let mut answer = json!({"console": console_id, "run": started, "runner": runner_name, "command": planned.display()});
     let wait = p.get("wait").and_then(Value::as_f64).unwrap_or(0.0);

@@ -79,6 +79,9 @@ struct Draft {
     env: String,
     runners: Vec<String>,
     envs: Vec<String>,
+    /// The time limit of its runs in seconds as typed (empty: until the show ends; 0: until its
+    /// slide is left; D-073).
+    timeout: String,
 }
 
 /// The style fields of the form.
@@ -129,6 +132,7 @@ impl Draft {
             env: data.env.clone(),
             runners: Vec::new(),
             envs: Vec::new(),
+            timeout: data.timeout_s.map(|n| n.to_string()).unwrap_or_default(),
         }
     }
 
@@ -138,7 +142,12 @@ impl Draft {
         let path = self.path.trim();
         let relink = !path.is_empty() && (path, self.select.trim()) != (self.stored.0.as_str(), self.stored.1.trim());
         let select = parse_select(&self.select).ok_or("The selection must be empty (whole file), region NAME, symbol NAME or lines 3-9")?;
+        let timeout = match self.timeout.trim() {
+            "" => Value::Null,
+            t => json!(t.parse::<u64>().ok().filter(|n| *n <= 86_400).ok_or("The time limit must be empty or 0–86400 seconds")?),
+        };
         let mut params = json!({
+            "timeout_s": timeout,
             "text": self.text,
             "language": self.language,
             "highlight": highlight,
@@ -409,6 +418,12 @@ fn settings(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
         .collect();
     select(ui, tl!("Language"), &mut draft.language, &languages);
     crate::launch::tool_selects(ui, tl!("By the language"), &draft.runners, &draft.envs, &mut draft.runner, &mut draft.env);
+    Field::new(Word::plain(tl!("Time limit (s)"))).show(ui, |ui, _| {
+        TextField::new(Word::plain(tl!("Time limit (s)")), Bind::bound(&mut draft.timeout))
+            .placeholder(Word::plain(tl!("Until the show ends · 0: until the slide changes")))
+            .sizing(Sizing::FillWidth)
+            .show(ui);
+    });
     let themes: Vec<Entry<String>> = highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
     preset_select(ui, &mut draft.preset, &draft.presets);
     select(ui, tl!("Theme"), &mut draft.look.theme, &themes);
