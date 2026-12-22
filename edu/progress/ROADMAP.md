@@ -44,7 +44,7 @@
 - [x] P3.0 Showcase deck (`edu/examples/showcase.cmds`) + `build-demo.sh --open`, grown at each step so the author can follow progress in the GUI
 - [x] P3.1 Typst evaluated: blocked by the licence allowlist (D-046); the math engine is chosen later (D-047)
 - [x] P3.2 `edu-markdown`: pulldown-cmark → own column layout → SVG (headings, lists, task boxes, code with our highlighter, tables, quotes); `edu.insertMarkdown` / `edu.updateMarkdown` (D-047)
-- [ ] P3.3 (→ UX26, D-074) Math engine: inline and display math, per-formula errors
+- [x] P3.3 (→ UX26, D-074) Math engine: inline and display math, per-formula errors
 - [ ] P3.3b AsciiMath (F7a, D-043): translator to Typst math; markers `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|typst ````, element/preset `math` setting
 - [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
 - [x] P3.6 Edu ribbon tab (F14, D-049): seam S5 grows `ribbon_tab`; Insert / Panes / Elements groups
@@ -118,7 +118,7 @@
 
 ## Preview feedback 5 (author, 2026-12-22)
 - [x] UX25 Run lifetime and Programs menu: runs stop at the show's end; code block `timeout_s` (0 = stop when the slide is left, N = at most N s); show bar **Programs** list with Stop per program (F5j, D-073)
-- [ ] UX26 Math engine `edu-math` (replaces P3.3): `MathEngine` trait, own engine for a Typst-math subset, external-tool hook (unused), Markdown/docs draw formulas, demo slide with formulas (F7d, D-074). Coverage target from the arXiv command frequencies (D-077)
+- [x] UX26 Math engine `edu-math` (replaces P3.3): `MathEngine` trait, own engine for a Typst-math subset, external-tool hook (unused), Markdown/docs draw formulas, demo slide with formulas (F7d, D-074). Coverage target from the arXiv command frequencies (D-077)
 
 ## Preview feedback 6 (author, 2026-12-22)
 - [ ] UX27 Edu tab: **Settings** drop-down (Tools pane, theme, density, Check, Repair, Redraw, Label) and **Import/Export** drop-down (F14d, D-076)

@@ -148,6 +148,14 @@ pub(crate) const NAMES: &[(&str, &str, Class)] = &[
     // Ordinary symbols.
     ("infinity", "∞", Ord),
     ("oo", "∞", Ord),
+    // Number sets.
+    ("NN", "ℕ", Ord),
+    ("ZZ", "ℤ", Ord),
+    ("QQ", "ℚ", Ord),
+    ("RR", "ℝ", Ord),
+    ("CC", "ℂ", Ord),
+    ("HH", "ℍ", Ord),
+    ("PP", "ℙ", Ord),
     ("diff", "∂", Ord),
     ("partial", "∂", Ord),
     ("nabla", "∇", Ord),

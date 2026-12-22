@@ -37,6 +37,9 @@ pub mod typst;
 
 use kurbo::BezPath;
 
+/// Deepest nesting of groups a formula may have; deeper input is an error, not a stack overflow.
+pub const MAX_NEST: usize = 64;
+
 /// How a formula is written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Notation {
@@ -179,6 +182,22 @@ mod tests {
             let f = lay(src, Notation::Latex, true);
             assert!(f.width > 0.0, "{src}");
             assert!(f.missing.is_empty(), "{src}: {:?}", f.missing);
+        }
+    }
+
+    #[test]
+    fn hostile_nesting_is_refused_instead_of_overflowing_the_stack() {
+        let deep = |open: &str, close: &str| format!("{}x{}", open.repeat(20_000), close.repeat(20_000));
+        for (src, n) in [
+            (deep("(", ")"), Notation::Typst),
+            (deep("sqrt(", ")"), Notation::Typst),
+            (deep("{", "}"), Notation::Latex),
+            (format!("{}x", r"\sqrt".repeat(20_000)), Notation::Latex),
+            (format!("{}x", "1/".repeat(20_000)), Notation::Typst),
+            (format!("x{}", "^x".repeat(20_000)), Notation::Typst),
+        ] {
+            let r = Request { source: &src, notation: n, display: true, size_pt: 20.0, family: "Liberation Serif" };
+            let _ = engine().layout(&r);
         }
     }
 

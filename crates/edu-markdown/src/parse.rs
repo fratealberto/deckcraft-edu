@@ -3,8 +3,8 @@
 //! ## What it does
 //! [`parse`] reads CommonMark with GitHub tables, strikethrough and task lists into [`Block`]s,
 //! the only shapes [`crate::layout`] draws. Formulas (`$…$`, `$$…$$`) are kept as runs marked
-//! [`Inline::math`] and counted: the math engine is not chosen yet (D-046, D-047), so they are
-//! shown as their source and reported, never passed off as typeset.
+//! [`Inline::math`] holding their source, and counted; [`crate::layout`] typesets them with
+//! `edu-math` (D-074).
 //!
 //! ## Libraries used and why
 //! `pulldown-cmark` (MIT): a CommonMark parser that yields a flat stream of start/end events.
@@ -32,8 +32,10 @@ pub struct Inline {
     pub strike: bool,
     pub code: bool,
     pub link: bool,
-    /// A formula shown as its source (no math engine yet).
+    /// A formula: the run's text is its source (Typst math, or LaTeX when Typst fails).
     pub math: bool,
+    /// A display formula (`$$…$$`): on its own line, centred.
+    pub display: bool,
     /// One of the element's highlighted words ([`mark`]), or `<mark>` text.
     pub mark: bool,
     /// `<u>` text.
@@ -346,11 +348,11 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
                 },
                 Event::InlineMath(t) => {
                     self.formulas += 1;
-                    push(&mut runs, &format!("${t}$"), Inline { math: true, ..style });
+                    push(&mut runs, &t, Inline { math: true, ..style });
                 }
                 Event::DisplayMath(t) => {
                     self.formulas += 1;
-                    push(&mut runs, &format!("$${t}$$"), Inline { math: true, ..style });
+                    push(&mut runs, &t, Inline { math: true, display: true, ..style });
                 }
                 Event::FootnoteReference(t) => push(&mut runs, &format!("[{t}]"), style),
                 Event::SoftBreak => push(&mut runs, " ", style),
@@ -448,7 +450,9 @@ mod tests {
         let doc = parse("Area $\\pi r^2$ and\n\n$$x^2$$\n");
         assert_eq!(doc.formulas, 2);
         let Block::Para(runs) = &doc.blocks[0] else { panic!() };
-        assert!(runs.iter().any(|r| r.style.math && r.text == "$\\pi r^2$"));
+        assert!(runs.iter().any(|r| r.style.math && !r.style.display && r.text == "\\pi r^2"));
+        let Block::Para(runs) = &doc.blocks[1] else { panic!() };
+        assert!(runs.iter().any(|r| r.style.display && r.text == "x^2"));
     }
 
     #[test]

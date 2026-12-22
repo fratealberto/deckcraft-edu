@@ -4,7 +4,8 @@
 //! With one Markdown text selected, the pane shows its text and style in a draft; **Apply** sends
 //! the draft to `edu.updateMarkdown`. With none selected, the same form inserts a new one
 //! (`edu.insertMarkdown`). The canvas context menu of a Markdown text gets "Markdown Text…".
-//! Formulas are shown as source for now, and the status line says so (D-047).
+//! Formulas are typeset; one the math engine refuses is shown as source, and the status line
+//! says which and why (D-074).
 //!
 //! ## Libraries used and why
 //! `craft` widgets, as the Code Block pane (`crate::pane`), whose pickers it reuses.
@@ -112,11 +113,12 @@ pub(crate) fn selected(app: &SlideApp) -> Option<(u32, MarkdownData)> {
     serde_json::from_value(envelope.data).ok().map(|data| (shape.id.0, data))
 }
 
-/// Tell the user when formulas are shown as their source (a command's `formulas` count).
+/// Tell the user when formulas are shown as their source (a command's `unset` list).
 pub(crate) fn warn_formulas(app: &mut SlideApp, answer: &Value) {
-    if answer["formulas"].as_u64().is_some_and(|n| n > 0) {
-        app.set_status(tl!("Formulas are shown as their source: math is not supported yet."));
-    }
+    let Some(unset) = answer["unset"].as_array().filter(|u| !u.is_empty()) else { return };
+    let first = &unset[0];
+    let detail = format!("{} — ${}$: {}", unset.len(), first["source"].as_str().unwrap_or(""), first["reason"].as_str().unwrap_or(""));
+    app.set_status(format!("{} {detail}", tl!("Formulas shown as their source:")));
 }
 
 pub(crate) fn menu(app: &mut SlideApp, ui: &mut Ui) {

@@ -8,7 +8,7 @@
 //! `edu.insertMarkdown` adds an `edu.markdown` element to the current slide: its width is the
 //! `rect`'s (or the text's natural width, at most 80 % of the slide) and its height the text's.
 //! `edu.updateMarkdown` changes fields and redraws at the shape's size; when the height was the
-//! text's height, it follows the new text. Both report formulas shown as source (D-047).
+//! text's height, it follows the new text. Both report the formulas shown as source and why (D-074).
 //!
 //! ## Libraries used and why
 //! `deckcraft-engine` (`CommandSpec`, `Session::edit`), `edu-core` (envelope, pictures).
@@ -81,11 +81,11 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
 /// The params text of `cmd`.
 fn params_doc(cmd: &str) -> &'static str {
     if cmd == INSERT_DOCS {
-        "{text: the page's Markdown, origin?: {source, tool, symbol, version, sections, imported} (kept for Reimport), highlight?: [word], and the fields of edu.insertMarkdown} → {id, formulas, warning?}"
+        "{text: the page's Markdown, origin?: {source, tool, symbol, version, sections, imported} (kept for Reimport), highlight?: [word], and the fields of edu.insertMarkdown} → {id, formulas, unset: [{source, reason}], warning?}"
     } else if cmd == INSERT {
-        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ formulas are shown as source for now), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, warning?}"
+        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ and $$…$$ formulas in Typst math, or LaTeX), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, unset: [{source, reason}], warning?}"
     } else {
-        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, scroll_pt, content_pt, warning?}"
+        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, unset: [{source, reason}], scroll_pt, content_pt, warning?}"
     }
 }
 
@@ -148,11 +148,12 @@ fn measure(cmd: &str, cx: &Context, data: &MarkdownData) -> Result<(f64, f64), E
     kind::measure(data, cx).map_err(|e| bad(cmd, e))
 }
 
-/// The command's answer: the id, the formulas shown as source and a warning about them.
+/// The command's answer: the id, the formulas, those shown as source and a warning about them.
 fn answer(id: u32, notes: Notes) -> Value {
-    let mut out = json!({"id": id, "formulas": notes.formulas});
-    if notes.formulas > 0 {
-        out["warning"] = json!(format!("{} formula(s) shown as source: math is not supported yet", notes.formulas));
+    let unset: Vec<Value> = notes.unset.iter().map(|(source, why)| json!({"source": source, "reason": why})).collect();
+    let mut out = json!({"id": id, "formulas": notes.formulas, "unset": unset});
+    if let Some((source, why)) = notes.unset.first() {
+        out["warning"] = json!(format!("{} formula(s) shown as source; first: ${source}$: {why}", notes.unset.len()));
     }
     out
 }

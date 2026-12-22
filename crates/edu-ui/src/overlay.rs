@@ -296,7 +296,7 @@ fn apply(app: &mut SlideApp, e: &Editing) {
         return;
     }
     match app.run(e.command, json!({"id": e.id, e.param: e.text})) {
-        // Formulas shown as source: say so (D-047).
+        // Formulas shown as source: say which and why (D-074).
         Ok(r) => crate::md_pane::warn_formulas(app, &r),
         Err(err) => app.set_status(err),
     }

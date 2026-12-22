@@ -48,11 +48,15 @@ fn insert_adds_a_picture_sized_to_its_text_in_one_undo_step() {
 }
 
 #[test]
-fn formulas_are_reported_as_not_typeset() {
+fn typeset_formulas_pass_quietly_and_refused_ones_are_reported_with_their_reason() {
     let mut s = session();
     let r = s.execute("edu.insertMarkdown", &json!({"text": "Area $pi r^2$ and $$x^2$$"})).unwrap();
     assert_eq!(r["formulas"], 2);
-    assert!(r["warning"].as_str().unwrap().contains("not supported"));
+    assert!(r.get("warning").is_none(), "{r}");
+    let r = s.execute("edu.updateMarkdown", &json!({"id": r["id"], "text": "Area $pi r^2$ and $nosuchname(x)$"})).unwrap();
+    assert_eq!(r["unset"].as_array().map(Vec::len), Some(1), "{r}");
+    assert_eq!(r["unset"][0]["source"], "nosuchname(x)");
+    assert!(r["warning"].as_str().is_some_and(|w| w.contains("nosuchname")), "{r}");
 }
 
 #[test]

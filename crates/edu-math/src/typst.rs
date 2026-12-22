@@ -19,7 +19,7 @@ use crate::symbols;
 
 /// Parse `src` (Typst math, without the `$`).
 pub fn parse(src: &str) -> Result<Node, Error> {
-    let mut p = Parser { s: src.chars().collect(), i: 0 };
+    let mut p = Parser { s: src.chars().collect(), i: 0, nest: 0 };
     let mut lines: Vec<Vec<Node>> = Vec::new();
     let mut cells: Vec<Node> = Vec::new();
     loop {
@@ -70,6 +70,8 @@ enum Ctx {
 struct Parser {
     s: Vec<char>,
     i: usize,
+    /// Rows open inside each other, at most [`crate::MAX_NEST`], so hostile input cannot exhaust the stack.
+    nest: usize,
 }
 
 fn err(msg: impl Into<String>) -> Error {
@@ -109,6 +111,16 @@ impl Parser {
 
     /// Items up to the end of the row.
     fn row(&mut self, ctx: Ctx) -> Result<(Vec<Node>, End), Error> {
+        if self.nest >= crate::MAX_NEST {
+            return Err(err("the formula is nested too deeply"));
+        }
+        self.nest += 1;
+        let row = self.row_items(ctx);
+        self.nest -= 1;
+        row
+    }
+
+    fn row_items(&mut self, ctx: Ctx) -> Result<(Vec<Node>, End), Error> {
         let mut out = Vec::new();
         loop {
             self.skip_ws();
@@ -155,7 +167,8 @@ impl Parser {
     /// Units joined by `/`.
     fn fraction(&mut self) -> Result<Node, Error> {
         let mut left = self.attached()?;
-        loop {
+        // `a/b/c` nests to the left: a long chain is as deep as nested brackets.
+        for _ in 0..=crate::MAX_NEST {
             let save = self.i;
             self.skip_ws();
             if self.peek() == Some('/') {
@@ -168,6 +181,7 @@ impl Parser {
                 return Ok(left);
             }
         }
+        Err(err("the formula is nested too deeply"))
     }
 
     /// A primary with its scripts and primes.
@@ -382,6 +396,12 @@ impl Parser {
         if let Some((_, em)) = symbols::SPACES.iter().find(|(n, _)| *n == name) {
             return Ok(Node::Space(*em));
         }
+        if let "dif" | "Dif" = name.as_str() {
+            // The differential: an upright d after a thin space (`dif x`).
+            let letter = if name == "Dif" { "D" } else { "d" };
+            let d = Node::Styled { style: Style::Upright, body: Box::new(Node::sym(letter, Class::Ord)) };
+            return Ok(Node::Row(vec![Node::Space(1.0 / 6.0), d]));
+        }
         Err(err(format!("unknown name `{name}`")))
     }
 
@@ -584,6 +604,7 @@ mod tests {
         assert!(matches!(&items[3], Node::Delim { open: Some('('), .. }), "sin's group stays a group");
         assert_eq!(items[4], Node::sym("→", Class::Rel));
         assert!(matches!(&items[5], Node::Frac { .. }));
+        assert!(parse("integral f(x) dif x").is_ok(), "the differential is a name");
     }
 
     #[test]

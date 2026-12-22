@@ -934,3 +934,11 @@ Date: 2026-12-22 · Refs: F7d, UX26
 - Glyphs come from the bundled fonts (text family for letters and digits, Noto Sans Symbols 1/2
   and the serif families for operators); radicals, fraction bars and growing delimiters are drawn
   as paths, so no math font is needed (none is in craft-fonts).
+- As built (2026-12-22): the bundled fonts lack ~70 common symbols (∀ ∃ ∈ ⊂ ⊆ ∪ ⊕ ⊗ ⟨⟩ ⇒ ⟶ ↦ ⋯
+  ∇ ∅ ∥ ≃ ≅ …; only system fonts such as DejaVu have them), so `edu-math::drawn` draws them as
+  strokes or composes them from glyphs that exist (`≪` = two `<`, `∐` = `∏` turned over, `∬` =
+  two `∫`): the same picture on every platform. Order: formula family → bundled symbol fonts →
+  drawn → system fallback → hollow box, reported as missing. Formulas are set in Liberation Serif
+  whatever the text's family, as in papers. Markdown tries Typst first and LaTeX when Typst
+  refuses a source with a `\`. Nesting deeper than `MAX_NEST` (64 groups or chained `/`) is an
+  error, not a stack overflow. Typst names added on the way: `dif`/`Dif`, `NN ZZ QQ RR CC HH PP`.

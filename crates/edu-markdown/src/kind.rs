@@ -168,10 +168,12 @@ fn look(style: &MarkdownStyle, cx: &Context) -> Look {
 }
 
 /// What drawing an element found besides its pictures.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Notes {
-    /// Formulas shown as their source (no math engine yet, D-047).
+    /// Formulas in the text.
     pub formulas: usize,
+    /// Formulas shown as their source, with the reason (D-074).
+    pub unset: Vec<(String, String)>,
     /// The height the text needs at the window's width.
     pub content_height_pt: f64,
 }
@@ -190,7 +192,8 @@ pub fn fallback(data: &MarkdownData, cx: &Context) -> Result<(Fallback, Notes), 
     let content = drawing.height_pt;
     let (svg, w, h) = drawing.svg(data.view.map(|v| v.height_pt), scroll);
     let png = fallback::png(svg.as_bytes(), w.max(h))?;
-    Ok((Fallback { svg: svg.into_bytes(), png, width_pt: w, height_pt: h }, Notes { formulas: doc.formulas, content_height_pt: content }))
+    let notes = Notes { formulas: doc.formulas, unset: drawing.unset, content_height_pt: content };
+    Ok((Fallback { svg: svg.into_bytes(), png, width_pt: w, height_pt: h }, notes))
 }
 
 /// The width and height `data` needs, in points: at its window's width, or as wide as its longest
@@ -264,6 +267,24 @@ mod tests {
         assert!(svg.matches("<path").count() > 20 && svg.contains("<rect"));
         assert!(!svg.contains("<text"), "text is drawn as outlines");
         assert_eq!(notes.formulas, 1);
+        assert!(notes.unset.is_empty(), "{:?}", notes.unset);
+    }
+
+    #[test]
+    fn formulas_are_typeset_in_typst_or_latex_and_refused_ones_are_reported_as_source() {
+        let height = |text: &str| fallback(&data(text), &Context::default()).unwrap().1;
+        let plain = height("Sum x here.");
+        let inline = height("Sum $sum_(i=1)^n x_i$ here.");
+        let display = height("Sum $$sum_(i=1)^n x_i$$ here.");
+        assert!(inline.unset.is_empty() && display.unset.is_empty(), "{:?} {:?}", inline.unset, display.unset);
+        assert!(display.content_height_pt > inline.content_height_pt, "a display formula takes its own, taller line");
+        assert!(inline.content_height_pt >= plain.content_height_pt);
+        let latex = height(r"Ratio $\frac{a}{b}$ and $\alpha^2$.");
+        assert!(latex.unset.is_empty(), "LaTeX is accepted when Typst refuses: {:?}", latex.unset);
+        let wrong = height("Bad $frobnicate(x)$ and $frobnicate(x)$.");
+        assert_eq!(wrong.formulas, 2);
+        assert_eq!(wrong.unset.len(), 1, "each source reported once");
+        assert!(wrong.unset[0].1.contains("frobnicate"), "{:?}", wrong.unset);
     }
 
     #[test]

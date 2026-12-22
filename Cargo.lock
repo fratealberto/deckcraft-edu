@@ -3046,6 +3046,7 @@ dependencies = [
  "deckcraft-fonts",
  "edu-code",
  "edu-core",
+ "edu-math",
  "kurbo",
  "pulldown-cmark",
  "serde",

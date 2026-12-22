@@ -4,6 +4,14 @@ All notable user-visible changes of the Edu extension. Upstream DeckCraft change
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement IDs refer to `docs/VISION.md`.
 
 ## [Unreleased]
+### Changed
+- **Formulas are typeset** in Markdown text and documentation pages: `$…$` inline and `$$…$$` on
+  their own line, written in Typst math or LaTeX — fractions, sub- and superscripts, sums and
+  integrals with limits, roots, accents, matrices, cases, growing brackets, Greek letters,
+  number sets, relations and arrows (the commands most used in scientific papers). A formula
+  that can't be typeset stays as marked source and the status bar says which and why. The demo
+  has a **Formulas** slide.
+
 ### Fixed
 - **Embed Tools in Presentation** no longer removes the presentation's tools that are not in
   your `tools.toml`: they are kept, and yours replace only the entries of the same name.

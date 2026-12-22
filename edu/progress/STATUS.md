@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21–UX25 done; next UX26 math engine, then UX27/UX28) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21–UX26 done; next UX27 Settings/Import-Export, then UX28) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -139,9 +139,11 @@ Import/Export drop-downs (D-076), **UX28** pane font controls + "Animate highlig
   b. [x] `ast`, `symbols` (Typst names → char + class), `typst` parser, tests
   c. [x] `layout` (boxes: scripts, fractions, roots, big operators, delimiters, matrices, accents) → paths;
      `drawn` draws ~70 symbols craft-fonts lack (∀ ∈ ⊂ ⊕ ⟨⟩ ⇒ ⋯ …); visual check `/tmp/educheck/math.png`
-  d. [ ] `MathEngine` trait + `Own` (done); next: `edu-markdown` draws `$…$`/`$$…$$` with
-     `edu_math::engine()` (parse.rs keeps them as `math: true` source today); per-formula errors keep the source
-  e. [ ] demo slide with formulas; docs; GUI check `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
+  d. [x] `MathEngine` trait + `Own`; `edu-markdown` typesets `$…$`/`$$…$$` (Typst, then LaTeX);
+     refused formulas stay marked source, listed in the command's `unset` and the status bar
+  e. [x] demo slide 13 "Formulas" added to `/tmp/educheck/gen/gen_demo.py` (checked headless,
+     `/tmp/educheck/demo13.png`); docs. The demo deck in `~/edu-preview` is regenerated with the
+     next preview build. **UX26 done** — next **UX27** (Settings / Import-Export drop-downs, D-076). `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.
 Previews in `~/edu-preview` (209871de) are the current test builds.

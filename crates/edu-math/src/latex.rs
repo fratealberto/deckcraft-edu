@@ -63,7 +63,7 @@ pub fn to_typst_math(latex: &str) -> Result<String, Unknown> {
 }
 
 fn convert(latex: &str, letters: bool) -> Result<String, Unknown> {
-    let mut p = Parser { s: latex.chars().collect(), i: 0, depth: 0, extra_cells: 0, letters };
+    let mut p = Parser { s: latex.chars().collect(), i: 0, depth: 0, extra_cells: 0, letters, nest: 0 };
     let (out, stop) = p.expr(false)?;
     if stop != Stop::Eof {
         return Err(Unknown);
@@ -89,6 +89,8 @@ struct Parser {
     extra_cells: usize,
     /// Letters are variables, not names (see [`to_typst_math`]).
     letters: bool,
+    /// Groups and arguments open inside each other, at most [`crate::MAX_NEST`].
+    nest: usize,
 }
 
 /// Symbols: LaTeX command → Typst.
@@ -334,6 +336,21 @@ impl Parser {
 
     /// Convert up to the end, a `}`, or (inside an environment) a `&`, `\\` or `\end`.
     fn expr(&mut self, env: bool) -> Result<(String, Stop), Unknown> {
+        self.nested(|p| p.expr_items(env))
+    }
+
+    /// `f` run one nesting level deeper, refused past [`crate::MAX_NEST`].
+    fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, Unknown>) -> Result<T, Unknown> {
+        if self.nest >= crate::MAX_NEST {
+            return Err(Unknown);
+        }
+        self.nest += 1;
+        let out = f(self);
+        self.nest -= 1;
+        out
+    }
+
+    fn expr_items(&mut self, env: bool) -> Result<(String, Stop), Unknown> {
         let mut out: Vec<String> = Vec::new();
         loop {
             self.skip_ws();
@@ -445,6 +462,10 @@ impl Parser {
 
     /// One argument of a command or of `^`/`_`: a `{…}` group or a single character or command.
     fn arg(&mut self) -> Result<String, Unknown> {
+        self.nested(Self::arg_inner)
+    }
+
+    fn arg_inner(&mut self) -> Result<String, Unknown> {
         self.skip_ws();
         self.depth += 1;
         let result = if self.peek() == Some('{') {

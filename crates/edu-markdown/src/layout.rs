@@ -5,11 +5,13 @@
 //! spaces (a word wider than the column breaks between characters), headings are larger and bold,
 //! lists hang their markers, quotes get a bar, code blocks a background and the code-block
 //! highlighter's colours, tables share the width among their columns. Text is drawn as glyph
-//! outlines with `edu_core::fallback::glyphs`, like code blocks (D-029).
+//! outlines with `edu_core::fallback::glyphs`, like code blocks (D-029). Formulas are typeset by
+//! `edu_math::engine()` and grow their line; one the engine refuses is shown as marked source
+//! and reported (D-074).
 //!
 //! ## Libraries used and why
 //! `deckcraft-fonts` for faces (the same `document_face` choice as slide text), `kurbo` paths,
-//! `edu-code`'s highlighter for fenced code.
+//! `edu-code`'s highlighter for fenced code, `edu-math` for formulas.
 //!
 //! ## Rust concepts used here
 //! - `Arc<FontFace>` is a shared, reference-counted face: the cache hands out clones of the
@@ -23,7 +25,8 @@ use std::sync::Arc;
 
 use deckcraft_fonts::{FontDb, FontFace};
 use edu_core::fallback::{Rgb, glyphs, hex};
-use kurbo::BezPath;
+use edu_math::{Formula, Notation, Request};
+use kurbo::{Affine, BezPath};
 
 use crate::markup::Paint;
 use crate::parse::{Align, Block, Doc, Inline, Item, Run};
@@ -54,6 +57,8 @@ const LINE: f64 = 1.3;
 const HEADING: [f64; 6] = [1.8, 1.5, 1.25, 1.1, 1.0, 1.0];
 /// Code is set a little smaller than the text around it.
 const CODE: f64 = 0.85;
+/// Formulas are set in a serif face, as in papers, whatever the text's family.
+const MATH_FAMILY: &str = "Liberation Serif";
 
 /// The laid-out picture: rectangles under glyph paths.
 #[derive(Default)]
@@ -87,6 +92,8 @@ struct Piece {
     style: Inline,
     width: f64,
     space: bool,
+    /// A typeset formula (its `text` is empty).
+    formula: Option<Formula>,
 }
 
 struct Ctx<'a> {
@@ -97,6 +104,8 @@ struct Ctx<'a> {
     clip: f64,
     faces: Faces,
     canvas: Canvas,
+    /// Formulas shown as source, with the reason (each source once).
+    unset: Vec<(String, String)>,
 }
 
 /// Laid-out text: SVG elements and the size they need.
@@ -104,6 +113,9 @@ pub struct Drawing {
     body: String,
     pub width_pt: f64,
     pub height_pt: f64,
+    /// Formulas shown as their source, with the reason: the engine refused them, or some of
+    /// their characters have no glyph.
+    pub unset: Vec<(String, String)>,
 }
 
 impl Drawing {
@@ -125,7 +137,14 @@ pub fn draw(doc: &Doc, look: &Look, width: Option<f64>, clip: Option<f64>) -> Dr
     let blocks = &doc.blocks;
     let pad = look.size_pt * 0.3;
     let column = width.map(|w| (w - 2.0 * pad).max(look.size_pt));
-    let mut cx = Ctx { look, fonts: &doc.fonts, clip: clip.unwrap_or(f64::INFINITY), faces: Faces(HashMap::new()), canvas: Canvas::default() };
+    let mut cx = Ctx {
+        look,
+        fonts: &doc.fonts,
+        clip: clip.unwrap_or(f64::INFINITY),
+        faces: Faces(HashMap::new()),
+        canvas: Canvas::default(),
+        unset: Vec::new(),
+    };
     let bottom = cx.blocks(blocks, pad, pad, column.unwrap_or(f64::INFINITY), 0);
     let mut svg = String::new();
     for (color, [x, y, rw, rh]) in &cx.canvas.rects {
@@ -134,7 +153,21 @@ pub fn draw(doc: &Doc, look: &Look, width: Option<f64>, clip: Option<f64>) -> Dr
     for (color, path) in &cx.canvas.paths {
         let _ = write!(svg, "<path fill=\"{}\" d=\"{}\"/>", hex(*color), path.to_svg());
     }
-    Drawing { body: svg, width_pt: width.unwrap_or(cx.canvas.right + pad), height_pt: bottom + pad }
+    Drawing { body: svg, width_pt: width.unwrap_or(cx.canvas.right + pad), height_pt: bottom + pad, unset: cx.unset }
+}
+
+/// `source` typeset at `size`: as Typst math, or as LaTeX when Typst refuses it and it has a
+/// backslash; `Err` holds why neither worked.
+fn typeset(source: &str, display: bool, size: f64) -> Result<Formula, String> {
+    let engine = edu_math::engine();
+    let request = |notation| Request { source, notation, display, size_pt: size, family: MATH_FAMILY };
+    match engine.layout(&request(Notation::Typst)) {
+        Ok(f) => Ok(f),
+        Err(typst) if source.contains('\\') => {
+            engine.layout(&request(Notation::Latex)).map_err(|latex| format!("{latex} (as LaTeX; as Typst: {typst})"))
+        }
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 /// The face style name `deckcraft-fonts` uses for `bold` and `italic`.
@@ -294,34 +327,44 @@ impl Ctx<'_> {
         let mut y = y;
         for line in &lines {
             let used: f64 = line.iter().map(|p| p.width).sum();
+            // A display formula is centred on its own line.
+            let align = if line.iter().any(|p| p.style.display && p.formula.is_some()) && width.is_finite() { Align::Center } else { align };
             let mut pen = match align {
                 Align::Left => x,
                 Align::Center => x + (width - used).max(0.0) / 2.0,
                 Align::Right => x + (width - used).max(0.0),
             };
-            let baseline = y + ascent;
+            // Formulas taller or deeper than the text make room above and below the line.
+            let gap = size * 0.15;
+            let (above, below) = line
+                .iter()
+                .filter_map(|p| p.formula.as_ref())
+                .fold((0.0f64, 0.0f64), |(a, b), f| (a.max(f.ascent + gap - ascent), b.max(f.descent + gap - (pitch - ascent))));
+            let baseline = y + above + ascent;
             self.canvas.right = self.canvas.right.max(pen + used);
             if y > self.clip {
-                y += pitch;
+                y += pitch + above + below;
                 continue;
             }
             for piece in line {
                 let s = Self::piece_size(piece.style, size);
                 if piece.style.mark {
                     self.canvas.rects.push((self.look.mark, [pen, y + pitch * 0.05, piece.width, pitch * 0.9]));
-                } else if piece.style.code || piece.style.math {
+                } else if piece.style.code || (piece.style.math && piece.formula.is_none()) {
                     self.canvas.rects.push((self.look.code_bg, [pen, y + pitch * 0.1, piece.width, pitch * 0.8]));
                 }
                 let ink = if let Some(paint) = piece.style.color {
                     self.paint(paint)
                 } else if piece.style.link {
                     self.look.link
-                } else if piece.style.math {
+                } else if piece.style.math && piece.formula.is_none() {
                     self.look.accent
                 } else {
                     self.look.text
                 };
-                if !piece.space {
+                if let Some(f) = &piece.formula {
+                    self.canvas.paths.push((ink, Affine::translate((pen, baseline)) * f.path.clone()));
+                } else if !piece.space {
                     let face = self.face_for(piece.style, heading);
                     let (path, _) = glyphs(&face, s, &piece.text, pen, baseline);
                     self.canvas.paths.push((ink, path));
@@ -336,7 +379,7 @@ impl Ctx<'_> {
                 pen += piece.width;
             }
             self.canvas.right = self.canvas.right.max(pen);
-            y += pitch;
+            y += pitch + above + below;
         }
         y
     }
@@ -351,26 +394,49 @@ impl Ctx<'_> {
                 used = 0.0;
                 continue;
             }
+            let shown;
+            let text = if run.style.math {
+                match self.formula(&run.text, run.style.display, size) {
+                    Some(f) => {
+                        let line_empty = lines.last().is_none_or(Vec::is_empty);
+                        if (run.style.display || used + f.width > width) && !line_empty {
+                            end_line(&mut lines);
+                            used = 0.0;
+                        }
+                        let piece = Piece { text: String::new(), style: run.style, width: f.width, space: false, formula: Some(f) };
+                        push(&mut lines, piece, &mut used);
+                        if run.style.display {
+                            lines.push(Vec::new());
+                            used = 0.0;
+                        }
+                        continue;
+                    }
+                    None => {
+                        shown = if run.style.display { format!("$${}$$", run.text) } else { format!("${}$", run.text) };
+                        &shown
+                    }
+                }
+            } else {
+                &run.text
+            };
             let face = self.face_for(run.style, heading);
             let s = Self::piece_size(run.style, size);
-            for word in split_keep_spaces(&run.text) {
+            for word in split_keep_spaces(text) {
                 let space = word.chars().all(char::is_whitespace);
                 let w = glyphs(&face, s, word, 0.0, 0.0).1;
                 let line_empty = lines.last().is_none_or(Vec::is_empty);
                 if space {
                     if !line_empty {
-                        push(&mut lines, Piece { text: " ".into(), style: run.style, width: w.min(s * 0.4).max(s * 0.2), space: true }, &mut used);
+                        push(
+                            &mut lines,
+                            Piece { text: " ".into(), style: run.style, width: w.min(s * 0.4).max(s * 0.2), space: true, formula: None },
+                            &mut used,
+                        );
                     }
                     continue;
                 }
                 if used + w > width && !line_empty {
-                    // Drop the space that ended the line.
-                    if let Some(last) = lines.last_mut()
-                        && last.last().is_some_and(|p| p.space)
-                    {
-                        last.pop();
-                    }
-                    lines.push(Vec::new());
+                    end_line(&mut lines);
                     used = 0.0;
                 }
                 if w > width {
@@ -380,7 +446,11 @@ impl Ctx<'_> {
                     for c in word.chars() {
                         let cw = glyphs(&face, s, c.encode_utf8(&mut [0; 4]), 0.0, 0.0).1;
                         if pw + cw > width - used && !(piece.is_empty() && used == 0.0) {
-                            push(&mut lines, Piece { text: std::mem::take(&mut piece), style: run.style, width: pw, space: false }, &mut used);
+                            push(
+                                &mut lines,
+                                Piece { text: std::mem::take(&mut piece), style: run.style, width: pw, space: false, formula: None },
+                                &mut used,
+                            );
                             lines.push(Vec::new());
                             (used, pw) = (0.0, 0.0);
                         }
@@ -388,17 +458,30 @@ impl Ctx<'_> {
                         pw += cw;
                     }
                     if !piece.is_empty() {
-                        push(&mut lines, Piece { text: piece, style: run.style, width: pw, space: false }, &mut used);
+                        push(&mut lines, Piece { text: piece, style: run.style, width: pw, space: false, formula: None }, &mut used);
                     }
                     continue;
                 }
-                push(&mut lines, Piece { text: word.to_string(), style: run.style, width: w, space: false }, &mut used);
+                push(&mut lines, Piece { text: word.to_string(), style: run.style, width: w, space: false, formula: None }, &mut used);
             }
         }
         if lines.len() > 1 && lines.last().is_some_and(Vec::is_empty) {
             lines.pop();
         }
         lines
+    }
+
+    /// `source` typeset, or `None` (and noted) when it must be shown as source.
+    fn formula(&mut self, source: &str, display: bool, size: f64) -> Option<Formula> {
+        let why = match typeset(source, display, size) {
+            Ok(f) if f.missing.is_empty() => return Some(f),
+            Ok(f) => format!("no glyph for {}", f.missing.iter().collect::<String>()),
+            Err(e) => e,
+        };
+        if !self.unset.iter().any(|(s, _)| s == source) {
+            self.unset.push((source.to_string(), why));
+        }
+        None
     }
 
     fn code(&mut self, language: &str, text: &str, x: f64, y: f64, width: f64) -> f64 {
@@ -505,6 +588,16 @@ impl Ctx<'_> {
         self.canvas.right = self.canvas.right.max(x + table_w);
         top
     }
+}
+
+/// Start a new line, dropping the space that ended the current one.
+fn end_line(lines: &mut Vec<Vec<Piece>>) {
+    if let Some(last) = lines.last_mut()
+        && last.last().is_some_and(|p| p.space)
+    {
+        last.pop();
+    }
+    lines.push(Vec::new());
 }
 
 fn push(lines: &mut [Vec<Piece>], piece: Piece, used: &mut f64) {

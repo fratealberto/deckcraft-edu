@@ -92,8 +92,10 @@ lines inside are kept, trailing blank lines are dropped. Dotted names select met
 }
 ```
 Text reflows at the window's width and is cut at its height (never stretched). Formulas
-(`$…$`, `$$…$$`) are kept in `text` and drawn as their source, marked, until the math engine is
-chosen (D-046, D-047). Images show their alt text. Unknown keys are kept.
+(`$…$` inline, `$$…$$` on their own line) are kept in `text` as written — Typst math, or LaTeX
+(tried when Typst refuses a formula with a `\`) — and typeset by `edu-math` when drawn; a formula
+the engine refuses is drawn as its source, marked, and reported in the command's `unset`
+(D-074, D-077). Images show their alt text. Unknown keys are kept.
 
 Inline formats (UX20, D-069), in `edu.markdown` and `edu.docs` text: besides Markdown's own
 marks, `<u>…</u>` (underline), `<mark>…</mark>` (highlight) and `<span style="color: C;

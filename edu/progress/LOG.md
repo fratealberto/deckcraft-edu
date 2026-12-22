@@ -1023,3 +1023,16 @@ Entry format:
 - Tests: relations of fractions, scripts, display limits, growing delimiters, roots/matrices, an
   unknown name errors, seven paper-style LaTeX formulas lay out with nothing missing. Visual check
   rendered to PNG. Wasm build ok. Next: draw formulas in `edu-markdown`. Refs: F7d, D-074, D-077, UX26.
+
+## 2026-12-22 — UX26 formulas typeset in Markdown and documentation
+- `edu-markdown`: formula runs hold their source (`Inline::display` for `$$…$$`); the layout asks
+  `edu_math::engine()` (Typst first, LaTeX when Typst refuses a source with `\`), places the
+  outline as one unbreakable piece, grows the line for tall formulas and centres display ones.
+  A refused formula (or one with a glyph-less character) is drawn as marked source and listed
+  in `Notes::unset` → the commands' `unset: [{source, reason}]` and `warning`; the panes' status
+  line names the first one. The integration test that expected "not supported" now checks the
+  new contract (typeset quietly; refused → reason) — intended behaviour change.
+- Found with the headless check: Typst `dif` and `RR`/`NN`/… were missing (added). Nesting is
+  capped (`MAX_NEST`): `1/1/1/…` and 20 000 nested brackets are refused, not a stack overflow
+  (hostile-input test in `edu-math`).
+- Demo: slide 13 "Formulas" in the generator. Refs: F7d, D-074, D-077, UX26.
