@@ -129,7 +129,10 @@ b. [ ] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scr
    first_line; markdown/docs: scroll_pt; clamp), tests.
 c. [ ] UX24 editor: bar on the right edge + wheel over the selected element (canvas hook).
 d. [ ] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
-e. [ ] GUI check, docs, previews (rm the old exe before copying). Previews rebuilt at 209871de
+e. [ ] GUI check, docs, previews (rm the old exe before copying).
+Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **UX25** run lifetime
+(`timeout_s` on code blocks: empty = show end, 0 = slide change, N = max N s) + show bar
+**Programs** list with Stop (F5j, D-073); **UX26** math engine `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.
 Previews in `~/edu-preview` (209871de) are the current test builds.

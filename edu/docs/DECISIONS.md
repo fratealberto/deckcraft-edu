@@ -856,3 +856,28 @@ Date: 2026-12-22 · Refs: F5i, F7b, UX23, UX24, P5.5
 - The bar is drawn only when the content is longer than the window, on the element's right edge,
   in theme colours over the editor and in the show's dark-bar look in the show.
 
+## D-073 — Run lifetime: show end by default, a per-block timeout
+Date: 2026-12-22 · Refs: F5j, F5d, UX25
+- Decided by the author: a program started by Run on a code block stops when the show ends.
+  The block's `timeout_s` refines it: `0` stops it when its slide is no longer shown, `N` > 0
+  caps it at N seconds (the runner's `timeout_s` still applies when the block sets none). Outside
+  a show, runs keep today's behaviour (the runner's timeout, Stop).
+- The show bar gets a **Programs** button: the running programs of the deck (code runs, launch
+  buttons, the interactive console) with Stop for each; it is the presenter's way out of a
+  program that hangs or was left running.
+- This is the first part of F5d; frame pipes and the escalating stop stay for F12.
+
+## D-074 — Our own math engine in a replaceable crate
+Date: 2026-12-22 · Refs: F7, F7a, F7d, O3, D-046, D-047, UX26
+- Decided by the author: formulas are laid out by our own engine, in its own crate `edu-math`,
+  behind a small interface (`MathEngine`: formula source + notation + size + colours → drawing or
+  error), so Markdown and documentation don't depend on the engine. It can be replaced later by
+  Typst (if a future licence policy admits its data) or an equivalent library with a compatible
+  licence.
+- The same interface allows an external renderer from `tools.toml` (like diagram renderers,
+  D-048) to draw a formula; the hook is designed now and not wired to any tool yet.
+- Scope of the first engine: the Typst-math notation the author chose (F7a) — fractions,
+  sub/superscripts, roots, Greek letters and operator symbols, big operators with limits,
+  matrices and cases, growing delimiters, accents; inline and display. Anything else is reported
+  per formula and drawn as marked source, as today (rule 15). AsciiMath follows as a translator.
+
