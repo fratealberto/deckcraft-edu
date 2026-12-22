@@ -131,7 +131,14 @@ c. [ ] UX24 editor: bar on the right edge + wheel over the selected element (can
 d. [ ] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
 e. [ ] GUI check, docs, previews (rm the old exe before copying).
 Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **UX25** done
-(run lifetime + **Programs** in the show bar, F5j, D-073); next **UX26** math engine `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
+(run lifetime + **Programs** in the show bar, F5j, D-073); next **UX26** math engine
+(author 2026-12-22: coverage from paper statistics, D-077; isolated interface), then **UX27** Settings and
+Import/Export drop-downs (D-076), **UX28** pane font controls + "Animate highlights" (D-075). Sub-steps UX26:
+  a. [ ] move `edu-docs/src/normalize/latex.rs` to new crate `edu-math` (move only, own commit)
+  b. [ ] `ast`, `symbols` (Typst names → char + class), `typst` parser, tests
+  c. [ ] `layout` (boxes: scripts, fractions, roots, big operators, delimiters, matrices, accents) → paths
+  d. [ ] `MathEngine` trait + `Own`; Markdown/docs draw formulas; per-formula errors
+  e. [ ] demo slide with formulas; docs; GUI check `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.
 Previews in `~/edu-preview` (209871de) are the current test builds.

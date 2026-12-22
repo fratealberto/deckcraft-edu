@@ -885,3 +885,41 @@ Date: 2026-12-22 · Refs: F7, F7a, F7d, O3, D-046, D-047, UX26
   matrices and cases, growing delimiters, accents; inline and display. Anything else is reported
   per formula and drawn as marked source, as today (rule 15). AsciiMath follows as a translator.
 
+
+## D-075 — Pane text controls rebuilt from Home's widgets, not Home's group
+Date: 2026-12-22 · Refs: F1d, UX28
+- Author: reuse Home's Font controls for code and Markdown if possible, else rebuild them in the
+  panes. Home's group runs `format.font`/`format.size`, which work on slide text; making them
+  drive Edu elements would need seams in upstream's format commands and their `enabled` rules.
+  So the panes get the same craft widgets (font picker, size field with `format::SIZES` presets,
+  grow/shrink buttons) bound to `edu.updateCode` / `edu.updateMarkdown`. No new seam.
+
+## D-076 — Edu tab: Settings and Import/Export drop-downs
+Date: 2026-12-22 · Refs: F14d, UX27
+- Author: a gear **Settings** drop-down for configuration and maintenance (Tools pane, theme,
+  density, Check, Repair, Redraw All, Label All) and an **Import/Export** drop-down. The
+  **Elements** and **Look** groups go away; Insert, Run and Panes stay.
+- Import inserts from files through existing commands (`edu.insertCode` with `path`,
+  `edu.insertMarkdown` with the file's text, upstream `insert.picture`, the Documentation pane,
+  `edu.importTools`). Export adds one command, `edu.exportElement {id, path, format}` (`source`:
+  the code text or the Markdown source; `svg`/`png`: the element's fallback picture), and calls
+  upstream's PDF export for the presentation.
+
+## D-077 — Math coverage chosen from arXiv command frequencies
+Date: 2026-12-22 · Refs: F7d, UX26
+- Author: cover a solid share of the formulas of scientific papers without a complicated engine.
+  Source: Writefull's count of LaTeX commands in 300,000 arXiv papers (top 100,
+  blog.writefull.com/the-100-most-frequent-latex-commands). Every math command in that list is
+  covered — `\frac`/`\over`, `\left`/`\right`/`\big`, Greek letters, `\sum`, `\int`,
+  `\partial`, `\sqrt`, accents (`\bar`, `\hat`, `\tilde`, `\vec`, `\dot`, `\overline`),
+  `\langle`/`\rangle`, `\cdot`, `\times`, `\pm`, `\in`, `\infty`, `\leq`, `\equiv`,
+  `\otimes`, `\dagger`, `\prime`, `\ell`, arrows, `\sin`/`\cos`/`\ln`, fonts (`\mathrm`,
+  `\mathbf`, `\mathcal`, `\rm`, `\cal`, `\text`, `\mbox`), spaces (`\quad`, `\qquad`) —
+  with their families (all Greek, relations, arrows, big operators, functions, delimiters) and
+  matrices/cases environments.
+- One layout engine for every notation: Typst math is parsed to the engine's tree; LaTeX goes
+  through the existing LaTeX → Typst converter (moved from `edu-docs` to `edu-math`), so docs
+  importer and engine share one table. AsciiMath follows the same path later.
+- Glyphs come from the bundled fonts (text family for letters and digits, Noto Sans Symbols 1/2
+  and the serif families for operators); radicals, fraction bars and growing delimiters are drawn
+  as paths, so no math font is needed (none is in craft-fonts).

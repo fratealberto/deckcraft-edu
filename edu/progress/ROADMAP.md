@@ -118,7 +118,11 @@
 
 ## Preview feedback 5 (author, 2026-12-22)
 - [x] UX25 Run lifetime and Programs menu: runs stop at the show's end; code block `timeout_s` (0 = stop when the slide is left, N = at most N s); show bar **Programs** list with Stop per program (F5j, D-073)
-- [ ] UX26 Math engine `edu-math` (replaces P3.3): `MathEngine` trait, own engine for a Typst-math subset, external-tool hook (unused), Markdown/docs draw formulas, demo slide with formulas (F7d, D-074)
+- [ ] UX26 Math engine `edu-math` (replaces P3.3): `MathEngine` trait, own engine for a Typst-math subset, external-tool hook (unused), Markdown/docs draw formulas, demo slide with formulas (F7d, D-074). Coverage target from the arXiv command frequencies (D-077)
+
+## Preview feedback 6 (author, 2026-12-22)
+- [ ] UX27 Edu tab: **Settings** drop-down (Tools pane, theme, density, Check, Repair, Redraw, Label) and **Import/Export** drop-down (F14d, D-076)
+- [ ] UX28 Code and Markdown panes: font picker, size with presets, grow/shrink like Home (F1d, D-075); label "Animate highlights"
 
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
