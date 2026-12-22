@@ -83,9 +83,9 @@ fn params_doc(cmd: &str) -> &'static str {
     if cmd == INSERT_DOCS {
         "{text: the page's Markdown, origin?: {source, tool, symbol, version, sections, imported} (kept for Reimport), highlight?: [word], and the fields of edu.insertMarkdown} → {id, formulas, unset: [{source, reason}], warning?}"
     } else if cmd == INSERT {
-        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ and $$…$$ formulas in Typst math, or LaTeX), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, unset: [{source, reason}], warning?}"
+        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ and $$…$$ formulas in Typst math, or LaTeX; asciimath:[…], latexmath:[…], typstmath:[…], stem:[…] and ```asciimath/```latexmath/```typstmath/```math fences name the notation), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), math?: notation of $…$ and stem:[…] formulas (typst|latex|asciimath; empty: Typst or LaTeX for $…$, AsciiMath for stem:), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, unset: [{source, reason}], warning?}"
     } else {
-        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, unset: [{source, reason}], scroll_pt, content_pt, warning?}"
+        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, math?: typst|latex|asciimath (empty: automatic), preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, unset: [{source, reason}], scroll_pt, content_pt, warning?}"
     }
 }
 
@@ -106,6 +106,12 @@ fn apply(cmd: &str, p: &Value, data: &mut MarkdownData) -> Result<(), EngineErro
     }
     if let Some(theme) = string("theme")? {
         data.style.theme = Some(theme).filter(|t| !t.is_empty());
+    }
+    if let Some(math) = string("math")? {
+        if !math.is_empty() && crate::kind::math_notation(&math).is_none() {
+            return Err(bad(cmd, "`math` must be typst, latex, asciimath or empty"));
+        }
+        data.style.math = Some(math).filter(|m| !m.is_empty());
     }
     if let Some(preset) = string("preset")? {
         data.style.preset = Some(preset).filter(|t| !t.is_empty());

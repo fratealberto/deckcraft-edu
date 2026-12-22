@@ -19,6 +19,7 @@ use edu_core::element::Envelope;
 use edu_core::fallback::{self, Fallback, Rgb};
 use edu_core::registry::ExtensionKind;
 use edu_core::settings::{Context, Settings};
+use edu_math::Notation;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -73,6 +74,10 @@ pub struct MarkdownStyle {
     /// Highlighter theme of fenced code (`light`, `dark`, `deck`…).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
+    /// Notation of `$…$` and `stem:[…]` formulas: `typst`, `latex` or `asciimath` ([`MATH`]);
+    /// unset: `$…$` is Typst (LaTeX when Typst refuses it) and `stem:` is AsciiMath.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub math: Option<String>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
 }
@@ -112,6 +117,7 @@ impl MarkdownStyle {
             font: self.font.clone().or(preset.font),
             size_pt: self.size_pt.or(preset.size_pt),
             theme: self.theme.clone().or(preset.theme),
+            math: self.math.clone().or(preset.math),
             other: self.other.clone(),
         })
     }
@@ -141,6 +147,14 @@ fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
     [m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2])]
 }
 
+/// The formula notations an element may default to, by their `math` name.
+pub const MATH: &[(&str, Notation)] = &[("typst", Notation::Typst), ("latex", Notation::Latex), ("asciimath", Notation::AsciiMath)];
+
+/// The notation a `math` name stands for.
+pub fn math_notation(name: &str) -> Option<Notation> {
+    MATH.iter().find(|(n, _)| *n == name).map(|(_, notation)| *notation)
+}
+
 /// Faces and colours of `style` in the deck `cx`.
 fn look(style: &MarkdownStyle, cx: &Context) -> Look {
     let [major, minor] = cx.fonts.clone().unwrap_or_default();
@@ -164,6 +178,7 @@ fn look(style: &MarkdownStyle, cx: &Context) -> Look {
         rule: mix(paper, text, 0.3),
         code_theme: style.theme.clone().unwrap_or_else(|| edu_code::highlight::DEFAULT_THEME.into()),
         deck: cx.colors,
+        math: style.math.as_deref().and_then(math_notation),
     }
 }
 
@@ -285,6 +300,12 @@ mod tests {
         assert_eq!(wrong.formulas, 2);
         assert_eq!(wrong.unset.len(), 1, "each source reported once");
         assert!(wrong.unset[0].1.contains("frobnicate"), "{:?}", wrong.unset);
+        let ascii = height("Matrix asciimath:[[[a,b],[c,d]]] and stem:[sqrt(x)/2] here.");
+        assert!(ascii.formulas == 2 && ascii.unset.is_empty(), "named AsciiMath is typeset: {:?}", ascii.unset);
+        let mut d = data("Product $xy$.");
+        assert_eq!(fallback(&d, &Context::default()).unwrap().1.unset.len(), 1, "`xy` is no Typst name");
+        d.style.math = Some("asciimath".into());
+        assert!(fallback(&d, &Context::default()).unwrap().1.unset.is_empty(), "the element reads $…$ as AsciiMath");
     }
 
     #[test]

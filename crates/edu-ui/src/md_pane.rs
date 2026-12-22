@@ -41,6 +41,8 @@ struct Look {
     font: String,
     size: f64,
     theme: String,
+    /// Formula notation: "" (automatic) or a [`kind::MATH`] name.
+    math: String,
 }
 
 impl Look {
@@ -49,6 +51,7 @@ impl Look {
             font: style.font.clone().unwrap_or_default(),
             size: style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
             theme: style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
+            math: style.math.clone().unwrap_or_default(),
         }
     }
 }
@@ -92,6 +95,7 @@ impl Draft {
             ("font", json!(now.font), now.font != was.font),
             ("size", json!(now.size), now.size != was.size),
             ("theme", json!(now.theme), now.theme != was.theme),
+            ("math", json!(now.math), now.math != was.math),
         ] {
             if changed {
                 params[key] = value;
@@ -190,6 +194,13 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
             let themes: Vec<Entry<String>> =
                 highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
             crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);
+            let notations = [
+                Entry::new(String::new(), Word::plain(tl!("Automatic"))),
+                Entry::new("typst".to_string(), Word::plain(tl!("Typst"))),
+                Entry::new("latex".to_string(), Word::plain(tl!("LaTeX"))),
+                Entry::new("asciimath".to_string(), Word::plain(tl!("AsciiMath"))),
+            ];
+            crate::pane::select(ui, tl!("Formulas"), &mut draft.look.math, &notations);
         });
     });
 }

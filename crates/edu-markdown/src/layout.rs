@@ -49,6 +49,8 @@ pub struct Look {
     /// Highlighter theme of fenced code, and the deck's theme colours for its `deck` theme.
     pub code_theme: String,
     pub deck: Option<[Rgb; 12]>,
+    /// The element's notation for `$…$` and `stem:[…]` formulas; `None`: Typst (then LaTeX) and AsciiMath.
+    pub math: Option<Notation>,
 }
 
 /// Line pitch as a multiple of the type size.
@@ -156,11 +158,16 @@ pub fn draw(doc: &Doc, look: &Look, width: Option<f64>, clip: Option<f64>) -> Dr
     Drawing { body: svg, width_pt: width.unwrap_or(cx.canvas.right + pad), height_pt: bottom + pad, unset: cx.unset }
 }
 
-/// `source` typeset at `size`: as Typst math, or as LaTeX when Typst refuses it and it has a
-/// backslash; `Err` holds why neither worked.
-fn typeset(source: &str, display: bool, size: f64) -> Result<Formula, String> {
+/// `source` typeset at `size` in `notation`; without one, as Typst math, or as LaTeX when Typst
+/// refuses it and it has a backslash. Never as AsciiMath unasked: almost any text is valid
+/// AsciiMath (`frobnicate` is ten letters), so a mistyped Typst name would pass unreported.
+/// `Err` holds why it failed.
+fn typeset(source: &str, notation: Option<Notation>, display: bool, size: f64) -> Result<Formula, String> {
     let engine = edu_math::engine();
     let request = |notation| Request { source, notation, display, size_pt: size, family: MATH_FAMILY };
+    if let Some(n) = notation {
+        return engine.layout(&request(n)).map_err(|e| e.to_string());
+    }
     match engine.layout(&request(Notation::Typst)) {
         Ok(f) => Ok(f),
         Err(typst) if source.contains('\\') => {
@@ -396,7 +403,7 @@ impl Ctx<'_> {
             }
             let shown;
             let text = if run.style.math {
-                match self.formula(&run.text, run.style.display, size) {
+                match self.formula(&run.text, self.notation(run.style), run.style.display, size) {
                     Some(f) => {
                         let line_empty = lines.last().is_none_or(Vec::is_empty);
                         if (run.style.display || used + f.width > width) && !line_empty {
@@ -472,8 +479,8 @@ impl Ctx<'_> {
     }
 
     /// `source` typeset, or `None` (and noted) when it must be shown as source.
-    fn formula(&mut self, source: &str, display: bool, size: f64) -> Option<Formula> {
-        let why = match typeset(source, display, size) {
+    fn formula(&mut self, source: &str, notation: Option<Notation>, display: bool, size: f64) -> Option<Formula> {
+        let why = match typeset(source, notation, display, size) {
             Ok(f) if f.missing.is_empty() => return Some(f),
             Ok(f) => format!("no glyph for {}", f.missing.iter().collect::<String>()),
             Err(e) => e,
@@ -482,6 +489,12 @@ impl Ctx<'_> {
             self.unset.push((source.to_string(), why));
         }
         None
+    }
+
+    /// The notation a formula run is read in: its own, the element's, or for `stem:` AsciiMath
+    /// (as in AsciiDoc).
+    fn notation(&self, style: Inline) -> Option<Notation> {
+        style.notation.or(self.look.math).or(style.stem.then_some(Notation::AsciiMath))
     }
 
     fn code(&mut self, language: &str, text: &str, x: f64, y: f64, width: f64) -> f64 {

@@ -85,7 +85,8 @@ lines inside are kept, trailing blank lines are dropped. Dotted names select met
     "preset": "notes",       // deck-level preset (shared with code blocks' presets map)
     "font": "Inter",         // text and headings; default: the theme's body/heading fonts
     "size_pt": 20,           // body size; headings 1.8× … 1.0×, code 0.85×
-    "theme": "deck"          // highlighter theme of fenced code
+    "theme": "deck",         // highlighter theme of fenced code
+    "math": "asciimath"      // notation of $…$ and stem:[…]: typst | latex | asciimath (D-078)
   },
   "view": { "width_pt": 430, "height_pt": 380,   // the window: text column width, picture height
             "scroll_pt": 120 }                    // optional (UX24): points scrolled; absent = 0
@@ -95,7 +96,11 @@ Text reflows at the window's width and is cut at its height (never stretched). F
 (`$…$` inline, `$$…$$` on their own line) are kept in `text` as written — Typst math, or LaTeX
 (tried when Typst refuses a formula with a `\`) — and typeset by `edu-math` when drawn; a formula
 the engine refuses is drawn as its source, marked, and reported in the command's `unset`
-(D-074, D-077). Images show their alt text. Unknown keys are kept.
+(D-074, D-077). A formula may name its notation (D-078): `asciimath:[…]`, `latexmath:[…]`,
+`typstmath:[…]`, `stem:[…]` inline, and fenced ` ```asciimath `, ` ```latexmath `, ` ```typstmath `,
+` ```math ` (LaTeX) or ` ```stem ` blocks on their own line; they stay in `text` as written.
+Without a name, `style.math` decides; unset, `$…$` is Typst (then LaTeX) and `stem:` AsciiMath.
+Images show their alt text. Unknown keys are kept.
 
 Inline formats (UX20, D-069), in `edu.markdown` and `edu.docs` text: besides Markdown's own
 marks, `<u>…</u>` (underline), `<mark>…</mark>` (highlight) and `<span style="color: C;

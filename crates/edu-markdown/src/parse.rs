@@ -4,7 +4,9 @@
 //! [`parse`] reads CommonMark with GitHub tables, strikethrough and task lists into [`Block`]s,
 //! the only shapes [`crate::layout`] draws. Formulas (`$…$`, `$$…$$`) are kept as runs marked
 //! [`Inline::math`] holding their source, and counted; [`crate::layout`] typesets them with
-//! `edu-math` (D-074).
+//! `edu-math` (D-074). A formula may name its notation (D-043): `asciimath:[…]`, `latexmath:[…]`,
+//! `typstmath:[…]` or `stem:[…]` in the text, and fenced ` ```asciimath `, ` ```latexmath `,
+//! ` ```typstmath `, ` ```math ` (LaTeX, as on GitHub) or ` ```stem ` blocks for display formulas.
 //!
 //! ## Libraries used and why
 //! `pulldown-cmark` (MIT): a CommonMark parser that yields a flat stream of start/end events.
@@ -15,7 +17,10 @@
 //! - Nesting deeper than [`MAX_DEPTH`] is flattened to text instead of recursing further, so a
 //!   hostile file of ten thousand `>` cannot exhaust the stack.
 
+use std::borrow::Cow;
 use std::iter::Peekable;
+
+use edu_math::Notation;
 
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
@@ -36,6 +41,10 @@ pub struct Inline {
     pub math: bool,
     /// A display formula (`$$…$$`): on its own line, centred.
     pub display: bool,
+    /// The formula's notation when the text names it; `None` uses the element's default.
+    pub notation: Option<Notation>,
+    /// `stem:[…]`: the notation is the element's default for `stem`.
+    pub stem: bool,
     /// One of the element's highlighted words ([`mark`]), or `<mark>` text.
     pub mark: bool,
     /// `<u>` text.
@@ -104,9 +113,112 @@ pub struct Doc {
 /// Parse `text`.
 pub fn parse(text: &str) -> Doc {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_MATH;
-    let mut p = Reader { events: Parser::new_ext(text, options).peekable(), formulas: 0, fonts: Vec::new() };
+    let text = markers(text);
+    let mut p = Reader { events: Parser::new_ext(&text, options).peekable(), formulas: 0, fonts: Vec::new() };
     let blocks = p.blocks(0);
     Doc { blocks, formulas: p.formulas, fonts: p.fonts }
+}
+
+/// The in-text formula markers and the character that carries each one's notation through the
+/// Markdown parser, first in the formula's `$…$` (a private-use character no text contains).
+const MARKERS: &[(&str, char)] = &[("asciimath", '\u{E000}'), ("latexmath", '\u{E001}'), ("typstmath", '\u{E002}'), ("stem", '\u{E003}')];
+
+/// What a marker character says: (notation, stem).
+fn marked(c: char) -> Option<(Option<Notation>, bool)> {
+    Some(match c {
+        '\u{E000}' => (Some(Notation::AsciiMath), false),
+        '\u{E001}' => (Some(Notation::Latex), false),
+        '\u{E002}' => (Some(Notation::Typst), false),
+        '\u{E003}' => (None, true),
+        _ => return None,
+    })
+}
+
+/// The notation of a fenced block's language, when it is a formula: (notation, stem).
+fn fenced(language: &str) -> Option<(Option<Notation>, bool)> {
+    Some(match language {
+        "asciimath" => (Some(Notation::AsciiMath), false),
+        "latexmath" | "math" => (Some(Notation::Latex), false),
+        "typstmath" => (Some(Notation::Typst), false),
+        "stem" => (None, true),
+        _ => return None,
+    })
+}
+
+/// `text` with every `name:[…]` marker outside code turned into `$<marker char>…$`, so the
+/// Markdown parser keeps its source as a formula (`*` and `_` in it are not emphasis).
+fn markers(text: &str) -> Cow<'_, str> {
+    if !text.contains(":[") {
+        return Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut fence: Option<String> = None;
+    for line in text.split_inclusive('\n') {
+        let trimmed = line.trim_start();
+        let tick = trimmed.chars().take_while(|&c| c == '`' || c == '~').collect::<String>();
+        match &fence {
+            Some(open)
+                if trimmed.trim_end() == open.as_str()
+                    || (tick.len() >= open.len() && tick.starts_with(&open[..1]) && trimmed.trim_end() == tick) =>
+            {
+                fence = None;
+                out.push_str(line);
+            }
+            Some(_) => out.push_str(line),
+            None if tick.len() >= 3 && !tick.contains('`') == tick.starts_with('~') => {
+                fence = Some(tick);
+                out.push_str(line);
+            }
+            None => out.push_str(&markers_in_line(line)),
+        }
+    }
+    Cow::Owned(out)
+}
+
+fn markers_in_line(line: &str) -> String {
+    let s: Vec<char> = line.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < s.len() {
+        // A code span is copied as it is.
+        if s[i] == '`' {
+            let n = s[i..].iter().take_while(|&&c| c == '`').count();
+            let close = (i + n..s.len()).find(|&k| s[k..].iter().take_while(|&&c| c == '`').count() == n && (k == 0 || s[k - 1] != '`'));
+            let end = close.map_or(i + n, |k| k + n);
+            out.extend(&s[i..end]);
+            i = end;
+            continue;
+        }
+        let word_start = i == 0 || !s[i - 1].is_alphanumeric();
+        let hit = MARKERS.iter().find(|(name, _)| word_start && name.chars().chain(":[".chars()).enumerate().all(|(k, c)| s.get(i + k) == Some(&c)));
+        if let Some(&(name, mark)) = hit {
+            let open = i + name.len() + 1;
+            let mut depth = 0usize;
+            let close = (open..s.len()).find(|&k| {
+                match s[k] {
+                    '[' => depth += 1,
+                    ']' => depth -= 1,
+                    _ => {}
+                }
+                depth == 0
+            });
+            if let Some(close) = close {
+                let source: String = s[open + 1..close].iter().collect();
+                let source = source.trim();
+                if !source.is_empty() && !source.contains('$') {
+                    out.push('$');
+                    out.push(mark);
+                    out.push_str(source);
+                    out.push('$');
+                    i = close + 1;
+                    continue;
+                }
+            }
+        }
+        out.push(s[i]);
+        i += 1;
+    }
+    out
 }
 
 /// Mark every whole-word occurrence of `words` in the text runs of `doc` (not in fenced code,
@@ -252,7 +364,14 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
                     text.push_str(t);
                     self.events.next();
                 }
-                Some(Block::Code { language, text })
+                match fenced(&language) {
+                    Some((notation, stem)) => {
+                        self.formulas += 1;
+                        let style = Inline { math: true, display: true, notation, stem, ..Default::default() };
+                        Some(Block::Para(vec![Run { text: text.trim().to_string(), style }]))
+                    }
+                    None => Some(Block::Code { language, text }),
+                }
             }
             Tag::BlockQuote(_) => Some(Block::Quote(self.blocks(depth + 1))),
             Tag::List(start) => {
@@ -348,7 +467,11 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
                 },
                 Event::InlineMath(t) => {
                     self.formulas += 1;
-                    push(&mut runs, &t, Inline { math: true, ..style });
+                    let mut chars = t.chars();
+                    match chars.next().and_then(marked) {
+                        Some((notation, stem)) => push(&mut runs, chars.as_str(), Inline { math: true, notation, stem, ..style }),
+                        None => push(&mut runs, &t, Inline { math: true, ..style }),
+                    }
                 }
                 Event::DisplayMath(t) => {
                     self.formulas += 1;
@@ -453,6 +576,25 @@ mod tests {
         assert!(runs.iter().any(|r| r.style.math && !r.style.display && r.text == "\\pi r^2"));
         let Block::Para(runs) = &doc.blocks[1] else { panic!() };
         assert!(runs.iter().any(|r| r.style.display && r.text == "x^2"));
+    }
+
+    #[test]
+    fn notation_markers_and_math_fences_name_the_formula_notation_and_code_is_left_alone() {
+        let doc = parse(
+            "A asciimath:[[[a,b],[c,d]]] *b* latexmath:[\\frac{a}{b}] `stem:[x]` stem:[a*b*c]\n\n```asciimath\nsum_(i=1)^n i\n```\n\n```\nstem:[y]\n```\n",
+        );
+        assert_eq!(doc.formulas, 4);
+        let Block::Para(runs) = &doc.blocks[0] else { panic!() };
+        let math: Vec<(&str, Option<Notation>, bool)> =
+            runs.iter().filter(|r| r.style.math).map(|r| (r.text.as_str(), r.style.notation, r.style.stem)).collect();
+        assert_eq!(
+            math,
+            [("[[a,b],[c,d]]", Some(Notation::AsciiMath), false), ("\\frac{a}{b}", Some(Notation::Latex), false), ("a*b*c", None, true)]
+        );
+        assert!(runs.iter().any(|r| r.style.bold || r.style.italic), "Markdown around a marker still works");
+        assert!(runs.iter().any(|r| r.style.code && r.text == "stem:[x]"), "a code span keeps its marker");
+        assert!(matches!(&doc.blocks[1], Block::Para(r) if r[0].style.display && r[0].style.notation == Some(Notation::AsciiMath)));
+        assert!(matches!(&doc.blocks[2], Block::Code { text, .. } if text.contains("stem:[y]")), "a fenced block keeps its marker");
     }
 
     #[test]

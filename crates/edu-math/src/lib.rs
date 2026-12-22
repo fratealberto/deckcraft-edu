@@ -1,13 +1,13 @@
 //! # edu-math — formulas for Markdown text and documentation (F7, F7d, D-074, D-077)
 //!
 //! ## What it does
-//! Reads formulas written in Typst math or LaTeX and lays them out as vector outlines for the Edu
+//! Reads formulas written in Typst math, LaTeX or AsciiMath and lays them out as vector outlines for the Edu
 //! elements that show them (Markdown text, documentation pages).
 //!
 //! The rest of Edu sees only [`MathEngine`]: a formula's source, notation, size and font in, an
 //! outline with its width, ascent and descent out. [`engine`] gives the built-in engine ([`Own`]),
 //! written for the constructs papers use most (D-077): [`typst`] parses Typst math into an
-//! [`ast::Node`] tree, [`latex`] converts LaTeX to Typst math first, and `layout` sets the tree.
+//! [`ast::Node`] tree, [`latex`] and [`asciimath`] convert LaTeX and AsciiMath to Typst math first, and `layout` sets the tree.
 //! Another engine — Typst itself if a later licence policy allows it, an equivalent library, or
 //! an external tool from `tools.toml` that returns a drawing — replaces it by implementing the
 //! same trait (D-074); nothing calls an external tool yet.
@@ -28,6 +28,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+pub mod asciimath;
 pub mod ast;
 mod drawn;
 pub mod latex;
@@ -45,6 +46,7 @@ pub const MAX_NEST: usize = 64;
 pub enum Notation {
     Typst,
     Latex,
+    AsciiMath,
 }
 
 /// What to lay out.
@@ -94,6 +96,10 @@ impl MathEngine for Own {
             Notation::Typst => r.source,
             Notation::Latex => {
                 typst_src = latex::to_typst_math(r.source).map_err(|_| Error("a LaTeX command here is not supported".into()))?;
+                typst_src.as_str()
+            }
+            Notation::AsciiMath => {
+                typst_src = asciimath::to_typst(r.source)?;
                 typst_src.as_str()
             }
         };

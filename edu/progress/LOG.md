@@ -1070,3 +1070,20 @@ Entry format:
   before a leading relation. The LaTeX converter wraps `\left … \right` in `lr(…)`, which takes
   its first and last atoms as growing delimiters (commas inside kept). Tests in `typst.rs`.
   Refs: F7d, D-077, UX26.
+
+## 2026-12-22 — Previews at 78ee3ee8; P3.3b AsciiMath
+- Previews rebuilt (`/tmp/educheck/rebuild-all.sh`, `ALL_OK 78ee3ee8`): linux, windows, web, demo
+  (13 slides) and its embedded-tools variants; `demo/README.txt` lists the new things. The math
+  fixes of 10a0e54d are not in it (noted in the README).
+- `edu-math::asciimath`: AsciiMath → Typst math (table with longest match, grammar E/I/S,
+  brackets dropped around fraction parts, scripts and arguments, matrices and cases from bracketed
+  rows, `|x|`/`||v||`, `text(…)`, fonts, accents, `stackrel`/`overset`/`underset` via `attach`);
+  unsupported AsciiMath names are errors; depth guard. `Notation::AsciiMath`.
+- `edu-markdown`: markers rewritten to `$…$` with a private-use notation character before
+  pulldown-cmark (code spans and fences untouched); math fences become display formulas;
+  `style.math` + `math` command parameter; Markdown pane **Formulas** select.
+- Design change found by a test: an automatic AsciiMath fallback for `$…$` would draw a mistyped
+  Typst name (`frobnicate`) as letters instead of reporting it; dropped (D-078).
+- Checked headless: `/tmp/educheck/am.png` (7 formulas, nothing unset) and the new demo slide 14
+  (`/tmp/educheck/demo14.png`, generated into `/tmp/educheck/demo-test/` so the preview's demo stays
+  matched to its build). Refs: F7a, D-043, D-078, P3.3b.

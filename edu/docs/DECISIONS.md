@@ -955,3 +955,30 @@ Date: 2026-12-22 · Refs: F7d, UX26
   whatever the text's family, as in papers. Markdown tries Typst first and LaTeX when Typst
   refuses a source with a `\`. Nesting deeper than `MAX_NEST` (64 groups or chained `/`) is an
   error, not a stack overflow. Typst names added on the way: `dif`/`Dif`, `NN ZZ QQ RR CC HH PP`.
+
+## D-078 — AsciiMath, notation markers and the element's `math` setting (as built)
+Date: 2026-12-22 · Refs: F7a, D-043, D-077, P3.3b
+- `edu-math::asciimath` translates AsciiMath to Typst math, as `latex` does for LaTeX, so one
+  layout engine draws all three notations. Own code from the public grammar (E ::= I E | I/I E,
+  I ::= S_S^S, S ::= symbol | l E r | unary S | binary S S): a table of names (with the LaTeX-style
+  aliases AsciiMath accepts), longest match, one letter per variable. Brackets around a fraction's
+  parts, a script or a function's argument only group and are dropped; two or more bracketed rows
+  make a matrix (`[[a,b],[c,d]]`), and `{(…),(…):}` makes cases. AsciiMath names the engine
+  can't draw yet (`color`, `cancel`, `bigwedge`, `diamond`, `-<`, `>->`…) are an error, never
+  read as letters.
+- Markers in Markdown text: `asciimath:[…]`, `latexmath:[…]`, `typstmath:[…]` and `stem:[…]`
+  (brackets inside balance). They are rewritten to `$…$` with a private-use character carrying the
+  notation before the Markdown parser runs, so `*` and `_` inside are not emphasis; code spans
+  and fenced code keep markers as text.
+- Display fences: ` ```asciimath `, ` ```latexmath `, ` ```typstmath `, ` ```math ` (LaTeX, as on
+  GitHub) and ` ```stem `. Changed from D-043's ` ```typst ` / ` ```latex `: those info strings
+  already mean "show this Typst/LaTeX source as code", and a deck with such a code fence must not
+  turn into a formula.
+- Element/preset `style.math` (`typst`, `latex`, `asciimath`; unset = automatic) sets the
+  notation of `$…$` and `stem:[…]`; a marker or fence always wins. Automatic: `$…$` is Typst,
+  then LaTeX when Typst refuses a source with a `\`; `stem:` is AsciiMath, as in AsciiDoc
+  (D-043 had Typst as the default; changed so that `stem:` means what it means elsewhere).
+- `$…$` never falls back to AsciiMath by itself: almost any text is valid AsciiMath
+  (`frobnicate(x)` is ten italic letters), so a mistyped Typst name would be drawn instead of
+  reported. An existing test caught this during the work.
+- Markdown pane: a **Formulas** select (Automatic, Typst, LaTeX, AsciiMath) beside the code theme.

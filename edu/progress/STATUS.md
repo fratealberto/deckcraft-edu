@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21–UX28 done; next preview rebuild, then /edu-sync) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21–UX28, math fixes and P3.3b AsciiMath done; previews at 78ee3ee8) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -9,10 +9,9 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
-Previews built at 8cf35c60 (2026-12-21 evening) in `~/edu-preview`, waiting for the author's test
-on Windows, Linux and web:
+Nothing half-done. Previews at 78ee3ee8 in `~/edu-preview` (see Next action); the preview recipe:
 - [x] a. `check.sh --full` passed (8 steps); linux, windows (`build-windows.sh`), web (trunk) copied
-- [x] b. demo deck: 12 slides (11 figures from matplotlib, 12 format bar), generator `/tmp/educheck/gen/gen_demo.py`
+- [x] b. demo deck: 14 slides in the generator (13 formulas, 14 AsciiMath), `/tmp/educheck/gen/gen_demo.py`
 - [x] c. `config/tools-windows.toml` (→ `%APPDATA%\deckcraft-edu\tools.toml`), `config/tools-linux.toml`
   (+ `config/xdg/` to try without touching the user's file); `demo/README.txt` explains both
 Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
@@ -21,10 +20,8 @@ Phase 3 (author: do all of Phase 3, showcase deck first; LaTeX deferred, D-045):
 - [x] P3.1 Typst blocked by the licence allowlist (D-046); author: Markdown first, math engine later (D-047).
 - [x] P3.2 `crates/edu-markdown` (parse → layout → kind → commands), registered by `edu-app`;
   showcase slide 6. Formulas drawn as source and reported.
-- [ ] P3.3 (pending the math engine) Math in Typst notation: `$…$` inline, `$$…$$` / ```` ```typst ```` display; a formula that
-  fails is replaced by a marked error and reported (`errors` in the command result).
-- [ ] P3.3b (pending the math engine) AsciiMath translator (own, from the public grammar), `asciimath:[…]`, `typstmath:[…]`,
-  `stem:[…]`, `math` setting in element and presets.
+- [x] P3.3 → UX26 math engine (D-074, D-077).
+- [x] P3.3b AsciiMath translator, markers, math fences, `math` setting (D-078).
 - [x] P3.4 Overlay generalised (code + Markdown, "Edit on Slide"), `edu-ui/src/md_pane.rs`, resize
   redraw for both kinds (`fit.rs`). GUI-checked (overlay, Esc, warning, Undo, pane access tree).
 - [x] P3.5 `crates/edu-tools` (renderers config + render) and `crates/edu-diagram` (kind, commands,
@@ -118,59 +115,31 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-22:** requirements recorded (F4c, F5h, D-070, D-071). **UX21 done** (deck tools
-trusted like Office macros: bar on open, `trust.json`, Tools pane ▸ Trusted presentations; Embed
-keeps the deck's entries the user lacks). Next: **UX22**.
-**UX22 done** (edit + re-run code in the show, keep/discard at the end).
-**Now (author 2026-12-22): UX23 run buttons, then UX24 scroll bars** (F5i, F7b, D-072). Sub-steps:
-a. [x] UX23: ▶ on blocks in the show (`show_code.rs`, queued run), Run beside the editor field
-   (`overlay.rs`, applies the text then `edu.run`), ▶ on consoles in the show (`edu.run` on the console id).
-(UX24 done 2026-12-22, moved ahead at the author's report: no bars in the preview.)
-b. [x] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scrollElement` (code:
-   first_line; markdown/docs: scroll_pt; clamp), tests.
-c. [x] UX24 editor: bar on the right edge + wheel over the selected element (canvas hook).
-d. [x] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
-e. [ ] GUI check, docs, previews (rm the old exe before copying).
-Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **UX25** done
-(run lifetime + **Programs** in the show bar, F5j, D-073); next **UX26** math engine
-(author 2026-12-22: coverage from paper statistics, D-077; isolated interface), then **UX27** Settings and
-Import/Export drop-downs (D-076), **UX28** pane font controls + "Animate highlights" (D-075). Sub-steps UX26:
-  a. [x] move `edu-docs/src/normalize/latex.rs` to new crate `edu-math` (move only, own commit)
-  b. [x] `ast`, `symbols` (Typst names → char + class), `typst` parser, tests
-  c. [x] `layout` (boxes: scripts, fractions, roots, big operators, delimiters, matrices, accents) → paths;
-     `drawn` draws ~70 symbols craft-fonts lack (∀ ∈ ⊂ ⊕ ⟨⟩ ⇒ ⋯ …); visual check `/tmp/educheck/math.png`
-  d. [x] `MathEngine` trait + `Own`; `edu-markdown` typesets `$…$`/`$$…$$` (Typst, then LaTeX);
-     refused formulas stay marked source, listed in the command's `unset` and the status bar
-  e. [x] demo slide 13 "Formulas" added to `/tmp/educheck/gen/gen_demo.py` (checked headless,
-     `/tmp/educheck/demo13.png`); docs. The demo deck in `~/edu-preview` is regenerated with the
-     next preview build. **UX26 done**. **UX27 done** (Settings gear + Import/Export menus, `edu.exportElement`; the
-     file-picker flows are for the author to try: zenity dialogs can't be driven from here). **UX28 done**
-     (size presets + A↑/A↓ in both panes, "Animate highlights"). Next: rebuild the previews
-     (worktree `/tmp/educheck/wt`, script `/tmp/educheck/preview-wt.sh`, then regenerate the demo
-     with `/tmp/educheck/gen/gen_demo.py` for the Formulas slide), then `/edu-sync` (overdue). `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
-in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
-trust bar); waiting for the author's test, then the backlog below.
-Previews in `~/edu-preview` (209871de) are the current test builds.
-0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
-   upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
-   ROADMAP "Final to-do list". No upstream reports are filed for now (author).
-0. **Preview feedback UX1–UX8** (ROADMAP, author 2026-12-21, from the Windows test build) come
-   first. Done: UX1 (arrows), UX3/UX11 (Browse… on every path field), UX12 (large tab buttons).
-   UX2, UX4–UX6 done (runner per block; aligned panes, label-less source fields with
-   placeholders, font box), UX7 (`edu.convert` + context menu), UX8 (`edu.embedToolsFrom`, Tools pane), UX10 (launch button runs a code block). P5.4 done (`edu.docs`). P5.3c done (man/pydoc commands, D-064); Browse… freeze fixed. Next: P5.5.
-1. **P5.5** next: scroll for `edu.docs` and `edu.markdown` (`view.scroll_pt`, `edu.scrollElement`,
-   wheel on the selected element in the editor; in the show wheel and ↑/↓/PgUp/PgDn after Tab).
-   Plan its sub-steps under In progress first. P5.4 done (D-063), with docset symbol suggestions while typing.
-   Last full gate (`check.sh --full`) passed 2026-12-21 after P5.4c.
-2. Then P5.3c command source, P5.6 simplified WYSIWYG.
-3. Later: Phase 6b lesson library (F11b, O8 open). Web test build must be served over http
-   (`~/edu-preview/web/serve.sh` or `serve.cmd`; `file://` cannot start WebAssembly); the
-   runner server for the web build is P4.7, not built yet.
-4. Phase 4b carrier question (a/b, see D-059 notes in the LOG) stays open until P5.7.
-4. Still waiting: P3.3 math engine (D-046). Open follow-ups: upstream report texts (kept for the
-   final to-do list, not filed: author 2026-12-21); presenter-window
-   buttons bypass interactive highlights (D-040); docs providers not editable in the Tools pane;
-   show console has no live-region announcement of new output.
+**2026-12-22, current:** previews in `~/edu-preview` are built at **78ee3ee8** (linux, windows,
+web, demo with 13 slides + the two embedded-tools variants; `demo/README.txt` updated). The author
+is testing them and collecting more feedback. Since then: `10a0e54d` (systems of equations align
+on relations; `\left…\right` delimiters grow) and **P3.3b AsciiMath** (`edu-math::asciimath`,
+Markdown markers and math fences, element/preset `math` setting, D-078), both not yet in a preview.
+0. **First on resume — crash found 2026-12-22 (not fixed yet):** GUI check of the Markdown pane's
+   new **Formulas** select: `deckcraft --sample --control 7990`, then
+   `edu.insertMarkdown {"text":"Product $xy$ and stem:[sqrt x]","rect":[100,150,500,120]}` answered,
+   and a few frames later the app died: `panic … f64 clamp: min > max (min = 0.0, max = -81.1)`
+   (log `/tmp/educheck/app.log`, through `deckcraft_engine::guard`, then a crash). Not one of the
+   `clamp(0.0, …)` calls in `edu-*` (those guard with `.max(0.0)`); look for a clamp whose upper
+   bound can go negative (pane/field widths, overlay, scroll bar, `fields::size`, upstream widgets
+   fed by Edu code). Reproduce, add a failing test where possible, fix, then finish the GUI check
+   (access tree: "Formulas" select). The Formulas select itself is not GUI-checked yet.
+1. Next preview rebuild: `git -C /tmp/educheck/wt checkout --detach <HEAD>` then
+   `/tmp/educheck/rebuild-all.sh` (rm-before-cp; the demo generator `/tmp/educheck/gen/gen_demo.py`
+   now has slide 14 "AsciiMath, systems, matrices"; `DEMO_DECK=…` writes elsewhere for a test).
+   Update "New in this build" in `~/edu-preview/demo/README.txt`.
+2. Then, unless the author's feedback comes first: Phase 5 leftovers (P5.6 simplified WYSIWYG),
+   Phase 6 lesson export, P4.7 runner server for the web build. UX13 (kroki choice) needs the author.
+3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.
+4. Open follow-ups: upstream report texts (kept for the final to-do list, not filed: author
+   2026-12-21); presenter-window buttons bypass interactive highlights (D-040); docs providers not
+   editable in the Tools pane; show console has no live-region announcement of new output; Phase
+   4b carrier question stays open until P5.7; `git worktree remove /tmp/educheck/wt` when done.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
 --control-token-file /tmp/educheck/tok > app.log 2>&1 & echo $! > app.pid)`, then
 `deckcraft-cli app --port 7990 --control-token-file /tmp/educheck/tok <command> '{…}'`

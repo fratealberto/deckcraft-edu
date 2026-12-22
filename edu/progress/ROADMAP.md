@@ -45,7 +45,7 @@
 - [x] P3.1 Typst evaluated: blocked by the licence allowlist (D-046); the math engine is chosen later (D-047)
 - [x] P3.2 `edu-markdown`: pulldown-cmark → own column layout → SVG (headings, lists, task boxes, code with our highlighter, tables, quotes); `edu.insertMarkdown` / `edu.updateMarkdown` (D-047)
 - [x] P3.3 (→ UX26, D-074) Math engine: inline and display math, per-formula errors
-- [ ] P3.3b AsciiMath (F7a, D-043): translator to Typst math; markers `asciimath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|typst ````, element/preset `math` setting
+- [x] P3.3b AsciiMath (F7a, D-043, D-078): translator to Typst math; markers `asciimath:[…]` / `latexmath:[…]` / `typstmath:[…]` / `stem:[…]`, fenced ```` ```asciimath|latexmath|typstmath|math ````, element/preset `math` setting
 - [x] P3.4 Editing overlay (Markdown source on the slide) + Markdown Text pane (font, size, code theme, preset); resize reflows
 - [x] P3.6 Edu ribbon tab (F14, D-049): seam S5 grows `ribbon_tab`; Insert / Panes / Elements groups
 - [x] P3.7 Reindent (F1c, D-050): `edu_code::indent`, `edu.reindentCode`, Reindent button in the Code Block pane

@@ -11,12 +11,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   number sets, relations and arrows (the commands most used in scientific papers). A formula
   that can't be typeset stays as marked source and the status bar says which and why. The demo
   has a **Formulas** slide.
+- **AsciiMath formulas** in Markdown text: `asciimath:[sum_(i=1)^n i^2]`, matrices as
+  `[[a,b],[c,d]]`, cases as `{(x, if x >= 0),(-x, if x < 0):}`. Name the notation of any formula
+  with `asciimath:[…]`, `latexmath:[…]`, `typstmath:[…]` or `stem:[…]`, or of a display formula
+  with a ` ```asciimath `, ` ```latexmath `, ` ```typstmath ` or ` ```math ` block. Markdown pane:
+  **Formulas** sets the notation of `$…$` for the element (Automatic, Typst, LaTeX, AsciiMath).
 - Edu tab: **Settings** (gear) gathers the Tools pane, the interface theme and density, and Check,
   Repair, Redraw All and Label All; the Elements and Look groups are gone.
 - Code Block and Markdown Text panes: the size box lists the Home tab's sizes and has Increase /
   Decrease Font Size buttons. "Step through highlights in the show" is now **Animate highlights**.
 
 ### Fixed
+- Formulas: a system of equations in `\left\{ \begin{aligned} … \end{aligned} \right.` aligns on
+  its `=` signs; `\left[ … \right]` and `\left\langle … \right\rangle` grow with their content.
 - **Embed Tools in Presentation** no longer removes the presentation's tools that are not in
   your `tools.toml`: they are kept, and yours replace only the entries of the same name.
 - Documentation pane: with no docsets folder set yet, it shows a hint instead of an error in
