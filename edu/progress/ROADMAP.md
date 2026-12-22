@@ -112,6 +112,10 @@
 - [x] UX21 (2026-12-22; `edu-console/src/trust.rs`, `edu-ui/src/trust_bar.rs`, craft `Notice` bar; the bar is also the editor's ask, the show keeps `repl::ask_trust`; Embed keeps the deck's entries the user lacks) Deck tools trust like Office macros: message bar on open with the commands and **Enable**; trust remembered per deck-copy hash in `trust.json` beside `tools.toml` (nothing written to `tools.toml`); setting "Remember trusted presentations" and **Forget Trusted Presentations**; Run Code in the editor asks too (F4c, D-070)
 - [x] UX22 (2026-12-22; `edu-ui/src/show_code.rs`; as built: originals restored at the show's end, the bar re-applies, D-071) Edit and re-run code blocks in the show: click (or Tab + Enter) opens an edit field on the block, Esc closes, Run control/key re-runs; console and figures update; keep-or-discard dialog when the show ends, temporary by default (F5h, D-071)
 
+## Preview feedback 4 (author, 2026-12-22)
+- [ ] UX23 Run buttons: ▶ on a code block in the show, Run beside the editor's on-slide field, ▶ run again on a console in the show (F5i, D-072)
+- [ ] UX24 (= P5.5, extended to code blocks) Scroll bars: `edu.scrollElement` (code by lines, Markdown/docs by `view.scroll_pt`); editor bar + wheel (saved); show bar + wheel + keys after Tab (not saved) (F7b, D-072)
+
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
 Reworked by the author 2026-12-21 (D-061): one imported page per element, stored as static
@@ -119,7 +123,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] P5.2 Normalisers in Rust (`edu-docs`): numpydoc/RST, Google, Doxygen (legacy `cvhelp` rules + OpenCV macro table), man/plain text → sectioned page; formulas LaTeX → Typst/AsciiMath where possible, else `$…$` kept; images → placeholder; tests from the legacy `cvhelp.py`/`pyhelp.py` behaviour
 - [x] P5.3 (a, b, c done 2026-12-21; c = `[docs.providers]` commands + `normalize::man`, D-064) Sources and `edu.docsLookup {source, symbol}`: (a) Python introspection (small dumper script run with a `tools.toml` env; normalised in Rust); (b) Dash/Zeal docsets (both index schemas, `Documents/` or `tarix.tgz` with a page cache; HTML → Markdown: generic anchor block + Doxygen, Sphinx, cppreference rules); (c) command with `{symbol}` (man sections). Bundle read/check, search and excerpts already done (D-058)
 - [x] P5.4 (2026-12-21: kind, highlight, `edu.insertDocs`, `edu.importDocs`, `edu.docsReimport`, Documentation pane import + reimport, Edu tab button, context menu; docset symbols suggested while typing; Python needs the exact name, D-063) `edu.docs` element (reuses `edu-markdown`): payload `text`/`origin`/`highlight`/`view`; `edu.docsInsert`, `edu.docsReimport` (diff + confirm); **Import Documentation** action (Edu tab + element context menu): choose source, search with completion, preview, sections to keep, words to highlight
-- [ ] P5.5 Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
+- [ ] P5.5 (→ UX24, with code blocks) Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
 - [x] P5.6 (done as UX20) Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)
 - [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
 

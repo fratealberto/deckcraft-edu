@@ -121,7 +121,15 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 **2026-12-22:** requirements recorded (F4c, F5h, D-070, D-071). **UX21 done** (deck tools
 trusted like Office macros: bar on open, `trust.json`, Tools pane ▸ Trusted presentations; Embed
 keeps the deck's entries the user lacks). Next: **UX22**.
-**UX22 done** (edit + re-run code in the show, keep/discard at the end). Previews rebuilt at 209871de
+**UX22 done** (edit + re-run code in the show, keep/discard at the end).
+**Now (author 2026-12-22): UX23 run buttons, then UX24 scroll bars** (F5i, F7b, D-072). Sub-steps:
+a. [ ] UX23: ▶ on blocks in the show (`show_code.rs`, queued run), Run beside the editor field
+   (`overlay.rs`, applies the text then `edu.run`), ▶ on consoles in the show (`edu.run` on the console id).
+b. [ ] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scrollElement` (code:
+   first_line; markdown/docs: scroll_pt; clamp), tests.
+c. [ ] UX24 editor: bar on the right edge + wheel over the selected element (canvas hook).
+d. [ ] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
+e. [ ] GUI check, docs, previews (rm the old exe before copying). Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.
 Previews in `~/edu-preview` (209871de) are the current test builds.

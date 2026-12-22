@@ -840,3 +840,19 @@ Date: 2026-12-22 · Refs: F5, F5h, UX22
   interactive block, keys still step the highlights). The field is drawn in an `egui::Area` whose
   layer is scaled (`set_transform_layer`) to the block's code size, so it reads like the slide.
 
+## D-072 — Run buttons and scroll bars on Edu elements
+Date: 2026-12-22 · Refs: F5i, F7b, UX23, UX24, P5.5
+- Run: every button is a way to call `edu.run` on the block (or on a console, which runs its
+  block); in the show the overlay queues it and `frame` applies it (D-071). The ▶ on a block in
+  the show is a separate focusable button (named "Run <label>"), so a click on the block itself
+  still opens the edit field.
+- Scroll is part of the element's view, so the picture, PPTX and exports show the same window:
+  code keeps scrolling by whole lines (`view.first_line`), Markdown and documentation get
+  `view.scroll_pt`. One command, `edu.scrollElement {id, lines?|pt?|to?}`, clamps to the content
+  and redraws (one undo step), so automation can scroll too.
+- The show never writes the deck for a scroll: the overlay keeps a per-element offset for the
+  show and paints that window itself over the slide picture (as interactive code blocks already
+  do, D-040); the next show starts at the saved position.
+- The bar is drawn only when the content is longer than the window, on the element's right edge,
+  in theme colours over the editor and in the show's dark-bar look in the show.
+
