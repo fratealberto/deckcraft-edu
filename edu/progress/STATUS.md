@@ -118,10 +118,30 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-Wait for the author's feedback on the previews in `~/edu-preview` (BUILD_COMMIT 8cf35c60): Windows
-(`windows/deckcraft.exe` + `config/tools-windows.toml`), Linux (`linux/deckcraft`, `config/`), web
-(`web/serve.sh`). Then, unless the feedback says otherwise: UX13 kroki.io option (ask before sending
-anything to kroki.io), P5.5 scroll, upstream sync (last 2026-12-19, due), Phase 6b.
+**Paused 2026-12-22 (author had to leave) — nothing uncommitted.** Two new requests from the author,
+answers already given (AskUserQuestion, 2026-12-22); first record them with `/edu-feature`
+(VISION new IDs, ROADMAP UX21/UX22, DECISIONS D-070/D-071), then implement:
+A. **UX21 deck tools without tools.toml, Office-macro style** (F4, C5). Today a deck's embedded
+   tools need `edu.trustDeckTools` per session, found only at the bottom of the Tools pane
+   (`edu-console/src/deck_tools.rs` keeps trust in a session map `trusted()` keyed by doc uid +
+   hash of the copy). Author: "conferma una volta, ma consenti di disabilitare al riavvio come per
+   le macro di Excel/Office". Plan: a message bar on open when the deck carries tools the user
+   lacks (commands listed, **Enable**); the confirmation is remembered per deck copy hash in a
+   trust store beside `tools.toml` (like `look.json`), a changed copy asks again; nothing written to
+   tools.toml; a setting turns remembering off (ask at every open) and a button forgets trusted
+   presentations. The run-time ask in the show already exists (`repl::ask_trust`); add it to Run
+   Code in the editor too.
+B. **UX22 edit and re-run code blocks during the slide show** (F5). Author: click on the block
+   opens an edit field on it (Tab + Enter by keyboard), Esc closes, a Run control (and a key)
+   re-runs it, console and figures update; at the end of the show a dialog asks whether to keep
+   the changes; without confirmation they are temporary (originals restored). Findings so far:
+   `show_overlay(ui, view, &ShowFrame)` sees the doc read-only, `frame(app)` (seam S5, app.rs:525)
+   runs every frame, so edits/runs requested in the overlay go through a queue applied in `frame`
+   with `edu.updateCode`/`edu.run` (as `launch::show_overlay` + `repl` do). Still to check: whether
+   the show re-renders a changed shape (look for picture caching in `ui-egui/src/show/ui.rs`,
+   `render.rs`) and how to detect the show's end for the keep/discard dialog (`Extension::leave` is
+   app exit only; may need a seam hook or polling `app.show`).
+Previews in `~/edu-preview` (8cf35c60) remain the current test builds.
 0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
    upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
    ROADMAP "Final to-do list". No upstream reports are filed for now (author).
