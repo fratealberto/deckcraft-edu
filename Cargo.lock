@@ -3029,6 +3029,7 @@ name = "edu-docs"
 version = "0.20.0"
 dependencies = [
  "deckcraft-engine",
+ "edu-math",
  "edu-tools",
  "flate2",
  "rusqlite",
@@ -3050,6 +3051,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "edu-math"
+version = "0.20.0"
 
 [[package]]
 name = "edu-tools"
