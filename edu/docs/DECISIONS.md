@@ -1052,3 +1052,65 @@ token, Origin check, the web build also works without it). Proposed details:
   into Run buttons when served by `edu-runner --web <lesson folder>`.
 - Open for the author: (1) polling vs WebSocket, (2) deck tools over the web, (3) whether
   `edu-runner` also serves exported lesson pages (one tool for both) — proposed yes.
+
+## D-082 — PDF chapters from the notes (P6.3)
+Date: 2026-12-22 · Refs: F10, P6.3, D-079 · **decided by the author** (answers the D-079 open point)
+- **Headings**: a slide made with the section-header layout is a **level-1** heading (its title);
+  every other visible slide is a **level-2** heading with the slide's title.
+- **Citations**: a notes paragraph that names an element label (`code#1`, `fig#2`, `md#1`,
+  `doc#1`, `diag#1`, …: the labels of F14c) gets that element **at the end of the paragraph**:
+  code as highlighted text, figures/pictures/diagrams as pictures, Markdown and docs as their
+  text. Text and pictures so form one paragraph.
+- **No citation** in the slide's notes: the **slide picture first**, then the notes under it.
+- How (building it): our own page layout through upstream's `pdf` crate, reusing the
+  `edu-markdown` layout for text and formulas (Typst is not on the licence allowlist, D-046).
+
+## D-083 — Import of AsciiDoc lessons (F11c, Phase 6b L0)
+Date: 2026-12-22 · Refs: F11c, F11b, D-020, C5 · asked by the author; mapping chosen while building
+- **Why now**: to try the library (F11b) on the author's real lessons (Asciidoctor + reveal.js,
+  custom Ruby macros of the author's own `asciiDocMacro.rb`).
+- **Parser**: our own subset reader in a new `edu-adoc` crate, no dependency (no AsciiDoc crate on
+  the licence list is needed for the subset; Asciidoctor itself is Ruby). Line based: document
+  title and attributes, `==`/`===` titles, paragraphs, lists, delimited blocks (`----`, `....`,
+  `--`, `++++`, `____`, `|===`), block attributes and roles, block macros, `include::`.
+- **Mapping**: `==` → slide (title-only layout); a `==` directly followed by `===` slides becomes a
+  section with a section-header slide (reveal.js vertical stack); `===` → slide. Paragraphs and
+  lists → one `edu.markdown` element per slide (AsciiDoc inline markup turned into Markdown;
+  `stem:[…]`/`latexmath:[…]` kept, our Markdown reads them; `[stem]` blocks → math fences).
+  `[source,lang]` → `edu.insertCode`; `include::file[]` of a source file → file-backed block when
+  the file exists (else inline with a note); `pycode::file[fname=f]` → file-backed block on that
+  function's region. `image::` → picture when the file exists, else a note. `pyexe::file[title=…]`
+  → launch button. `cvhelp::`/`pyhelp::`/`pydoc::`/`include::cvhelp://` → an `edu.markdown`
+  placeholder naming the symbol, to import with Import Documentation (C5: nothing runs while
+  importing). `[graphviz]`/`[plantuml]`/`[mermaid]` blocks → `edu.diagram`. `[.notes]` blocks →
+  speaker notes. Style roles (`[.bBlack.sN3]`), `video::`, tables, `ifeval`, `include::` of
+  `.adoc` style files: skipped and counted in the answer's `skipped` list (rule 15).
+- **Layout**: elements stack top to bottom under the title in the slide's free area; the
+  Markdown text first, then code/diagrams/pictures; heights from a simple line estimate. The
+  author arranges them afterwards.
+- **Folder import**: `edu.importAsciidocFolder {source, target}` mirrors the folder tree
+  (`Ch1.Introduction/1.03.PythonOpenCV.adoc` → `target/Ch1.Introduction/1.03.PythonOpenCV.deckcraft`),
+  copies nothing else; a deck's relative paths point back into `source` through `../` only when
+  the import is given the same root (first version: paths are made relative to the new deck).
+
+## D-084 — Preview feedback 7 (author, 2026-12-22)
+Refs: UX29–UX32, F5h, F6, F7b, D-068, D-071
+- **UX29 show console controls**: a console on the shown slide gets a top strip (drag to move;
+  focused: arrows move, Shift+arrows resize), a bottom-right grip (drag to resize) and **Close**
+  (hidden for the rest of the show). Changes go through `shape.setBounds`/`shape.visible` and are
+  put back at the show's end, as code edits (D-071).
+- **UX30 docs import**: the preview field has a maximum height and scrolls; source, symbol and
+  Import move to the top of the pane so they are always reachable; the preview text is editable
+  and the edited text is what Insert puts on the slide.
+- **UX31 diagram templates**: a two-level select (language ▸ example) under the source; examples
+  are our own small diagrams covering each language's main kinds (Graphviz: graph, digraph,
+  clusters, records; PlantUML: sequence, class, activity, state, use case, component; Mermaid:
+  flowchart, sequence, class, state, ER, Gantt, pie, mindmap). Choosing one fills the source (asks
+  before replacing an edited source) and sets the language.
+- **UX32 figures**: D-068 used only the newest PNG of a run. Now every PNG of the run, in the order
+  written, goes to the block's linked pictures: the first to `fig#n`, the next to pictures linked
+  with an order number (tag `EDU_FIGURE_OF=<block>` plus `EDU_FIGURE_N=<k>`), new ones placed
+  beside the previous one. **Insert Figure** (Edu tab ▸ Insert, context menu on a code block) adds
+  an empty linked picture for the selected block, so the author places and sizes it before the
+  first run.
+- The exported page keeps its **Copy** buttons (author).

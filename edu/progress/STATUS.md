@@ -9,6 +9,15 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
+**Feedback 7 + Phase 6b (author 2026-12-22, D-082–D-084)**, in this order, one checkpoint each:
+- [ ] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)
+- [ ] b. UX30 docs pane: controls on top, preview max height + scroll, editable preview inserted as edited
+- [ ] c. UX31 diagram templates (`edu-diagram/src/templates.rs` + two-level select in `diag_pane.rs`)
+- [ ] d. L0 AsciiDoc import: `crates/edu-adoc` (parse → plan → commands), `edu.importAsciidoc`,
+  `edu.importAsciidocFolder`, menu entry; try on `/mnt/wsl/homes/carlo/Didattica/PerceptionML/Lessons`
+  (read only, the author's material; output to `/tmp/educheck/adoc-out`)
+- [ ] e. UX32 figures: every PNG of a run, Insert Figure
+- [ ] f. P6.3 PDF chapters (D-082)
 Nothing half-done. Previews at 78ee3ee8 in `~/edu-preview` (see Next action); the preview recipe:
 - [x] a. `check.sh --full` passed (8 steps); linux, windows (`build-windows.sh`), web (trunk) copied
 - [x] b. demo deck: 14 slides in the generator (13 formulas, 14 AsciiMath), `/tmp/educheck/gen/gen_demo.py`
@@ -124,8 +133,7 @@ Everything up to b3d6f605 is in the preview.
 1b. **P6.2 first part done** (D-080): `edu.exportLessonHtml`. Left for later: run/launch buttons
    (P4.7). Link targets done.
 2. Phase 6: **P6.1 done** (`edu-export`: `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸
-   Lesson Folder…, D-079). **Waiting for the author:** how P6.3 makes PDF chapters without Typst
-   (options in D-079). P6.2 first part done (see 1b); the original plan was (static site from the lesson model:
+   Lesson Folder…, D-079). P6.3 decided by the author (D-082), planned as step f above. P6.2 first part done (see 1b); the original plan was (static site from the lesson model:
    slides as SVG/PNG via upstream export, notes as text, code blocks as highlighted HTML with copy
    buttons; run buttons only with P4.7). UX13 (kroki choice) needs the author.
 2b. **P4.7 `edu-runner`: design proposal D-081 waits for the author** (polling vs WebSocket, deck
