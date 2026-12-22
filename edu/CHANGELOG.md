@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   has a **Formulas** slide.
 - Edu tab: **Settings** (gear) gathers the Tools pane, the interface theme and density, and Check,
   Repair, Redraw All and Label All; the Elements and Look groups are gone.
+- Code Block and Markdown Text panes: the size box lists the Home tab's sizes and has Increase /
+  Decrease Font Size buttons. "Step through highlights in the show" is now **Animate highlights**.
 
 ### Fixed
 - **Embed Tools in Presentation** no longer removes the presentation's tools that are not in

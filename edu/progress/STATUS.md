@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21–UX27 done; next UX28 pane text controls) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21–UX28 done; next preview rebuild, then /edu-sync) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -144,8 +144,10 @@ Import/Export drop-downs (D-076), **UX28** pane font controls + "Animate highlig
   e. [x] demo slide 13 "Formulas" added to `/tmp/educheck/gen/gen_demo.py` (checked headless,
      `/tmp/educheck/demo13.png`); docs. The demo deck in `~/edu-preview` is regenerated with the
      next preview build. **UX26 done**. **UX27 done** (Settings gear + Import/Export menus, `edu.exportElement`; the
-     file-picker flows are for the author to try: zenity dialogs can't be driven from here). Next
-     **UX28**: Code/Markdown panes font picker + size presets + grow/shrink (D-075), label "Animate highlights". `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
+     file-picker flows are for the author to try: zenity dialogs can't be driven from here). **UX28 done**
+     (size presets + A↑/A↓ in both panes, "Animate highlights"). Next: rebuild the previews
+     (worktree `/tmp/educheck/wt`, script `/tmp/educheck/preview-wt.sh`, then regenerate the demo
+     with `/tmp/educheck/gen/gen_demo.py` for the Formulas slide), then `/edu-sync` (overdue). `edu-math` (F7d, D-074), then UX24. Previews rebuilt at 209871de
 in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
 trust bar); waiting for the author's test, then the backlog below.
 Previews in `~/edu-preview` (209871de) are the current test builds.

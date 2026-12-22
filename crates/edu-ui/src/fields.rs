@@ -7,6 +7,8 @@
 //!   remembered per pane for the session (UX18b).
 //! - [`font`]: upstream's font box (the Home tab's), with a group pinned above the catalogue:
 //!   monospace families for code, or "the theme's fonts" (an empty value) for Markdown.
+//! - [`size`]: the Home tab's font size box (type a size or pick a preset) with its Increase and
+//!   Decrease Font Size buttons, stepping through the same sizes (UX28, D-075).
 //!
 //! ## Libraries used and why
 //! `craft` `TextField` and `font_manager::picker::FontPicker` over the global font catalogue, the
@@ -24,11 +26,15 @@ use std::sync::OnceLock;
 use craft::font_catalog::Catalog;
 use craft::font_manager::picker::{FontClass, FontPicker, FontPickerKind, HostFontGroup, HostFontRow, NameClick};
 use craft::i18n::Word;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::buttons::IconButton;
+use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing, clicked};
 use craft::ui::form::Field;
+use craft::ui::layout_components::Row;
 use craft::ui::primitives::ColorRange;
 use craft::ui::sections::Section;
-use craft::ui::text::TextField;
+use craft::ui::text::{NumberField, NumberPick, PresetClick, TextField};
+use deckcraft_engine::cmd::format::SIZES;
+use deckcraft_ui_egui::icons::Icon;
 use deckcraft_ui_egui::tl;
 use egui::Ui;
 
@@ -102,4 +108,47 @@ pub(crate) fn font(ui: &mut Ui, label: &'static str, pinned: Pinned, value: &mut
             value.clone_from(family);
         }
     });
+}
+
+/// A **Size** field as the Home tab's: type a size or pick one of its presets, or step with the
+/// Increase / Decrease Font Size buttons. `value` changes when the user commits one.
+pub(crate) fn size(ui: &mut Ui, label: &'static str, value: &mut f64) {
+    let presets: Vec<Entry<NumberPick>> = SIZES.iter().map(|s| Entry::new(NumberPick::Number(*s), s.to_string())).collect();
+    let mut field = Field::new(Word::plain(label)).show(ui, |ui, _| {
+        Row::new()
+            .show(ui, |ui, _| {
+                let mut next = NumberField::new(Word::plain(label), Bind::given(Some(*value)))
+                    .presets(&presets)
+                    .preset_click(PresetClick::OpensList)
+                    .show(ui)
+                    .events
+                    .committed()
+                    .copied()
+                    .flatten();
+                for (up, name, icon) in [(true, tl!("Increase Font Size"), Icon::FontGrow), (false, tl!("Decrease Font Size"), Icon::FontShrink)] {
+                    if clicked(&IconButton::new(icon.id()).label(Word::plain(name)).show(ui)) {
+                        next = Some(step(*value, up));
+                    }
+                }
+                next
+            })
+            .inner
+            .flatten()
+    });
+    if let Some(v) = field.settle(|_, v| v.take()).flatten() {
+        *value = v;
+    }
+}
+
+/// The next preset size up or down from `size`, as the Home tab's buttons step (upstream's
+/// `format.grow` / `format.shrink` keep theirs private): beyond the presets, 8 points at a time.
+fn step(size: f64, up: bool) -> f64 {
+    let top = SIZES[SIZES.len() - 1];
+    if up {
+        SIZES.iter().copied().find(|v| *v > size + 0.01).unwrap_or((size + 8.0).min(4000.0))
+    } else if size - 0.01 > top {
+        (size - 8.0).max(top)
+    } else {
+        SIZES.iter().rev().copied().find(|v| *v < size - 0.01).unwrap_or((size - 1.0).max(1.0))
+    }
 }

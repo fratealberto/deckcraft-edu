@@ -904,6 +904,11 @@ Date: 2026-12-22 · Refs: F1d, UX28
   drive Edu elements would need seams in upstream's format commands and their `enabled` rules.
   So the panes get the same craft widgets (font picker, size field with `format::SIZES` presets,
   grow/shrink buttons) bound to `edu.updateCode` / `edu.updateMarkdown`. No new seam.
+- As built (2026-12-22, UX28): the panes already used Home's font box (`fields::font`); the size
+  is now Home's size box (type or pick one of `format::SIZES`) with Increase/Decrease Font Size
+  buttons stepping through the same sizes (`fields::size`; upstream's step function is private,
+  so its 8 lines are repeated). Changes go to the draft and apply with Apply, as every pane
+  field (D-050). The code pane's checkbox reads "Animate highlights".
 
 ## D-076 — Edu tab: Settings and Import/Export drop-downs
 Date: 2026-12-22 · Refs: F14d, UX27

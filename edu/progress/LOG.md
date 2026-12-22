@@ -1051,3 +1051,10 @@ Entry format:
 - Checked in the app: both menus open, the theme submenu marks the current theme and a click
   switches and saves it, the export rows are enabled with an element selected. Not driven: the
   file pickers (zenity windows). Refs: F14d, D-076, UX27.
+
+## 2026-12-22 — UX28 pane text controls, "Animate highlights"
+- `fields::size`: Home's size box (type, or pick one of `format::SIZES`) plus Increase/Decrease
+  Font Size buttons stepping through the same sizes, in the Code Block and Markdown Text panes
+  (the font box was already Home's). Draft + Apply as every pane field (D-050).
+- Code pane checkbox renamed "Animate highlights" (author's request).
+- Checked in the app: 14 → 16 → 18 with A↑, Apply redraws the block larger. Refs: F1d, D-075, UX28.

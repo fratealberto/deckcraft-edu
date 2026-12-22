@@ -186,7 +186,7 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
         FieldGroup::new(Word::plain(tl!("Markdown Text"))).show(ui, |ui, _| {
             crate::pane::preset_select(ui, &mut draft.preset, &draft.presets);
             crate::fields::font(ui, tl!("Font"), crate::fields::Pinned::Theme, &mut draft.look.font);
-            crate::pane::number(ui, tl!("Size (pt)"), &mut draft.look.size);
+            crate::fields::size(ui, tl!("Size (pt)"), &mut draft.look.size);
             let themes: Vec<Entry<String>> =
                 highlight::theme_names().into_iter().map(|name| Entry::new(name.to_string(), Word::plain(tl!(name)))).collect();
             crate::pane::select(ui, tl!("Code theme"), &mut draft.look.theme, &themes);

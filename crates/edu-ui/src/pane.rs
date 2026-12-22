@@ -428,7 +428,7 @@ fn settings(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
     preset_select(ui, &mut draft.preset, &draft.presets);
     select(ui, tl!("Theme"), &mut draft.look.theme, &themes);
     crate::fields::font(ui, tl!("Font"), crate::fields::Pinned::Monospace, &mut draft.look.font);
-    number(ui, tl!("Size (pt)"), &mut draft.look.size);
+    crate::fields::size(ui, tl!("Size (pt)"), &mut draft.look.size);
     if let Some(on) = Checkbox::new(Bind::given(draft.look.line_numbers)).label(Word::plain(tl!("Line numbers"))).show(ui).events.committed() {
         draft.look.line_numbers = *on;
     }
@@ -441,9 +441,7 @@ fn settings(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
             .sizing(Sizing::FillWidth)
             .show(ui);
     });
-    if let Some(on) =
-        Checkbox::new(Bind::given(draft.interactive)).label(Word::plain(tl!("Step through highlights in the show"))).show(ui).events.committed()
-    {
+    if let Some(on) = Checkbox::new(Bind::given(draft.interactive)).label(Word::plain(tl!("Animate highlights"))).show(ui).events.committed() {
         draft.interactive = *on;
     }
     number(ui, tl!("First line shown"), &mut draft.first_line);
