@@ -105,9 +105,18 @@ pub struct Look {
     /// Font families found for the text and the titles.
     pub main: String,
     pub heading: String,
+    /// Width over height the slides are made at (`None`: the canvas's own). reveal.js keeps the
+    /// canvas's shape and lets the page's background fill a wider screen: a wider slide does
+    /// the same, the content centred and the background across.
+    pub aspect: Option<f64>,
 }
 
 impl Look {
+    /// The slide's width in points: the canvas's, or wider for [`Look::aspect`].
+    fn slide_w(&self) -> f64 {
+        self.aspect.map_or(SLIDE_W, |a| (self.slide_h() * a).max(SLIDE_W))
+    }
+
     /// Points per canvas pixel.
     /// reveal.js leaves `margin` (a share of the canvas) around it when it scales the canvas
     /// to the screen: the slide does the same.
@@ -124,7 +133,7 @@ impl Look {
     fn pt(&self, [x, y, w, h]: [f64; 4]) -> [f64; 4] {
         let k = self.k();
         let (cw, ch) = self.theme.canvas;
-        let (dx, dy) = ((SLIDE_W - cw * k) / 2.0, (self.slide_h() - ch * k) / 2.0);
+        let (dx, dy) = ((self.slide_w() - cw * k) / 2.0, (self.slide_h() - ch * k) / 2.0);
         [dx + x * k, dy + y * k, w * k, h * k]
     }
 }
@@ -294,7 +303,7 @@ impl Builder<'_> {
         let fonts = json!({"major": self.look.heading, "minor": self.look.main});
         let background = json!({"color": hex(t.background), "all": true});
         let picture = t.background_picture.as_ref().and_then(|p| over(p, t.background));
-        self.run("design.slideSize", json!({"w": SLIDE_W, "h": h, "scale": "none"}), "slide size");
+        self.run("design.slideSize", json!({"w": self.look.slide_w(), "h": h, "scale": "none"}), "slide size");
         self.run("design.colors", colors, "theme colours");
         self.run("design.fonts", fonts, "theme fonts");
         self.run("design.background", background, "background");

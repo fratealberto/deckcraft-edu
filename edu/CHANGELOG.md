@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the
+  background across, as reveal.js shows a lesson there.
 - AsciiDoc import: **`cvhelp`/`pyhelp`/`pydoc` blocks become documentation pages**, looked up
   with the environment ticked Default Python; without one, the box left says why.
 - **SVG pictures show their text and the photos inside them** (e.g. drawings exported from a

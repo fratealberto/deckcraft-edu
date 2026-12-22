@@ -11,10 +11,12 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
 ## In progress
 **Feedback 2026-12-23 (author)**, one checkpoint each:
 - [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
+- [x] Default Python wins over a deck's Python runner; activated PATH (41325d84)
+- [x] cvhelp/pyhelp/pydoc looked up on import with the Default Python (e910d92e)
 - [x] SVG pictures draw their text and embedded raster images (seam S2: craft-svg `tree-render`,
   fonts from `FontDb::global()` through a usvg `FontResolver`, data-URL images within limits);
   seen on 2.03 slides 7, 9, 10 (PowerPoint-exported SVGs)
-- [ ] AsciiDoc import: 16:9 slides option (reveal.js keeps the nominal canvas centred and lets
+- [x] AsciiDoc import: 16:9 slides option (reveal.js keeps the nominal canvas centred and lets
   the background fill a wider screen); then re-import all-lessons and lib-out, rebuild previews
 **Feedback 7 + Phase 6b (author 2026-12-22, D-082–D-084)**, in this order, one checkpoint each:
 - [x] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)

@@ -426,3 +426,34 @@ fn an_asciidoc_help_block_is_looked_up_with_the_default_python_or_left_as_a_note
     edu_tools::config::set_override(None);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `aspect` makes wider slides with the lesson's content centred, as reveal.js shows it on a wide
+/// screen; a shape that is no screen's is refused.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn an_asciidoc_lesson_can_be_made_into_wide_slides_with_its_content_centred() {
+    let dir = std::env::temp_dir().join(format!("edu-app-adoc-wide-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("lesson.adoc"), "= Wide\n\n== Part\n\n=== Text\nSome words in the middle.\n").unwrap();
+    let path = dir.join("lesson.adoc").to_string_lossy().to_string();
+    // The slide's width over height, and how far the text's centre is from the slide's, as a share.
+    let shape_of = |aspect: &str, name: &str| {
+        let mut s = session();
+        let target = dir.join(name).to_string_lossy().to_string();
+        s.execute("edu.importAsciidoc", &json!({"path": path, "target": target, "aspect": aspect, "docs": false})).unwrap();
+        let d = s.doc().unwrap();
+        let size = d.doc.slide_size;
+        let text = d.doc.slides[2].shapes.iter().find(|x| element::read(x).ok().flatten().is_some()).and_then(|x| x.xfrm).unwrap();
+        let off = ((text.x + text.w / 2.0) - size.width / 2.0).abs() / size.width;
+        (size.width / size.height, off)
+    };
+    let (canvas, _) = shape_of("canvas", "a.deckcraft");
+    let (wide, off) = shape_of("16:9", "b.deckcraft");
+    assert!(canvas < 1.5 && (wide - 16.0 / 9.0).abs() < 0.01, "{canvas} {wide}");
+    assert!(off < 0.05, "the content stays in the middle: {off}");
+    let mut s = session();
+    let bad = s.execute("edu.importAsciidoc", &json!({"path": path, "target": dir.join("c.deckcraft").to_string_lossy(), "aspect": "9:1"}));
+    assert!(bad.is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

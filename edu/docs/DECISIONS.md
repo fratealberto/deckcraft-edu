@@ -1210,3 +1210,10 @@ interpreter on a symbol name, like the course's `cvhelp.py` (import the module, 
 help); no code of the lesson runs. A failed lookup is listed and leaves the note. Docsets were
 tried first (they run nothing), but the OpenCV docset answers C++ overloads (`cv::gapi::…`),
 not the `cv2` signatures the lessons show.
+
+## D-090 — Wide slides from an AsciiDoc lesson (author 2026-12-23)
+The author wants the imported lessons to fill a 16:9 screen. A slide show can't reflow a slide,
+so the shape is chosen at import: `aspect` (`"canvas"`, the default, or a ratio such as
+`"16:9"`) widens the slide while the content keeps reveal.js's scale and is centred, and the
+theme's background spans the width, which is what reveal.js shows on such a screen. The menu has
+"… as 16:9 Slides…" entries beside the lesson and folder imports.

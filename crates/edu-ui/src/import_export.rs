@@ -40,11 +40,24 @@ use serde_json::{Value, json};
 enum Action {
     Code,
     Markdown,
-    Export { id: u32, format: &'static str },
+    Export {
+        id: u32,
+        format: &'static str,
+    },
     LessonFolder,
     LessonHtml,
-    Adoc,
-    AdocFolder,
+    /// `wide`: 16:9 slides (the lesson's canvas centred, its background across).
+    Adoc {
+        wide: bool,
+    },
+    AdocFolder {
+        wide: bool,
+    },
+}
+
+/// The importer's `aspect` for a pick.
+fn aspect(wide: bool) -> &'static str {
+    if wide { "16:9" } else { "canvas" }
 }
 
 /// Picks waiting for an answer, with the context whose host asked.
@@ -72,13 +85,18 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
             cx.request_close();
         }
         // A lesson becomes a new deck beside it; a folder, a deck beside each lesson (F11c).
-        if item(ui, tl!("AsciiDoc Lesson…"), desktop) {
-            pick(ui, PickRequest::open("edu.importAsciidoc").filter(tl!("AsciiDoc"), &["adoc", "asciidoc"]), Action::Adoc);
-            cx.request_close();
+        // reveal.js fits the lesson's canvas to any screen; 16:9 slides do the same on a wide one.
+        for (label, wide) in [(tl!("AsciiDoc Lesson…"), false), (tl!("AsciiDoc Lesson as 16:9 Slides…"), true)] {
+            if item(ui, label, desktop) {
+                pick(ui, PickRequest::open("edu.importAsciidoc").filter(tl!("AsciiDoc"), &["adoc", "asciidoc"]), Action::Adoc { wide });
+                cx.request_close();
+            }
         }
-        if item(ui, tl!("AsciiDoc Lessons in a Folder…"), desktop) {
-            pick(ui, PickRequest::folder("edu.importAsciidocFolder"), Action::AdocFolder);
-            cx.request_close();
+        for (label, wide) in [(tl!("AsciiDoc Lessons in a Folder…"), false), (tl!("AsciiDoc Lessons in a Folder as 16:9 Slides…"), true)] {
+            if item(ui, label, desktop) {
+                pick(ui, PickRequest::folder("edu.importAsciidocFolder"), Action::AdocFolder { wide });
+                cx.request_close();
+            }
         }
         let commands = [
             (CommandRef::new("app.insertPictureDialog"), tl!("Picture from File…")),
@@ -228,17 +246,17 @@ fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Contex
                 Err(e) => app.set_status(e),
             }
         }
-        (Picked::Paths(paths), Action::Adoc) => {
+        (Picked::Paths(paths), Action::Adoc { wide }) => {
             let Some(path) = paths.first() else { return };
-            match app.run("edu.importAsciidoc", json!({"path": path.to_string_lossy()})) {
+            match app.run("edu.importAsciidoc", json!({"path": path.to_string_lossy(), "aspect": aspect(wide)})) {
                 Ok(r) => app.set_status(adoc_status(&r)),
                 Err(e) => app.set_status(e),
             }
         }
-        (Picked::Paths(paths), Action::AdocFolder) => {
+        (Picked::Paths(paths), Action::AdocFolder { wide }) => {
             let Some(path) = paths.first() else { return };
             let folder = path.to_string_lossy();
-            match app.run("edu.importAsciidocFolder", json!({"source": folder, "target": folder})) {
+            match app.run("edu.importAsciidocFolder", json!({"source": folder, "target": folder, "aspect": aspect(wide)})) {
                 Ok(r) => {
                     let n = |k: &str| r[k].as_array().map_or(0, Vec::len);
                     app.set_status(format!(

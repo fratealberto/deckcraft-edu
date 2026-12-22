@@ -1228,3 +1228,9 @@ Entry format:
   `cv2.findChessboardCorners` with signature, brief and description. A long page still runs past
   the slide's bottom (docs pages don't scroll yet). Test in edu-app (python3; skipped without).
   Refs: F6, F11c, D-089.
+
+## 2026-12-23 — 16:9 slides from AsciiDoc (D-090)
+- Author: on a 16:9 screen the imported slides should adapt. Importer option `aspect`
+  (`Look::slide_w`; content scale unchanged, centred), menu entries "… as 16:9 Slides…".
+  2.03 as 16:9: 1280×720 renders, content centred, footer band across. Test in edu-app.
+  Refs: F11c, D-090.

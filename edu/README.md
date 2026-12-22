@@ -91,6 +91,9 @@ the CSS classes used as roles (box widths and heights, boxes side by side, borde
 text colours and sizes, alignment). Attributes you pass to `asciidoctor-revealjs -a name` go in a
 `.asciidoctorconfig` file in the course folder (e.g. a line `:mystyle:`); every such file from the
 course root down to the lesson is read. A slide too full for the page is shrunk and listed.
+reveal.js fits the lesson's canvas to whatever screen shows it and lets the background fill the
+rest; **AsciiDoc Lesson as 16:9 Slides…** (and the folder variant; `aspect: "16:9"`, `"16:10"`)
+does the same for a wide screen: wider slides, the content centred, the background across.
 Not reproduced: step-by-step reveals (everything shows at once), the theme's footer, fonts you
 don't have installed (the main font is used).
 

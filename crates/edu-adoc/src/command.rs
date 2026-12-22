@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -52,7 +52,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Folder",
             menu: &[],
             shortcut: None,
-            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}, download_pictures?: bool, docs?: bool | env} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
+            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}, download_pictures?: bool, aspect?: ratio, docs?: bool | env} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
             enabled: always,
             run: folder,
             journal: true,
@@ -171,7 +171,7 @@ fn look_of(src: &pre::Source, lesson_dir: &Path) -> (Look, Option<PathBuf>) {
     let first = |stack: &str| stack.split(',').next().unwrap_or_default().trim().trim_matches(['"', '\'']).to_string();
     let main = Theme::family(&theme.main_font, &has).unwrap_or_else(|| first(&theme.main_font));
     let heading = Theme::family(&theme.heading_font, &has).unwrap_or_else(|| main.clone());
-    (Look { theme, sheet, main, heading }, theme_file)
+    (Look { theme, sheet, main, heading, aspect: None }, theme_file)
 }
 
 /// Import `lesson` into `target`: read, build in a new document, save. The document stays open.
@@ -183,6 +183,8 @@ struct Options {
     download: bool,
     /// The Python environment documentation blocks are looked up with.
     docs: Option<String>,
+    /// Width over height of the slides (`None`: the lesson's canvas).
+    aspect: Option<f64>,
 }
 
 impl Options {
@@ -200,7 +202,20 @@ impl Options {
             Some(Value::String(env)) if !env.trim().is_empty() => Some(env.trim().to_string()),
             Some(_) => return Err(bad(cmd, "`docs` must be true, false or a Python environment's name")),
         };
-        Ok(Options { given: attributes(cmd, p)?, download, docs })
+        let aspect = match p.get("aspect").and_then(Value::as_str).map(str::trim) {
+            None | Some("") | Some("canvas") => None,
+            Some(a) => {
+                let (w, h) = a
+                    .split_once(':')
+                    .and_then(|(w, h)| Some((w.trim().parse::<f64>().ok()?, h.trim().parse::<f64>().ok()?)))
+                    .ok_or_else(|| bad(cmd, format!("`aspect` must be \"canvas\" or a ratio like \"16:9\", not `{a}`")))?;
+                if !(w > 0.0 && h > 0.0 && (0.5..=4.0).contains(&(w / h))) {
+                    return Err(bad(cmd, format!("`aspect` {a} is not a screen's shape")));
+                }
+                Some(w / h)
+            }
+        };
+        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect })
     }
 }
 
@@ -278,7 +293,8 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
     if opts.download {
         download_pictures(&mut doc, &mut unloaded);
     }
-    let (look, theme_file) = look_of(&src, &lesson_dir);
+    let (mut look, theme_file) = look_of(&src, &lesson_dir);
+    look.aspect = opts.aspect;
     let deck_dir = absolute(target.parent().unwrap_or(Path::new(".")));
     std::fs::create_dir_all(&deck_dir).map_err(|e| bad(cmd, format!("{}: {e}", deck_dir.display())))?;
     let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| lesson_dir.join(d));
