@@ -952,3 +952,9 @@ Entry format:
   field and the show stays; show.end → code back to the original, console output kept, bar →
   Keep → code with 100. Tab focuses "Edit code code#1", Enter opens the field. No unit test: the
   logic is UI glue over tested commands. Refs: F5h, D-071, UX22.
+
+## 2026-12-22 — Previews at 209871de
+- Linux, Windows (`build-windows.sh`) and web (trunk) rebuilt into `~/edu-preview`; new demo
+  variants `edu-demo-tools-{windows,linux}.deckcraft` (tools embedded with `edu.embedToolsFrom`
+  from the preview configs, made headless with a temporary `XDG_CONFIG_HOME`); README.txt explains
+  how to try UX21 and UX22.

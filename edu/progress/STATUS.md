@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21 and UX22 done; previews at 8cf35c60, to rebuild) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21 and UX22 done; previews at 209871de) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -121,9 +121,10 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 **2026-12-22:** requirements recorded (F4c, F5h, D-070, D-071). **UX21 done** (deck tools
 trusted like Office macros: bar on open, `trust.json`, Tools pane ▸ Trusted presentations; Embed
 keeps the deck's entries the user lacks). Next: **UX22**.
-**UX22 done** (edit + re-run code in the show, keep/discard at the end). Next: rebuild the
-previews (Windows, Linux, web) for the author to test UX21/UX22, then the backlog below.
-Previews in `~/edu-preview` (8cf35c60) remain the current test builds.
+**UX22 done** (edit + re-run code in the show, keep/discard at the end). Previews rebuilt at 209871de
+in `~/edu-preview` (+ `demo/edu-demo-tools-{windows,linux}.deckcraft` with embedded tools, for the
+trust bar); waiting for the author's test, then the backlog below.
+Previews in `~/edu-preview` (209871de) are the current test builds.
 0a. **Upstream sync** (author 2026-12-21): last sync 2026-12-19; run `/edu-sync` (`git pull` of
    upstream DeckCraft) to see what changed and what to adopt, then the workaround re-tests in
    ROADMAP "Final to-do list". No upstream reports are filed for now (author).
