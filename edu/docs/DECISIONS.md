@@ -159,7 +159,7 @@ touched only where the image really changes (two one-line seams).
 now (shallow clone, ~150 MB), so the full gate passes and builds embed the craft-fonts set.
 Phase 4c keeps the Edu-specific font work (monospace fonts for code, WASM size, licence review).
 
-**D-029 · 2026-12-20 · SVG pictures are drawn through craft-svg with icon-like limits, and without text.**
+**D-029 · 2026-12-20 · SVG pictures are drawn through craft-svg with icon-like limits, and without text.** — *Amended by D-088: text and `data:` pictures are drawn.*
 `crates/render/src/svg.rs` parses with craft-svg's bounded `tree::parse` (16 MiB, 1,000,000 XML
 nodes, nesting 32 so it fits a 1 MB stack, no DTD, no `<image>`: a picture reads no other file) and
 draws with `draw::render` inside a 512 MiB budget, under `catch_unwind` as craft's UI shell does.
@@ -1189,3 +1189,14 @@ environment) beat the user's mark, and a conda environment started by path lacks
   its folders first on `PATH` (Windows: the folder, `Library\mingw-w64\bin`, `Library\usr\bin`,
   `Library\bin`, `Scripts`, `bin`; Linux: the interpreter's folder), before the `PATH` there was.
 - The checkbox reads "Default Python: run Python code here unless one of my runners runs it".
+
+## D-088 — SVG pictures draw their text and embedded pictures (amends D-029; author 2026-12-23)
+Slides of 2.03 (pictures exported as SVG by a slide tool) lacked their labels and photos: D-029
+drew no `<text>` and no `<image>`. Seam S2 now enables craft-svg's `tree-render` (bounded
+resvg with text and raster images, the craft-libs path) instead of `draw`:
+- text: a usvg `FontResolver` over `FontDb::global()` (`document_face`, the same substitutes as
+  slide text; `fallback_for` per missing character); face bytes are handed over without copying;
+- `<image>`: `data:` addresses only, through craft-svg's `ImageResolver` (16 MiB of embedded
+  SVG, 2 levels, 40 M pixels); linked files are never read;
+- new locked crates: `fontdb` (MIT), `jpeg-encoder` ((MIT OR Apache-2.0) AND IJG, with the IJG
+  statement in `NOTICE`/`ATTRIBUTION.md`), `qoi`, `unicode-vo`, `xmlwriter`, craft-libs codecs.

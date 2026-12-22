@@ -2055,6 +2055,43 @@ fn svg_pictures_draw_their_vectors() {
     }
 }
 
+// EDU-SEAM(S2): text and `data:` pictures inside an SVG are drawn (exports from slide tools carry
+// both); a linked picture is not read.
+#[test]
+fn svg_text_and_embedded_pictures_are_drawn_but_linked_ones_are_not() {
+    let b64 = |bytes: &[u8]| {
+        const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::new();
+        for c in bytes.chunks(3) {
+            let n = (u32::from(c[0]) << 16) | (u32::from(*c.get(1).unwrap_or(&0)) << 8) | u32::from(*c.get(2).unwrap_or(&0));
+            for i in 0..4 {
+                out.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+            }
+        }
+        out
+    };
+    let dark = |svg: &str| {
+        let img = crate::svg::rasterize(svg.as_bytes(), 200).expect("drawn");
+        img.pixels().filter(|p| p[3] > 128 && p[0] < 100 && p[1] < 100).count()
+    };
+    let text =
+        "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100'><text x='10' y='70' font-family='Calibri' font-size='60'>WM</text></svg>";
+    assert!(dark(text) > 100, "the text leaves ink");
+    let png = {
+        let mut out = std::io::Cursor::new(vec![]);
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(4, 4, image::Rgb([10, 10, 10])))
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        b64(&out.into_inner())
+    };
+    let embedded = format!(
+        "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='200' height='100'><image width='100' height='100' xlink:href='data:image/png;base64,{png}'/></svg>"
+    );
+    assert!(dark(&embedded) > 1000, "the embedded picture is drawn");
+    let linked = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100'><rect width='1' height='1' fill='#fff'/><image width='100' height='100' href='a.png'/></svg>";
+    assert_eq!(crate::svg::rasterize(linked.as_bytes(), 200).map(|i| i.pixels().filter(|p| p[3] > 128 && p[0] < 100).count()), Some(0));
+}
+
 // EDU-SEAM(S2): a picture with an SVG version draws it; an artistic effect shows the raster (D-028).
 #[test]
 fn a_picture_draws_its_svg_version_unless_an_artistic_effect_is_shown() {

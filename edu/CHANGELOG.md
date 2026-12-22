@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- **SVG pictures show their text and the photos inside them** (e.g. drawings exported from a
+  slide tool); pictures linked from outside the SVG are still not read.
 - **Default Python** (Tools pane, Environments) now also wins over a Python runner carried by a
   presentation, and programs run with the environment's folders first on `PATH`, as in an
   activated environment (conda packages find their DLLs; `python` started by a program is the

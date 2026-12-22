@@ -1212,3 +1212,11 @@ Entry format:
   starts. Likely causes left: a trusted demo deck's own Python runner (WSL `keras_jax`, no
   `cv2`) beat the mark, or a program started `python` from the system `PATH`. Both addressed
   (D-087): `Tools::add_deck`, PATH activation in `plan`. Tests: config + plan. Refs: F4, D-087.
+
+## 2026-12-23 — SVG pictures with text and embedded photos (D-088)
+- Author: 2.03 slides 7, 9, 10 lacked text and graphics. Their pictures are SVGs exported by a
+  slide tool: labels as `<text>`, photos as `data:` PNGs; D-029 drew neither. Seam S2 now uses
+  craft-svg `tree-render` with a usvg font resolver over `FontDb::global()` and craft-svg's data
+  URL resolver (linked files never read). IJG statement added to NOTICE/ATTRIBUTION for
+  `jpeg-encoder` (allowlisted with that condition). Render test added; 2.03 re-rendered: labels,
+  photos and formulas now show. `check.sh --full` passed (wasm included). Refs: F11c, D-088.

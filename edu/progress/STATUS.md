@@ -11,7 +11,7 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
 ## In progress
 **Feedback 2026-12-23 (author)**, one checkpoint each:
 - [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
-- [ ] SVG pictures draw their text and embedded raster images (seam S2: craft-svg `tree-render`,
+- [x] SVG pictures draw their text and embedded raster images (seam S2: craft-svg `tree-render`,
   fonts from `FontDb::global()` through a usvg `FontResolver`, data-URL images within limits);
   seen on 2.03 slides 7, 9, 10 (PowerPoint-exported SVGs)
 - [ ] AsciiDoc import: 16:9 slides option (reveal.js keeps the nominal canvas centred and lets
