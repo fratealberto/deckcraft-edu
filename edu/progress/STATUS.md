@@ -115,9 +115,9 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-22, current:** previews in `~/edu-preview` at **e1f54341** (crash fix, AsciiMath slide 14,
+**2026-12-22, current:** previews in `~/edu-preview` at **b3d6f605** (lesson web page and folder, docs providers, console announcements; before: e1f54341 crash fix, AsciiMath slide 14,
 systems of equations; `demo/README.txt` updated); the author tests them and collects feedback.
-Since then (not in a preview): P6.1 lesson folder, P6.2 lesson web page.
+Everything up to b3d6f605 is in the preview.
 0. Preview recipe: `git -C /tmp/educheck/wt checkout --detach <HEAD>` then `/tmp/educheck/rebuild-all.sh`
    (rm-before-cp; demo generator `/tmp/educheck/gen/gen_demo.py`, `DEMO_DECK=…` writes elsewhere
    for a test); update "New in this build" in `~/edu-preview/demo/README.txt`.
