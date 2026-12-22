@@ -49,14 +49,14 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             SET,
             "Set Tool",
-            "{section: envs|runners|renderers, name, entry: {…as in tools.toml}, rename_from?: name} → {path} (writes tools.toml, keeps its comments)",
+            "{section: envs|runners|renderers|docs.providers, name, entry: {…as in tools.toml}, rename_from?: name} → {path} (writes tools.toml, keeps its comments)",
             set,
         ),
-        spec(REMOVE, "Remove Tool", "{section: envs|runners|renderers, name} → {removed: bool, path}", remove),
+        spec(REMOVE, "Remove Tool", "{section: envs|runners|renderers|docs.providers, name} → {removed: bool, path}", remove),
         spec(
             TEST,
             "Test Tool",
-            "{section: envs|runners|renderers, name, language?, text?} → {ok, command, state, status, lines: [string]} (a program runs with --version, at most 15 s; a renderer draws a small Graphviz graph, or `text` in `language`)",
+            "{section: envs|runners|renderers|docs.providers, name, language?, text?} → {ok, command, state, status, lines: [string]} (a program runs with --version, at most 15 s; a renderer draws a small Graphviz graph, or `text` in `language`)",
             test,
         ),
     ]
@@ -76,7 +76,7 @@ fn list(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
     let (_, tools) = file(LIST)?;
     let exists = config::user_path().is_some_and(|p| p.is_file());
     Ok(
-        json!({"path": path_text(), "exists": exists, "envs": entries(&tools.envs), "runners": entries(&tools.runners), "renderers": entries(&tools.renderers)}),
+        json!({"path": path_text(), "exists": exists, "envs": entries(&tools.envs), "runners": entries(&tools.runners), "renderers": entries(&tools.renderers), "docs.providers": entries(&tools.docs.providers)}),
     )
 }
 
@@ -87,7 +87,7 @@ fn entries<T: serde::Serialize>(section: &std::collections::BTreeMap<String, T>)
 
 fn section(cmd: &str, p: &Value) -> Result<&'static str, EngineError> {
     let s = string(cmd, p, "section")?.unwrap_or_default();
-    edit::SECTIONS.iter().copied().find(|x| *x == s).ok_or_else(|| bad(cmd, "`section` must be `envs`, `runners` or `renderers`"))
+    edit::SECTIONS.iter().copied().find(|x| *x == s).ok_or_else(|| bad(cmd, "`section` must be `envs`, `runners`, `renderers` or `docs.providers`"))
 }
 
 fn name(cmd: &str, p: &Value) -> Result<String, EngineError> {
@@ -142,7 +142,12 @@ fn test(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         let runner = Runner { platform: env.platform, cmd: Some("{python}".into()), args: vec!["--version".into()], ..Runner::default() };
         (runner, Some(env))
     } else {
-        let mut runner = tools.runner(&name).map_err(|e| bad(TEST, e))?.clone();
+        let mut runner = match section {
+            "docs.providers" => {
+                tools.docs.providers.get(&name).cloned().ok_or_else(|| bad(TEST, format!("no documentation provider `{name}` in tools.toml")))?
+            }
+            _ => tools.runner(&name).map_err(|e| bad(TEST, e))?.clone(),
+        };
         runner.args = vec!["--version".into()];
         let env = runner.default_env.as_deref().map(|n| tools.env(n).cloned()).transpose().map_err(|e| bad(TEST, e))?;
         (runner, env)

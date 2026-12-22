@@ -271,6 +271,7 @@ fn user_tools(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft, tools: &Value)
             Entry::new("runners".to_string(), tl!("Runners")),
             Entry::new("envs".to_string(), tl!("Environments")),
             Entry::new("renderers".to_string(), tl!("Diagram renderers")),
+            Entry::new("docs.providers".to_string(), tl!("Documentation providers")),
         ],
     );
     let names: Vec<String> = tools.get(&draft.section).and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default();
@@ -308,6 +309,14 @@ fn user_tools(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft, tools: &Value)
     } else if draft.section == "envs" {
         path_field(ui, tl!("Interpreter"), &mut draft.python, crate::browse::Pick::File);
         field(ui, tl!("Command prefix (activation)"), &mut draft.activate, true);
+    } else if draft.section == "docs.providers" {
+        field(ui, tl!("Program"), &mut draft.cmd, true);
+        field(ui, tl!("Arguments"), &mut draft.args, true);
+        Text::new(Word::plain(tl!("Its text output is the help page; placeholders: {symbol} {python}"))).shade(Shade::Muted).show(ui);
+        field(ui, tl!("Timeout (seconds)"), &mut draft.timeout, false);
+        let mut envs = vec![Entry::new(String::new(), tl!("None"))];
+        envs.extend(tools.get("envs").and_then(Value::as_object).into_iter().flat_map(|m| m.keys()).map(|n| Entry::new(n.clone(), n.clone())));
+        crate::pane::select(ui, tl!("Default environment"), &mut draft.default_env, &envs);
     } else {
         field(ui, tl!("Program"), &mut draft.cmd, true);
         field(ui, tl!("Arguments"), &mut draft.args, true);

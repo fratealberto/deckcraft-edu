@@ -19,7 +19,7 @@ use toml_edit::{DocumentMut, Item, Table};
 use crate::Error;
 
 /// The sections whose entries [`ToolsFile`] edits.
-pub const SECTIONS: [&str; 3] = ["envs", "runners", "renderers"];
+pub const SECTIONS: [&str; 4] = ["envs", "runners", "renderers", "docs.providers"];
 
 /// A `tools.toml` being edited.
 pub struct ToolsFile {
@@ -78,14 +78,19 @@ impl ToolsFile {
         Ok(self.section(section)?.remove(name).is_some())
     }
 
-    /// The `[section]` table, created (implicit, so no empty header is written) when missing.
+    /// The `[section]` table (`docs.providers` is `[docs]`'s `providers`), created (implicit, so no
+    /// empty header is written) when missing.
     fn section(&mut self, section: &str) -> Result<&mut Table, Error> {
-        let item = self.doc.entry(section).or_insert_with(|| {
-            let mut t = Table::new();
-            t.set_implicit(true);
-            Item::Table(t)
-        });
-        item.as_table_mut().ok_or_else(|| Error::Config(format!("`{section}` is not a table")))
+        let mut table: &mut Table = self.doc.as_table_mut();
+        for part in section.split('.') {
+            let item = table.entry(part).or_insert_with(|| {
+                let mut t = Table::new();
+                t.set_implicit(true);
+                Item::Table(t)
+            });
+            table = item.as_table_mut().ok_or_else(|| Error::Config(format!("`{section}` is not a table")))?;
+        }
+        Ok(table)
     }
 
     /// The edited text.
@@ -172,6 +177,16 @@ mod tests {
         assert_eq!((tools.docs.docsets.as_deref(), tools.docs.providers.len()), (Some("D:/Docsets"), 1));
         f.set_docsets(None).unwrap();
         assert!(crate::config::parse(&f.text()).unwrap().docs.docsets.is_none());
+    }
+
+    #[test]
+    fn a_documentation_provider_is_set_under_docs_next_to_the_docsets_folder() {
+        let mut f = ToolsFile::parse("version = 1\n[docs]\ndocsets = \"D:/Docsets\"\n").unwrap();
+        f.set("docs.providers", "pydoc", &Runner { cmd: Some("pydoc".into()), args: vec!["{symbol}".into()], ..Runner::default() }).unwrap();
+        let tools = crate::config::parse(&f.text()).unwrap();
+        assert_eq!((tools.docs.docsets.as_deref(), tools.docs.providers["pydoc"].cmd.as_deref()), (Some("D:/Docsets"), Some("pydoc")));
+        assert!(f.remove("docs.providers", "pydoc").unwrap());
+        assert!(crate::config::parse(&f.text()).unwrap().docs.providers.is_empty());
     }
 
     #[test]

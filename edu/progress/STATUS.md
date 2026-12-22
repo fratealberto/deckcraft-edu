@@ -132,8 +132,7 @@ Since then (not in a preview): P6.1 lesson folder, P6.2 lesson web page.
    tools over the web, serving lesson pages). Don't start coding it before the answer.
 3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.
 4. Open follow-ups: upstream report texts (kept for the final to-do list, not filed: author
-   2026-12-21); presenter-window buttons bypass interactive highlights (D-040); docs providers not
-   editable in the Tools pane; Phase
+   2026-12-21); presenter-window buttons bypass interactive highlights (D-040); Phase
    4b carrier question stays open until P5.7; `git worktree remove /tmp/educheck/wt` when done.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990
 --control-token-file /tmp/educheck/tok > app.log 2>&1 & echo $! > app.pid)`, then

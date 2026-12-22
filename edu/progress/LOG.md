@@ -1138,3 +1138,11 @@ Entry format:
 - Unit test of the counting; in the app a run streamed its lines without trouble, but the
   announcement itself is not observable through the control channel (it lives one frame and the
   channel has no announcement query), so it is not GUI-verified. Closes the STATUS follow-up.
+
+## 2026-12-22 — Documentation providers in the Tools pane
+- `edu-tools::edit`: `docs.providers` is an editable section (nested table, keeps `[docs] docsets`);
+  `edu.tools` lists it, `edu.setTool`/`edu.removeTool`/`edu.testTool` take it; the Tools pane shows
+  it with Program, Arguments (`{symbol}`), Timeout, Default environment, Platform, variables.
+- Checked headless on a copy of the test configuration: set `mandemo`, its test ran
+  `man --version`, `edu.docsLookup {source: command, provider: mandemo, symbol: ls}` imported the
+  page. Unit test in `edit.rs`. Closes the STATUS follow-up. Refs: F6, D-064.
