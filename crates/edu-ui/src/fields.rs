@@ -2,7 +2,9 @@
 //!
 //! ## What it does
 //! - [`editor`]: a multi-line source field with no side label, so it takes the pane's whole width;
-//!   while empty it shows a dimmed placeholder. Its accessible name stays the label.
+//!   while empty it shows a dimmed placeholder. Its accessible name stays the label. It grows with
+//!   its text up to about 40% of the window's height, then scrolls inside, so the controls under
+//!   it stay in view.
 //! - [`section`]: a titled section that folds (craft's `Section`, as upstream's Format pane),
 //!   remembered per pane for the session (UX18b).
 //! - [`font`]: upstream's font box (the Home tab's), with a group pinned above the catalogue:
@@ -38,8 +40,12 @@ use deckcraft_ui_egui::icons::Icon;
 use deckcraft_ui_egui::tl;
 use egui::Ui;
 
+/// The share of the window's height a source field grows to before its text scrolls inside it.
+const TALLEST: f32 = 0.4;
+
 /// A multi-line monospace source field filling the pane's width, `label` as its accessible name
-/// and `placeholder` shown while it is empty; `inks` colours its tokens.
+/// and `placeholder` shown while it is empty; `inks` colours its tokens. It shows `lines` lines
+/// at least and grows with its text up to [`TALLEST`] of the window's height.
 pub(crate) fn editor(
     ui: &mut Ui,
     label: &'static str,
@@ -48,8 +54,15 @@ pub(crate) fn editor(
     lines: usize,
     inks: Option<fn(&str) -> Vec<ColorRange>>,
 ) {
-    let mut field =
-        TextField::new(Word::plain(label), Bind::bound(value)).mono().lines(lines).placeholder(Word::plain(placeholder)).sizing(Sizing::FillWidth);
+    let row = ui.text_style_height(&egui::TextStyle::Monospace).max(1.0);
+    // `as usize` truncates a non-negative float: the whole rows that fit.
+    let most = ((ui.ctx().content_rect().height() * TALLEST / row) as usize).max(lines);
+    let mut field = TextField::new(Word::plain(label), Bind::bound(value))
+        .mono()
+        .lines(lines)
+        .max_lines(most)
+        .placeholder(Word::plain(placeholder))
+        .sizing(Sizing::FillWidth);
     if let Some(inks) = inks {
         field = field.color_ranges(inks);
     }
@@ -150,5 +163,42 @@ fn step(size: f64, up: bool) -> f64 {
         (size - 8.0).max(top)
     } else {
         SIZES.iter().rev().copied().find(|v| *v < size - 0.01).unwrap_or((size - 1.0).max(1.0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The height `editor` takes in a window `window` points tall, holding `rows` lines of text.
+    fn editor_height(window: f32, rows: usize) -> f32 {
+        let ctx = egui::Context::default();
+        let mut text = (0..rows).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, window))),
+            max_texture_side: Some(4096),
+            ..Default::default()
+        };
+        let mut height = 0.0;
+        // Two frames: the first one measures, the second lays out with what it learnt.
+        for _ in 0..2 {
+            let mut out = ctx.run_ui(input(), |ui| {
+                let top = ui.cursor().top();
+                editor(ui, "Code", "", &mut text, 12, None);
+                height = ui.cursor().top() - top;
+            });
+            // No renderer takes the font textures here; egui asks to drop them knowingly.
+            out.textures_delta.clear();
+        }
+        height
+    }
+
+    #[test]
+    fn a_long_source_stops_growing_well_inside_the_window_but_a_short_one_still_grows() {
+        let window = 700.0;
+        let long = editor_height(window, 400);
+        assert!(long < window * 0.5, "a 400-line source took {long} of {window}");
+        assert!(editor_height(window, 20) > editor_height(window, 1), "a field grows with its text below the cap");
+        assert!(editor_height(window * 2.0, 400) > long, "a taller window gives the field more room");
     }
 }

@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- The **Code**, **Markdown** and **Diagram source** fields of the Edu panes stop growing at about
+  40% of the window's height and scroll inside, so the controls below them stay in view.
 - **Python runs with just an environment**: when your tools have no runner for `.py` files,
   code blocks, launch buttons and the show's console use a built-in Python runner on the chosen
   environment, else the one marked **Run Python files here when no runner is set for them**

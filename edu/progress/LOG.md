@@ -1197,3 +1197,10 @@ Entry format:
   demo server starts the file with `a b`), and single-quoted attribute values (`fname='mailer'`)
   kept their quotes, so `pycode` found no function (20 failed steps). Both fixed (parse test
   extended); launch buttons now carry the arguments.
+
+## 2026-12-23 — Source fields capped in height
+- Author: with a long listing the Code pane's field grew past the controls below it. The shared
+  `fields::editor` (Code, Markdown, Diagram source) now passes craft's `TextField::max_lines`:
+  the rows that fit in 40 % of the window (never fewer than its starting lines); past that the
+  text scrolls inside. Unit test drives a headless egui frame (fails without the cap: 5613 px of
+  700). Refs: UX4.
