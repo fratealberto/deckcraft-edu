@@ -1012,8 +1012,10 @@ Date: 2026-12-22 · Refs: F10, P6.2, D-079 · decided while building (author awa
   notes, slides and the HTML agree (same formula markers, same inline HTML subset; anything else is
   shown escaped as code). No HTML writer dependency. Formulas: `edu-math` paths as inline SVG sized
   in em (`currentColor`, `role="img"`, the source as `aria-label`); one that can't be typeset stays
-  as source and is listed in the answer's `unset` and the status bar. Links keep only their text
-  (the parser keeps no URL; to add when needed).
+  as source and is listed in the answer's `unset` and the status bar. Links: the parser now keeps
+  each target (`Doc::links`, indexed from `Inline::href` so the style stays `Copy`); the page
+  writes web, mail, in-page and relative targets and drops other schemes (`javascript:`, `data:`,
+  `file:`), keeping the text.
 - **Code blocks** keep their theme and highlighted lines (bands); their language in the summary.
   A short inline script adds **Copy** buttons (F10 allows script in exported output); without it the
   page is complete. No run buttons yet: the page says code runs in the desktop app (P4.7 adds them).

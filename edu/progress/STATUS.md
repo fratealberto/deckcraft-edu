@@ -122,7 +122,7 @@ Since then (not in a preview): P6.1 lesson folder, P6.2 lesson web page.
    (rm-before-cp; demo generator `/tmp/educheck/gen/gen_demo.py`, `DEMO_DECK=…` writes elsewhere
    for a test); update "New in this build" in `~/edu-preview/demo/README.txt`.
 1b. **P6.2 first part done** (D-080): `edu.exportLessonHtml`. Left for later: run/launch buttons
-   (P4.7), link targets.
+   (P4.7). Link targets done.
 2. Phase 6: **P6.1 done** (`edu-export`: `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸
    Lesson Folder…, D-079). **Waiting for the author:** how P6.3 makes PDF chapters without Typst
    (options in D-079). P6.2 first part done (see 1b); the original plan was (static site from the lesson model:

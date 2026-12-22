@@ -313,7 +313,8 @@ fn a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas(
     let root = std::env::temp_dir().join(format!("edu-lesson-html-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     insert(&mut s, "if a < b:\n    print(\"<tag>\")\n");
-    let notes = "Explain **why**: $sum_(i=1)^n i$ and $frobnicate(x)$.\n\n- first <b>point</b>";
+    let notes =
+        "Explain **why**: $sum_(i=1)^n i$ and $frobnicate(x)$, [see](https://example.org/a) [not](javascript:alert(1)).\n\n- first <b>point</b>";
     s.execute("slide.notes", &json!({"index": 0, "text": notes})).unwrap();
     s.execute("slide.hide", &json!({"index": 1, "hidden": true})).unwrap();
     let hidden = s.doc().unwrap().doc.slides.iter().filter(|x| x.hidden).count();
@@ -328,6 +329,7 @@ fn a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas(
     assert!(html.contains("<strong>why</strong>") && html.contains("<svg class=\"math\""), "notes keep Markdown and draw formulas");
     assert!(html.contains("&lt;tag&gt;") && html.contains("&lt;b&gt;") && !html.contains("<b>point"), "code and notes are escaped, not markup");
     assert!(html.contains("desktop app"), "the page says code does not run there");
+    assert!(html.contains("<a href=\"https://example.org/a\">see</a>") && !html.contains("javascript:"), "web links only");
     let pictures = std::fs::read_dir(root.join("slides")).unwrap().count();
     assert_eq!(pictures, visible);
     assert!(s.execute("edu.exportLessonHtml", &json!({"path": root.to_str().unwrap()})).is_err(), "a folder in use is refused");

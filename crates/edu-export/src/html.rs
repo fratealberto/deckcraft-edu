@@ -8,7 +8,8 @@
 //! needs the desktop app (P4.7 will add a local server).
 //!
 //! The page works without scripts; one short inline script adds the Copy buttons (F10 allows
-//! script in exported output). Links keep only their text, as the Markdown reader keeps no URL.
+//! script in exported output). Links keep their targets when they are web, mail, in-page or
+//! relative addresses; other schemes (`javascript:`, `data:`…) keep only their text.
 //!
 //! ## Rust concepts used here
 //! - `write!` into a `String` (`std::fmt::Write`) builds the page without temporary strings; its
@@ -44,7 +45,7 @@ pub fn picture_name(index: usize) -> String {
 /// `lesson` (read from `doc`) as one HTML page; `colors` are the deck's theme colours, for text
 /// coloured by a theme slot.
 pub fn page(lesson: &Lesson, doc: &Presentation, colors: Option<[Rgb; 12]>) -> Page {
-    let mut w = Writer { out: String::new(), unset: Vec::new(), colors };
+    let mut w = Writer { out: String::new(), unset: Vec::new(), colors, links: Vec::new() };
     let title = esc(&lesson.title);
     let _ = write!(
         w.out,
@@ -77,9 +78,16 @@ struct Writer {
     out: String,
     unset: Vec<(String, String)>,
     colors: Option<[Rgb; 12]>,
+    /// The link targets of the Markdown being written.
+    links: Vec<String>,
 }
 
 impl Writer {
+    fn markdown(&mut self, doc: &edu_markdown::parse::Doc) {
+        self.links = doc.links.clone();
+        self.blocks(&doc.blocks);
+    }
+
     fn slide(&mut self, s: &LessonSlide, doc: &Presentation) {
         let n = s.index + 1;
         let title = esc(&slide_title(s));
@@ -90,7 +98,7 @@ impl Writer {
         );
         if !s.notes.trim().is_empty() {
             self.out.push_str("<div class=\"notes\">");
-            self.blocks(&parse(&s.notes).blocks);
+            self.markdown(&parse(&s.notes));
             self.out.push_str("</div>\n");
         }
         let Some(slide) = doc.slides.get(s.index) else { return };
@@ -116,7 +124,7 @@ impl Writer {
                 let _ = write!(self.out, "<details class=\"text\"><summary>{}</summary>", esc(name));
                 let mut doc = parse(&md.text);
                 edu_markdown::parse::mark(&mut doc, &md.highlight);
-                self.blocks(&doc.blocks);
+                self.markdown(&doc);
                 self.out.push_str("</details>\n");
             }
             edu_console::launch::KIND => {
@@ -229,6 +237,10 @@ impl Writer {
                 self.formula(&run.text, run.style);
                 continue;
             }
+            let href = run.style.href.and_then(|i| self.links.get(usize::from(i))).filter(|h| safe_href(h)).cloned();
+            if let Some(h) = &href {
+                let _ = write!(self.out, "<a href=\"{}\">", esc(h));
+            }
             let tags = tags(run.style);
             let color = run.style.color.and_then(|p| match p {
                 Paint::Rgb(c) => Some(c),
@@ -246,6 +258,9 @@ impl Writer {
             }
             if color.is_some() {
                 self.out.push_str("</span>");
+            }
+            if href.is_some() {
+                self.out.push_str("</a>");
             }
         }
     }
@@ -290,6 +305,17 @@ fn tags(s: Inline) -> Vec<&'static str> {
         .collect()
 }
 
+/// Whether a link target may go into the page: web, mail and in-page addresses, or a relative
+/// path; never a script or data URL.
+fn safe_href(href: &str) -> bool {
+    let h = href.trim().to_ascii_lowercase();
+    let scheme = h.split_once(':').map(|(s, _)| s).filter(|s| !s.contains('/') && !s.contains('#') && !s.contains('?'));
+    match scheme {
+        Some(s) => matches!(s, "http" | "https" | "mailto"),
+        None => true,
+    }
+}
+
 /// `text` safe inside HTML text and attribute values.
 pub fn esc(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -329,5 +355,15 @@ mod tests {
     #[test]
     fn text_is_escaped_for_html() {
         assert_eq!(esc("<a href=\"x\">&'"), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
+    }
+
+    #[test]
+    fn only_web_mail_page_and_relative_links_keep_their_target() {
+        for ok in ["https://x.org/a?b=1", "mailto:a@b.c", "#slide-3", "src/a.py", "../b.html#x"] {
+            assert!(safe_href(ok), "{ok}");
+        }
+        for bad in ["javascript:alert(1)", " JavaScript:x", "data:text/html,x", "vbscript:x", "file:///etc/passwd"] {
+            assert!(!safe_href(bad), "{bad}");
+        }
     }
 }

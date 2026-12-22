@@ -54,6 +54,8 @@ pub struct Inline {
     /// The family of a `<span style="font-family: …">`, as an index into [`Doc::fonts`] (so the
     /// style stays `Copy`).
     pub font: Option<u16>,
+    /// A link's target, as an index into [`Doc::links`] (exports write it; slides draw only the text).
+    pub href: Option<u16>,
 }
 
 /// Text in one style. A run whose text is `"\n"` is a hard line break.
@@ -108,15 +110,17 @@ pub struct Doc {
     pub formulas: usize,
     /// The font families named by spans, indexed by [`Inline::font`].
     pub fonts: Vec<String>,
+    /// Link targets, indexed by [`Inline::href`].
+    pub links: Vec<String>,
 }
 
 /// Parse `text`.
 pub fn parse(text: &str) -> Doc {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS | Options::ENABLE_MATH;
     let text = markers(text);
-    let mut p = Reader { events: Parser::new_ext(&text, options).peekable(), formulas: 0, fonts: Vec::new() };
+    let mut p = Reader { events: Parser::new_ext(&text, options).peekable(), formulas: 0, fonts: Vec::new(), links: Vec::new() };
     let blocks = p.blocks(0);
-    Doc { blocks, formulas: p.formulas, fonts: p.fonts }
+    Doc { blocks, formulas: p.formulas, fonts: p.fonts, links: p.links }
 }
 
 /// The in-text formula markers and the character that carries each one's notation through the
@@ -280,6 +284,7 @@ struct Reader<'a, I: Iterator<Item = Event<'a>>> {
     events: Peekable<I>,
     formulas: usize,
     fonts: Vec<String>,
+    links: Vec<String>,
 }
 
 /// Whether `e` belongs inside a paragraph.
@@ -487,8 +492,17 @@ impl<'a, I: Iterator<Item = Event<'a>>> Reader<'a, I> {
                 Event::End(TagEnd::Strong) => style.bold = false,
                 Event::Start(Tag::Strikethrough) => style.strike = true,
                 Event::End(TagEnd::Strikethrough) => style.strike = false,
-                Event::Start(Tag::Link { .. }) => style.link = true,
-                Event::End(TagEnd::Link) => style.link = false,
+                Event::Start(Tag::Link { dest_url, .. }) => {
+                    style.link = true;
+                    if self.links.len() < usize::from(u16::MAX) {
+                        style.href = u16::try_from(self.links.len()).ok();
+                        self.links.push(dest_url.to_string());
+                    }
+                }
+                Event::End(TagEnd::Link) => {
+                    style.link = false;
+                    style.href = None;
+                }
                 // An image shows its alt text in italics: pictures go on the slide, not in the text.
                 Event::Start(Tag::Image { .. }) => style.italic = true,
                 Event::End(TagEnd::Image) => style.italic = false,

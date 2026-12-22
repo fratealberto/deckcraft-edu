@@ -3047,6 +3047,7 @@ dependencies = [
  "edu-code",
  "edu-console",
  "edu-core",
+ "edu-markdown",
  "serde",
  "serde_json",
 ]

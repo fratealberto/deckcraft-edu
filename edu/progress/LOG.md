@@ -1123,3 +1123,9 @@ Entry format:
   sample with notes formulas (inline, display, AsciiMath matrix) render correctly.
 - Previews rebuilt at e1f54341 (`ALL_OK`): crash fix, AsciiMath slide 14, systems of equations.
   Refs: F10, P6.2, D-080.
+
+## 2026-12-22 — Link targets in Markdown and the lesson page
+- `edu-markdown::parse` keeps link targets (`Doc::links`, `Inline::href`); the lesson page writes
+  `<a href>` for http(s), mailto, `#…` and relative targets only (test of rejected schemes; the
+  integration test checks a `javascript:` link stays text). Slides still draw only the text.
+  Refs: F10, P6.2, D-080.

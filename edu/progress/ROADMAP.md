@@ -137,7 +137,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 
 ## Phase 6 — Lesson export (F10)
 - [x] P6.1 Lesson model (slides + notes → chapters) + lesson-folder packaging (F11): `edu-export`, `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸ Lesson Folder… (D-079)
-- [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run) — **first part done** (D-080): `edu.exportLessonHtml`, one page with contents, slide pictures, notes with formulas, highlighted code with Copy, collapsible element text; still to do: run/launch buttons (needs P4.7), links' targets (the Markdown reader keeps no URL)
+- [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run) — **first part done** (D-080): `edu.exportLessonHtml`, one page with contents, slide pictures, notes with formulas, highlighted code with Copy, collapsible element text; still to do: run/launch buttons (needs P4.7); link targets done
 - [ ] P6.3 PDF chapters via Typst (bookmarks, links, attachments, per-chapter figure numbering, cross-references)
 - [ ] P6.4 Slide PDF with vector fallbacks (upstream `pdf`)
 - [ ] P6.5 Viewer-only WebAssembly build (F10b, D-062): show, slide list, Go To, scroll, code steps, copy; no editor, no PPTX/PDF writers; size-optimised (LTO, `opt-level = "z"`, wasm-opt); measure against today's 92 MB editor build
