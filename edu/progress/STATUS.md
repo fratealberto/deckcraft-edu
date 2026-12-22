@@ -124,7 +124,7 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-22, latest (971ad455):** UX29–UX31 and L0 AsciiDoc import done. Next, in order:
+**2026-12-22, latest (971ad455; previews at 0f81c04f, sample library in ~/edu-preview/library):** UX29–UX31 and L0 AsciiDoc import done. Next, in order:
 e. UX32 figures (every PNG of a run to `fig#n`, `fig#n.2`…; Insert Figure), f. P6.3 PDF chapters
 (D-082), then L1–L3 (library tree, `edu-library`, Go To). A sample library imported from a copy
 of the author's lessons: `/tmp/educheck/lib-src` → `/tmp/educheck/lib-out` (33 decks).
