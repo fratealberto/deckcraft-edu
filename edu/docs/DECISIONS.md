@@ -812,3 +812,25 @@ Date: 2026-12-21 · Refs: F6, P5.6, UX20 · changes the markup planned in D-061
   nested. A selection over several lines is formatted per line after the list/quote/heading marker.
 - A bar (toolbar) over the field, not a context menu: craft's `TextField` exposes no selection
   and a menu would take the focus; the bar's buttons keep the focus (`PressFocus::Keep`).
+
+## D-070 — Deck tools are trusted per presentation, like Office macros
+Date: 2026-12-22 · Refs: F4, F4c, C5, UX21 · extends D-005
+- Enabling a deck's tools no longer means copying them into `tools.toml`. The deck's entries the
+  user lacks are used for that deck only, after one confirmation that shows their commands (C5).
+- The confirmation is remembered in `trust.json` beside `tools.toml`: a list of hashes of the
+  deck's tools copy. The hash covers the commands, so a changed copy asks again; the deck's file
+  path is not needed and not stored. A setting turns remembering off (session-only trust, ask at
+  every open) and a button forgets every remembered hash. The web build keeps trust per session.
+- On open, an untrusted deck with tools shows a message bar (not a modal): the presenter can still
+  read and edit the deck; Run asks the same question if the bar was ignored.
+- "Also Copy to My Tools" stays as an explicit, separate action.
+
+## D-071 — Show edits are queued and temporary
+Date: 2026-12-22 · Refs: F5, F5h, UX22
+- The show overlay sees the deck read-only (seam S5), so an edit or a Run in the show is queued
+  and applied by the `frame` hook through the usual commands, which keeps them headless-capable.
+- Before the first show edit the block's original source is kept; when the show ends a dialog
+  asks whether to keep the changes. Discard (the default, also on Esc) restores the originals.
+  Console output and figures from show runs stay, like any run.
+- Trigger: a click on the block (the author's choice); keyboard reaches it with Tab + Enter.
+

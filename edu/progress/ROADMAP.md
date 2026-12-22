@@ -108,6 +108,10 @@
 - [x] UX19 Figures from code: linked `fig#n` picture (as built: tagged plain picture, D-068), runner `figures = true`, matplotlib capture through `EDU_FIGURES` and `MPLBACKEND=Agg` + a `plt.show` hook; newest figure into the linked element after each run (F5g, D-068)
 - [x] UX20 (= P5.6, moved up by the author; as built: a format bar over the selection, D-069) mini-editor (colour, font, format) on a text selection in Markdown and documentation elements
 - Windows note: the Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`, separate from WSL's `~/.config/deckcraft-edu/tools.toml` (README).
+## Preview feedback 3 (author, 2026-12-22)
+- [ ] UX21 Deck tools trust like Office macros: message bar on open with the commands and **Enable**; trust remembered per deck-copy hash in `trust.json` beside `tools.toml` (nothing written to `tools.toml`); setting "Remember trusted presentations" and **Forget Trusted Presentations**; Run Code in the editor asks too (F4c, D-070)
+- [ ] UX22 Edit and re-run code blocks in the show: click (or Tab + Enter) opens an edit field on the block, Esc closes, Run control/key re-runs; console and figures update; keep-or-discard dialog when the show ends, temporary by default (F5h, D-071)
+
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)
 Reworked by the author 2026-12-21 (D-061): one imported page per element, stored as static
