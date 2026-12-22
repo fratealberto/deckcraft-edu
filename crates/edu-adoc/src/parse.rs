@@ -12,6 +12,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::css::Len;
 use crate::inline::to_markdown;
 
 /// Diagram block styles taken as `edu.diagram` languages.
@@ -19,7 +20,7 @@ const DIAGRAMS: [&str; 12] =
     ["graphviz", "plantuml", "mermaid", "ditaa", "blockdiag", "seqdiag", "d2", "nomnoml", "pikchr", "svgbob", "wavedrom", "erd"];
 
 /// Something a slide holds, in reading order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Item {
     /// Markdown text: paragraphs, lists, quotes, tables, formulas.
     Text(String),
@@ -34,10 +35,13 @@ pub enum Item {
         language: Option<String>,
         symbol: Option<String>,
     },
-    /// A picture; `right` when the lesson floats it to the right of the text.
+    /// A picture; `float` when the lesson floats it beside the text; its size as the lesson
+    /// gives it (`width=600`, `width=20%`).
     Picture {
         path: String,
-        right: bool,
+        float: Option<Side>,
+        width: Option<Len>,
+        height: Option<Len>,
     },
     /// A program the slide starts (`pyexe::`).
     Launch {
@@ -55,16 +59,51 @@ pub enum Item {
     },
 }
 
+/// The side a picture floats to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+}
+
+/// Items styled together by the roles of their block (`[.sN2.bBlack]`): one paragraph, listing
+/// or picture, or everything in an open block (`--`) given roles. Items without roles are boxes
+/// with no roles.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Boxed {
+    pub roles: Vec<String>,
+    pub items: Vec<Item>,
+    /// The roles of each item's own block inside the box (`[.tRed]` on a paragraph), item by item.
+    pub inner: Vec<Vec<String>>,
+}
+
+impl Boxed {
+    fn one(item: Item, roles: Vec<String>) -> Boxed {
+        Boxed { roles, items: vec![item], inner: vec![Vec::new()] }
+    }
+}
+
 /// One slide: its title, what it holds and its speaker notes (Markdown).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Slide {
     /// 1 for the title slide, 2 for `==`, 3 for `===`.
     pub level: u8,
     pub title: String,
-    pub items: Vec<Item>,
+    /// The title is not shown (`[%notitle]`); it still names the slide.
+    pub hide_title: bool,
+    /// A picture behind this slide's content (`image::a.jpg[background]`).
+    pub background: Option<String>,
+    pub boxes: Vec<Boxed>,
     pub notes: String,
     /// The line of its title, from 1.
     pub line: usize,
+}
+
+impl Slide {
+    /// Every item, box by box.
+    pub fn items(&self) -> impl Iterator<Item = &Item> {
+        self.boxes.iter().flat_map(|b| b.items.iter())
+    }
 }
 
 /// A line left out, and what it was.
@@ -79,6 +118,8 @@ pub struct Skip {
 pub struct Doc {
     pub title: String,
     pub subtitle: String,
+    /// The author's name from the header's author line (without the address).
+    pub author: String,
     pub attrs: BTreeMap<String, String>,
     pub slides: Vec<Slide>,
     pub skipped: Vec<Skip>,
@@ -91,6 +132,8 @@ struct Attrs {
     style: String,
     positional: Vec<String>,
     roles: Vec<String>,
+    /// `%option`s (`%notitle`).
+    options: Vec<String>,
     named: BTreeMap<String, String>,
 }
 
@@ -105,7 +148,9 @@ impl Attrs {
             }
             if k == 0 {
                 // `style.role1.role2#id%option`.
-                let head = part.split(['#', '%']).next().unwrap_or_default();
+                let mut options = part.split('%');
+                let head = options.next().unwrap_or_default().split('#').next().unwrap_or_default();
+                a.options.extend(options.map(|o| o.split(['#', '.']).next().unwrap_or_default().to_string()));
                 let mut pieces = head.split('.');
                 a.style = pieces.next().unwrap_or_default().to_string();
                 a.roles.extend(pieces.filter(|r| !r.is_empty()).map(str::to_string));
@@ -121,12 +166,31 @@ impl Attrs {
         a
     }
 
+    /// `self` followed by a second attribute line: roles add up, the later style and named
+    /// values win.
+    fn merge(mut self, next: Attrs) -> Attrs {
+        self.roles.extend(next.roles);
+        self.options.extend(next.options);
+        self.named.extend(next.named);
+        if !next.style.is_empty() {
+            self.style = next.style;
+            self.positional = next.positional;
+        }
+        self
+    }
+
+    /// The roles that style a box (not `notes`, which moves text to the notes).
+    fn box_roles(&self) -> Vec<String> {
+        self.roles.iter().filter(|r| *r != "notes" && *r != "speaker").cloned().collect()
+    }
+
     fn has_role(&self, role: &str) -> bool {
         self.roles.iter().any(|r| r.eq_ignore_ascii_case(role))
     }
 
     fn notes(&self) -> bool {
-        self.has_role("notes") || self.style.eq_ignore_ascii_case("NOTE") && self.has_role("speaker")
+        // `[.notes]`, `[NOTE.speaker]`, and `[.speaker]`, which lessons use the same way.
+        self.has_role("notes") || self.has_role("speaker")
     }
 }
 
@@ -147,6 +211,15 @@ fn split_attrs(s: &str) -> Vec<String> {
         out.push(cur);
     }
     out
+}
+
+/// `[…]` holding block attributes (`[source,python]`, `[.sN2]`, `[%step]`), not text in brackets.
+fn is_attr_line(t: &str) -> bool {
+    let inner = &t[1..t.len() - 1];
+    let first = inner.chars().next();
+    let starts = first.is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '#' | '%' | '"' | '\''));
+    // Words in brackets are text; attributes are one word, or a list.
+    starts && (!inner.contains(' ') || inner.contains(',') || inner.contains('='))
 }
 
 /// A block macro line `name::target[attrs]`.
@@ -207,15 +280,32 @@ struct Parser<'a> {
     doc: Doc,
     attrs: Option<Attrs>,
     title: Option<String>,
-    /// Open blocks read through (`--`, `====`, `****` without a style): their closing lines.
-    open: Vec<String>,
-    /// Paragraph or list lines waiting for a blank line.
+    /// Open blocks read through (`--`, `====`, `****` without a style): their closing lines, and
+    /// whether each made a box of its content (it had roles).
+    open: Vec<(String, bool)>,
+    /// The box of the innermost open block with roles: items go into it.
+    group: Option<usize>,
+    /// Paragraph or list lines waiting for a blank line, and the paragraph's roles.
     para: Vec<String>,
+    para_roles: Vec<String>,
+    /// Header lines still expected after the document title (author, revision).
+    header: u8,
 }
 
 /// Read a whole lesson.
 pub fn parse(text: &str) -> Doc {
-    let mut p = Parser { lines: text.lines().collect(), i: 0, doc: Doc::default(), attrs: None, title: None, open: Vec::new(), para: Vec::new() };
+    let mut p = Parser {
+        lines: text.lines().collect(),
+        i: 0,
+        doc: Doc::default(),
+        attrs: None,
+        title: None,
+        open: Vec::new(),
+        group: None,
+        para: Vec::new(),
+        para_roles: Vec::new(),
+        header: 0,
+    };
     p.run();
     p.doc
 }
@@ -234,22 +324,44 @@ impl Parser<'_> {
         &mut self.doc.slides[last]
     }
 
-    fn push(&mut self, item: Item) {
+    /// An item, with the roles of its own block: into the open box with roles if there is one,
+    /// else in a box of its own.
+    fn push(&mut self, item: Item, roles: Vec<String>) {
         self.flush();
-        self.slide().items.push(item);
+        self.place(item, roles);
     }
 
-    /// Markdown text, joined to the slide's last text when that is the last item.
-    fn push_text(&mut self, md: String) {
-        if md.trim().is_empty() {
+    fn place(&mut self, item: Item, roles: Vec<String>) {
+        let group = self.group;
+        let slide = self.slide();
+        if let Some(b) = group.and_then(|g| slide.boxes.get_mut(g)) {
+            // Text joins the box's text before it when neither has roles of its own.
+            let plain = roles.is_empty() && b.inner.last().is_some_and(Vec::is_empty);
+            if let (Item::Text(md), Some(Item::Text(t)), true) = (&item, b.items.last_mut(), plain) {
+                t.push_str("\n\n");
+                t.push_str(md);
+            } else {
+                b.items.push(item);
+                b.inner.push(roles);
+            }
             return;
         }
-        let slide = self.slide();
-        if let Some(Item::Text(t)) = slide.items.last_mut() {
+        // Text without roles joins the text before it when that has no roles either.
+        if let (Item::Text(md), true, Some(b)) = (&item, roles.is_empty(), slide.boxes.last_mut())
+            && b.roles.is_empty()
+            && let [Item::Text(t)] = &mut b.items[..]
+        {
             t.push_str("\n\n");
-            t.push_str(&md);
-        } else {
-            slide.items.push(Item::Text(md));
+            t.push_str(md);
+            return;
+        }
+        slide.boxes.push(Boxed::one(item, roles));
+    }
+
+    /// Markdown text (see [`Self::place`]).
+    fn push_text(&mut self, md: String, roles: Vec<String>) {
+        if !md.trim().is_empty() {
+            self.place(Item::Text(md), roles);
         }
     }
 
@@ -259,8 +371,9 @@ impl Parser<'_> {
             return;
         }
         let lines = std::mem::take(&mut self.para);
+        let roles = std::mem::take(&mut self.para_roles);
         let md: Vec<String> = lines.iter().map(|l| self.line_md(l)).collect();
-        self.push_text(md.join("\n"));
+        self.push_text(md.join("\n"), roles);
     }
 
     /// One paragraph or list line as Markdown.
@@ -324,6 +437,7 @@ impl Parser<'_> {
         let t = line.trim_end();
         if t.trim().is_empty() {
             self.flush();
+            self.header = 0;
             return;
         }
         // Comments and conditional lines.
@@ -333,9 +447,11 @@ impl Parser<'_> {
         if t.starts_with("ifeval::") || t.starts_with("ifdef::") || t.starts_with("ifndef::") || t.starts_with("endif::") {
             return;
         }
-        if self.open.last().is_some_and(|d| d == t) {
+        if self.open.last().is_some_and(|(d, _)| d == t) {
             self.flush();
-            self.open.pop();
+            if let Some((_, true)) = self.open.pop() {
+                self.group = None;
+            }
             return;
         }
         // Attributes: `:name: value`.
@@ -354,23 +470,47 @@ impl Parser<'_> {
             self.doc.attrs.insert(name.to_string(), value);
             return;
         }
+        // The header's author and revision lines, right under the document title.
+        if self.header > 0 && !t.starts_with('[') && !t.starts_with("include::") {
+            if self.header == 2 {
+                self.doc.author = t.split('<').next().unwrap_or_default().split(';').next().unwrap_or_default().trim().to_string();
+            }
+            self.header -= 1;
+            return;
+        }
         // Titles.
         let level = t.chars().take_while(|c| *c == '=').count();
         if (1..=5).contains(&level) && t[level..].starts_with(' ') && self.para.is_empty() {
             self.flush();
             let title = to_markdown(t[level..].trim(), &self.doc.attrs);
-            self.attrs = None;
+            let hide_title = self.attrs.take().is_some_and(|a| a.options.iter().any(|o| o == "notitle"));
+            if level <= 3 && !self.open.is_empty() {
+                // A section title can't be inside a block: one left open (a missing closing
+                // line) ends here.
+                self.skip(format!("{} block(s) not closed before this title", self.open.len()));
+                self.open.clear();
+                self.group = None;
+            }
             match level {
-                1 => self.doc.title = title,
-                2 | 3 => self.doc.slides.push(Slide { level: level as u8, title, line: self.i + 1, ..Slide::default() }),
-                _ => self.push_text(format!("### {title}")),
+                1 => {
+                    self.doc.title = title;
+                    self.header = 2;
+                }
+                2 | 3 => self.doc.slides.push(Slide { level: level as u8, title, hide_title, line: self.i + 1, ..Slide::default() }),
+                _ => self.push_text(format!("### {title}"), Vec::new()),
             }
             return;
         }
         // Block attribute line and block title.
-        if t.starts_with('[') && t.ends_with(']') && self.para.is_empty() && !t.starts_with("[[") {
+        // A block attribute line ends a paragraph, as a delimiter does (Asciidoctor's
+        // `block_terminates_paragraph`).
+        if t.starts_with('[') && t.ends_with(']') && !t.starts_with("[[") && is_attr_line(t) {
             self.flush();
-            self.attrs = Some(Attrs::parse(&t[1..t.len() - 1]));
+            let next = Attrs::parse(&t[1..t.len() - 1]);
+            self.attrs = Some(match self.attrs.take() {
+                Some(before) => before.merge(next),
+                None => next,
+            });
             return;
         }
         if t.starts_with("[[") && t.ends_with("]]") {
@@ -399,9 +539,12 @@ impl Parser<'_> {
         }
         // A block title before a paragraph: bold, on its own line.
         if let Some(title) = self.title.take() {
-            self.push_text(format!("**{title}**"));
+            self.push_text(format!("**{title}**"), Vec::new());
         }
         let attrs = self.attrs.take();
+        if self.para.is_empty() {
+            self.para_roles = attrs.as_ref().map(Attrs::box_roles).unwrap_or_default();
+        }
         if attrs.as_ref().is_some_and(Attrs::notes) {
             // A one-paragraph note.
             let md = self.line_md(t);
@@ -411,7 +554,8 @@ impl Parser<'_> {
             return;
         }
         if let Some(a) = attrs.as_ref().filter(|a| a.style == "stem" || a.style == "latexmath" || a.style == "asciimath") {
-            self.push_text(format!("```{}\n{t}\n```", if a.style == "latexmath" { "latexmath" } else { "asciimath" }));
+            let fence = if a.style == "latexmath" { "latexmath" } else { "asciimath" };
+            self.push_text(format!("```{fence}\n{t}\n```"), a.box_roles());
             return;
         }
         // An indented paragraph is a literal block: shown as written.
@@ -422,13 +566,15 @@ impl Parser<'_> {
         };
         if indented && !list && self.para.is_empty() {
             let mut body = Vec::new();
-            while self.i < self.lines.len() && !self.lines[self.i].trim().is_empty() {
+            // To a blank line or a delimiter (an open block's closing line).
+            while self.i < self.lines.len() && !self.lines[self.i].trim().is_empty() && delimiter(self.lines[self.i]).is_none() {
                 body.push(self.lines[self.i].to_string());
                 self.i += 1;
             }
             let width = body.iter().map(|l| l.len() - l.trim_start().len()).min().unwrap_or(0);
             let text: Vec<String> = body.iter().map(|l| l.get(width..).unwrap_or(l).to_string()).collect();
-            self.push(Item::Code { language: "text".into(), text: text.join("\n") });
+            let roles = std::mem::take(&mut self.para_roles);
+            self.push(Item::Code { language: "text".into(), text: text.join("\n") }, roles);
             return;
         }
         self.para.push(t.to_string());
@@ -438,6 +584,7 @@ impl Parser<'_> {
         let attrs = self.attrs.take().unwrap_or_default();
         let title = self.title.take();
         let style = attrs.style.to_ascii_lowercase();
+        let roles = attrs.box_roles();
         let fence_lang = first.strip_prefix("```").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
         if attrs.notes() {
             let body = self.block_lines(&delim);
@@ -451,17 +598,17 @@ impl Parser<'_> {
             return;
         }
         if let Some(t) = title {
-            self.push_text(format!("**{t}**"));
+            self.push_text(format!("**{t}**"), Vec::new());
         }
         if DIAGRAMS.contains(&style.as_str()) {
             let body = self.block_lines(&delim);
-            self.push(Item::Diagram { language: style, source: body.join("\n") });
+            self.push(Item::Diagram { language: style, source: body.join("\n") }, roles);
             return;
         }
         if matches!(style.as_str(), "stem" | "latexmath" | "asciimath") {
             let body = self.block_lines(&delim);
             let fence = if style == "latexmath" { "latexmath" } else { "asciimath" };
-            self.push_text(format!("```{fence}\n{}\n```", body.join("\n").trim()));
+            self.push_text(format!("```{fence}\n{}\n```", body.join("\n").trim()), roles);
             return;
         }
         let code = matches!(style.as_str(), "source" | "listing" | "runcode")
@@ -475,19 +622,19 @@ impl Parser<'_> {
                 .or_else(|| self.doc.attrs.get("source-language").cloned())
                 .unwrap_or_else(|| "text".to_string());
             let body = self.block_lines(&delim);
-            self.code_block(language, body);
+            self.code_block(language, body, roles);
             return;
         }
         match delim.as_str() {
             "|===" => {
                 let body = self.block_lines(&delim);
                 let md = self.table(&attrs, &body);
-                self.push_text(md);
+                self.push_text(md, roles);
             }
             d if d.starts_with("____") => {
                 let body = self.block_lines(&delim);
                 let md: Vec<String> = body.iter().map(|l| format!("> {}", self.line_md(l))).collect();
-                self.push_text(md.join("\n"));
+                self.push_text(md.join("\n"), roles);
             }
             d if d.starts_with("++++") => {
                 self.skip("passthrough (HTML) block");
@@ -496,28 +643,37 @@ impl Parser<'_> {
             d if d.starts_with("////") => {
                 self.block_lines(&delim);
             }
-            // Open, example and sidebar blocks: their content is read as if it were outside.
-            _ => self.open.push(delim),
+            // Open, example and sidebar blocks: their content is read as if it were outside; with
+            // roles (and not inside another box) it makes one box.
+            _ => {
+                let boxed = !roles.is_empty() && self.group.is_none();
+                if boxed {
+                    let slide = self.slide();
+                    slide.boxes.push(Boxed { roles, ..Boxed::default() });
+                    self.group = Some(slide.boxes.len() - 1);
+                }
+                self.open.push((delim, boxed));
+            }
         }
     }
 
     /// A listing: a single `include::` of a source file is that file; else the text.
-    fn code_block(&mut self, language: String, body: Vec<String>) {
+    fn code_block(&mut self, language: String, body: Vec<String>, roles: Vec<String>) {
         let lines: Vec<&str> = body.iter().map(String::as_str).filter(|l| !l.trim().is_empty()).collect();
         if let [only] = lines[..]
             && let Some((name, target, _)) = block_macro(only.trim())
             && name == "include"
         {
             if let Some(symbol) = target.strip_prefix("cvhelp://") {
-                self.push(Item::Docs { source: "cvhelp".into(), symbol: symbol.into() });
+                self.push(Item::Docs { source: "cvhelp".into(), symbol: symbol.into() }, roles);
             } else {
                 let language = Some(language).filter(|l| l != "text").or_else(|| language_of(target));
-                self.push(Item::CodeFile { path: target.to_string(), language, symbol: None });
+                self.push(Item::CodeFile { path: target.to_string(), language, symbol: None }, roles);
             }
             return;
         }
         let text = body.join("\n");
-        self.push(Item::Code { language, text });
+        self.push(Item::Code { language, text }, roles);
     }
 
     fn table(&mut self, attrs: &Attrs, body: &[String]) -> String {
@@ -539,43 +695,67 @@ impl Parser<'_> {
     fn block_macro(&mut self, name: &str, target: &str, inner: &str) {
         let attrs = Attrs::parse(inner);
         let label = |a: &Attrs| a.named.get("title").cloned().or_else(|| a.positional.first().filter(|p| !p.contains('=')).cloned());
+        // The attribute line above the macro (`[.sN2]`) and the macro's own `role=`.
+        let line = self.attrs.take().unwrap_or_default();
+        let mut roles = line.box_roles();
+        roles.extend(
+            attrs
+                .named
+                .get("role")
+                .map(|r| r.split([' ', ',']).filter(|r| !r.is_empty()).map(str::to_string).collect::<Vec<_>>())
+                .unwrap_or_default(),
+        );
         match name {
+            "image" if attrs.style == "background" => {
+                // reveal.js draws it behind the slide.
+                self.flush();
+                self.slide().background = Some(target.to_string());
+            }
             "image" => {
-                let right = attrs.named.get("float").is_some_and(|f| f == "right")
-                    || attrs.named.get("role").is_some_and(|r| r.contains("right"))
-                    || self.attrs.as_ref().is_some_and(|a| a.has_role("right") || a.named.get("role").is_some_and(|r| r == "right"));
-                self.attrs = None;
-                self.push(Item::Picture { path: target.to_string(), right });
+                let side = |name: &str| attrs.named.get("float").is_some_and(|f| f == name) || roles.iter().any(|r| r == name);
+                let float = if side("right") {
+                    Some(Side::Right)
+                } else if side("left") {
+                    Some(Side::Left)
+                } else {
+                    None
+                };
+                // `image::a.png[alt, 600, 400]` or `width=`/`height=`.
+                let size = |key: &str, at: usize| {
+                    attrs.named.get(key).or_else(|| attrs.positional.get(at).filter(|p| !p.contains('='))).and_then(|v| Len::parse(v))
+                };
+                let (width, height) = (size("width", 1), size("height", 2));
+                if attrs.named.get("align").is_some_and(|a| a == "center") {
+                    roles.push("text-center".into());
+                }
+                self.push(Item::Picture { path: target.to_string(), float, width, height }, roles);
             }
             "include" if target.starts_with("cvhelp://") => {
-                self.push(Item::Docs { source: "cvhelp".into(), symbol: target.trim_start_matches("cvhelp://").into() });
+                self.push(Item::Docs { source: "cvhelp".into(), symbol: target.trim_start_matches("cvhelp://").into() }, roles);
             }
             "include" if target.ends_with(".adoc") => self.skip(format!("include of {target}")),
             "include" => {
-                let language = self.attrs.take().and_then(|a| a.positional.get(1).cloned()).or_else(|| language_of(target));
-                self.push(Item::CodeFile { path: target.to_string(), language, symbol: None });
+                let language = line.positional.get(1).cloned().or_else(|| language_of(target));
+                self.push(Item::CodeFile { path: target.to_string(), language, symbol: None }, roles);
             }
             "pycode" => {
                 let symbol = attrs.named.get("fname").cloned();
-                self.push(Item::CodeFile { path: target.to_string(), language: Some("python".into()), symbol });
+                self.push(Item::CodeFile { path: target.to_string(), language: Some("python".into()), symbol }, roles);
             }
             "pyexe" => {
                 let caption = label(&attrs).unwrap_or_else(|| "Run".to_string());
                 // `file.py?args` keeps only the file.
                 let path = target.split('?').next().unwrap_or(target).to_string();
-                self.push(Item::Launch { path, caption });
+                self.push(Item::Launch { path, caption }, roles);
             }
-            "cvhelp" => self.push(Item::Docs { source: "cvhelp".into(), symbol: target.to_string() }),
-            "pydoc" => self.push(Item::Docs { source: "pydoc".into(), symbol: target.to_string() }),
+            "cvhelp" => self.push(Item::Docs { source: "cvhelp".into(), symbol: target.to_string() }, roles),
+            "pydoc" => self.push(Item::Docs { source: "pydoc".into(), symbol: target.to_string() }, roles),
             "pyhelp" => {
                 let symbol = attrs.named.get("text").cloned().or_else(|| label(&attrs)).unwrap_or_else(|| target.to_string());
-                self.push(Item::Docs { source: "pyhelp".into(), symbol });
+                self.push(Item::Docs { source: "pyhelp".into(), symbol }, roles);
             }
             "toc" => {}
-            other => {
-                self.skip(format!("{other}::{target}"));
-                self.attrs = None;
-            }
+            other => self.skip(format!("{other}::{target}")),
         }
     }
 }
@@ -644,28 +824,50 @@ video::clip.mp4[]
         let titles: Vec<(u8, &str)> = d.slides.iter().map(|s| (s.level, s.title.as_str())).collect();
         assert_eq!(titles, [(2, "Overview"), (3, "Convolution"), (3, "In OpenCV")]);
         let overview = &d.slides[0];
-        let Some(Item::Text(text)) = overview.items.first() else { panic!("{:?}", overview.items) };
+        let Some(Item::Text(text)) = overview.items().next() else { panic!("{:?}", overview.boxes) };
         assert!(text.contains("**neighbours**") && text.contains("- spatial") && text.contains("  - linear"));
         assert!(overview.notes.contains("why filters matter") && !text.contains("why filters matter"));
-        let conv = &d.slides[1];
-        assert!(matches!(&conv.items[0], Item::Picture { path, right: true } if path == "conv.png"));
-        let Some(Item::Text(text)) = conv.items.get(1) else { panic!("{:?}", conv.items) };
+        let conv: Vec<&Item> = d.slides[1].items().collect();
+        assert!(matches!(conv[0], Item::Picture { path, float: Some(Side::Right), width: Some(_), .. } if path == "conv.png"));
+        let Some(Item::Text(text)) = conv.get(1) else { panic!("{conv:?}") };
         assert!(text.contains("stem:[f ox g]") && text.contains("```asciimath\nsum_(i,j) k(i,j)\n```"));
-        let code = &d.slides[2].items;
-        assert!(matches!(&code[0], Item::Code { language, text } if language == "python" && text.contains("imread")));
-        assert!(matches!(&code[1], Item::Docs { symbol, .. } if symbol == "cv2.filter2D"));
-        assert!(matches!(&code[2], Item::Launch { path, caption } if path == "Demo/blur.py" && caption == "Run Blur"));
-        assert!(matches!(&code[3], Item::CodeFile { symbol: Some(f), .. } if f == "main"));
-        assert!(matches!(&code[4], Item::Diagram { language, source } if language == "graphviz" && source.contains("a -> b")));
-        assert!(matches!(&code[5], Item::Code { text, .. } if text == "$ python blur.py\ndone"));
+        let code: Vec<&Item> = d.slides[2].items().collect();
+        assert!(matches!(code[0], Item::Code { language, text } if language == "python" && text.contains("imread")));
+        assert!(matches!(code[1], Item::Docs { symbol, .. } if symbol == "cv2.filter2D"));
+        assert!(matches!(code[2], Item::Launch { path, caption } if path == "Demo/blur.py" && caption == "Run Blur"));
+        assert!(matches!(code[3], Item::CodeFile { symbol: Some(f), .. } if f == "main"));
+        assert!(matches!(code[4], Item::Diagram { language, source } if language == "graphviz" && source.contains("a -> b")));
+        assert!(matches!(code[5], Item::Code { text, .. } if text == "$ python blur.py\ndone"));
         let skipped: Vec<&str> = d.skipped.iter().map(|s| s.what.as_str()).collect();
         assert!(skipped.iter().any(|s| s.contains("style.adoc")) && skipped.iter().any(|s| s.starts_with("video")), "{skipped:?}");
     }
 
     #[test]
+    fn roles_make_boxes_and_an_open_block_with_roles_holds_its_items_in_one_box() {
+        let text = "= T\nAnn Author <ann@example.org>\nv1.0\n\n== S\nIntro text.\n\n[.sN2.bBlack]\nOne\n\n[.sN2]\n[source,python]\n----\nx = 1\n----\n\n\
+                    [.sN3.bgCyan]\n--\nKernel\n\nstem:[a]\n\nimage::k.png[width=300]\n--\n\nAfter.\n";
+        let d = parse(text);
+        assert_eq!(d.author, "Ann Author");
+        let s = &d.slides[0];
+        let shape: Vec<(Vec<&str>, usize)> = s.boxes.iter().map(|b| (b.roles.iter().map(String::as_str).collect(), b.items.len())).collect();
+        assert_eq!(shape, [(vec![], 1), (vec!["sN2", "bBlack"], 1), (vec!["sN2"], 1), (vec!["sN3", "bgCyan"], 2), (vec![], 1)]);
+        assert!(matches!(&s.boxes[2].items[0], Item::Code { language, .. } if language == "python"), "stacked attribute lines merge");
+        assert!(matches!(&s.boxes[3].items[0], Item::Text(t) if t.contains("Kernel") && t.contains("stem:[a]")));
+    }
+
+    #[test]
+    fn a_literal_paragraph_in_an_open_block_ends_at_the_closing_line() {
+        let d = parse("== A\n[.sN2]\n--\n  pip install x\n  pip install y\n--\n[.sN2]\n--\nText\n--\n");
+        let s = &d.slides[0];
+        assert_eq!(s.boxes.len(), 2, "{:?}", s.boxes);
+        assert!(matches!(&s.boxes[0].items[..], [Item::Code { text, .. }] if text == "pip install x\npip install y"));
+        assert!(d.skipped.is_empty(), "{:?}", d.skipped);
+    }
+
+    #[test]
     fn a_table_becomes_a_markdown_table_with_its_first_row_as_header() {
         let d = parse("== T\n[cols=\"1,1\"]\n|===\n|a |b\n|c |d\n|===\n");
-        let Some(Item::Text(t)) = d.slides[0].items.first() else { panic!() };
+        let Some(Item::Text(t)) = d.slides[0].items().next() else { panic!() };
         assert!(t.starts_with("| a | b |\n| --- | --- |\n| c | d |"), "{t}");
     }
 }

@@ -1165,3 +1165,18 @@ Entry format:
 - L0 new crate `edu-adoc` (parse, inline, build, command; no dependency; seam S6 rows). Tried on a
   copy of the author's lessons in `/tmp/educheck/lib-src` → `/tmp/educheck/lib-out`; integration
   test of sections, notes, `pycode` function, missing file and no overwrite. Refs: F11c, D-083.
+
+## 2026-12-22 — Style-aware AsciiDoc import (L0b)
+- Author: the import ignored box roles (`sN2`, `sN23`…) and colour macros, so slides were
+  unformatted and overflowed; reveal.js sizes are nominal, fixed-size pictures scale with them;
+  code blocks could not shrink their font.
+- `edu-adoc`: `pre` (Asciidoctor-like expansion of includes, attributes, conditionals,
+  `.asciidoctorconfig`, `<style>` CSS), `css` (class rules, reveal.js and highlight.js themes,
+  `svgtypes` colours), `flow` (reveal-like layout on the nominal canvas, centred inline rows,
+  floats, boxes with frames, shrink of overfull slides), `build` rewritten on top of it.
+  `edu-code`: `fit` option (Shrink text to fit). `edu-markdown`: `align`, `color`.
+- Tried on copies of 1.03, 2.04, 2.05 with `mystyle`, compared by eye with reveal.js screenshots
+  from headless Chromium (local files only): grids of boxes, coloured frames, floats, title slide
+  close to the page; a scrolling fixed-height box keeps its listing readable (2.04 slide 22).
+  Shrunk: 1.03 one slide (73 %), 2.04 three (≥ 96 %), 2.05 five (≥ 91 %).
+- Not reproduced: `%step`, footer, League Gothic (not installed), overflow. Refs: F11c, D-083, D-085.

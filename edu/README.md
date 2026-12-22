@@ -79,7 +79,16 @@ function), `pyexe::` launch buttons, `[.notes]` speaker notes. `cvhelp`/`pyhelp`
 box naming the symbol: replace it with **Import Documentation**. Diagram blocks keep their source
 (draw them with the Diagram pane). Nothing in the lesson runs while importing, pictures on the web
 are not downloaded, and an existing presentation is never overwritten. The status bar says what
-was left out (style includes, videos, HTML blocks) and which files were not found.
+was left out (videos, HTML blocks) and which files were not found.
+
+The import reads the lesson's styles as Asciidoctor and reveal.js would: included `.adoc` style
+files, attributes and `ifdef`s, the reveal.js theme (slide size, colours, fonts, background) and
+the CSS classes used as roles (box widths and heights, boxes side by side, borders, backgrounds,
+text colours and sizes, alignment). Attributes you pass to `asciidoctor-revealjs -a name` go in a
+`.asciidoctorconfig` file in the course folder (e.g. a line `:mystyle:`); every such file from the
+course root down to the lesson is read. A slide too full for the page is shrunk and listed.
+Not reproduced: step-by-step reveals (everything shows at once), the theme's footer, fonts you
+don't have installed (the main font is used).
 
 ## Safety
 

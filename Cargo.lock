@@ -2959,7 +2959,12 @@ name = "edu-adoc"
 version = "0.20.0"
 dependencies = [
  "deckcraft-engine",
+ "deckcraft-fonts",
+ "edu-code",
+ "edu-markdown",
+ "image",
  "serde_json",
+ "svgtypes",
 ]
 
 [[package]]

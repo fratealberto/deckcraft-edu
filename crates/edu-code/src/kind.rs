@@ -101,6 +101,10 @@ pub struct CodeStyle {
     /// Long lines continue on the next rows instead of being cut at the window's edge.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrap: Option<bool>,
+    /// Shrink to fit: the font gets smaller (never larger than `size_pt`) so the whole code fits
+    /// the window. Long lines then don't wrap.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fit: Option<bool>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
 }
@@ -154,6 +158,7 @@ impl CodeStyle {
             theme: self.theme.clone().or(preset.theme),
             line_numbers: self.line_numbers.or(preset.line_numbers),
             wrap: self.wrap.or(preset.wrap),
+            fit: self.fit.or(preset.fit),
             other: self.other.clone(),
         })
     }
@@ -194,7 +199,7 @@ pub fn fallback(data: &CodeData, cx: &Context) -> Result<(Fallback, String), Err
     data.check()?;
     let theme = data.style.theme.as_deref().unwrap_or(highlight::DEFAULT_THEME);
     let h = highlight::highlight_in(&data.text, &data.language, theme, cx.colors.as_ref())?;
-    let size_pt = data.style.size_pt.unwrap_or(DEFAULT_SIZE_PT);
+    let size_pt = drawn_size(data, &data.style);
     let style = TextStyle {
         family: data.style.font.clone().unwrap_or_else(|| DEFAULT_FONT.into()),
         size_pt,
@@ -207,25 +212,52 @@ pub fn fallback(data: &CodeData, cx: &Context) -> Result<(Fallback, String), Err
         lines: &h.lines,
         style: &style,
         size: data.view.map(|v| (v.width_pt, v.height_pt)),
-        first_line: data.view.map_or(0, |v| v.first_line - 1),
+        first_line: first_line(data, &data.style) - 1,
         numbers: data.style.line_numbers.unwrap_or(false).then_some(h.muted),
         bands: &bands,
         band: h.band,
-        wrap: data.style.wrap.unwrap_or(false),
+        wrap: data.style.wrap.unwrap_or(false) && !data.style.fit.unwrap_or(false),
     };
     Ok((fallback::text_block(&block)?, h.syntax))
+}
+
+/// The font size `data` is drawn at with its resolved `style`: its size, or a smaller one when
+/// the style asks the whole code to fit its window.
+pub fn drawn_size(data: &CodeData, style: &CodeStyle) -> f64 {
+    let size_pt = style.size_pt.unwrap_or(DEFAULT_SIZE_PT);
+    let Some(view) = data.view.filter(|_| style.fit.unwrap_or(false)) else { return size_pt };
+    // Colours don't change the size: the plain lines are measured.
+    let lines: Vec<Vec<fallback::Span>> = data.text.lines().map(|l| vec![fallback::Span { text: l.to_string(), color: [0; 3] }]).collect();
+    let text = TextStyle {
+        family: style.font.clone().unwrap_or_else(|| DEFAULT_FONT.into()),
+        size_pt,
+        line_height: 1.25,
+        padding_pt: size_pt * 0.6,
+        background: None,
+    };
+    let numbers = style.line_numbers.unwrap_or(false).then_some([0; 3]);
+    let block = TextBlock { lines: &lines, style: &text, size: None, first_line: 0, numbers, bands: &[], band: [0; 3], wrap: false };
+    let (w, h) = fallback::text_extent(&block);
+    // Everything in the picture (padding and gutter too) grows with the size, so one ratio fits.
+    let k = (view.width_pt / w.max(1.0)).min(view.height_pt / h.max(1.0)).min(1.0);
+    (size_pt * k).max(*SIZE_RANGE.start())
+}
+
+/// The first line shown (from 1): all of the code shows when it is shrunk to fit.
+fn first_line(data: &CodeData, style: &CodeStyle) -> usize {
+    if style.fit.unwrap_or(false) { 1 } else { data.view.map_or(1, |v| v.first_line) }
 }
 
 /// Where line `line` (from 1) of `data` is drawn, as (top, height) in points from the block's
 /// top; `None` when it is scrolled out of the block's window or lines wrap (rows then move).
 pub fn line_band(data: &CodeData, cx: &Context, line: usize) -> Option<(f64, f64)> {
     let style = data.style.resolve(&cx.settings).ok()?;
-    if style.wrap.unwrap_or(false) || line == 0 {
+    if style.wrap.unwrap_or(false) && !style.fit.unwrap_or(false) || line == 0 {
         return None;
     }
-    let size_pt = style.size_pt.unwrap_or(DEFAULT_SIZE_PT);
+    let size_pt = drawn_size(data, &style);
     let (pitch, pad) = (size_pt * 1.25, size_pt * 0.6);
-    let first = data.view.map_or(1, |v| v.first_line);
+    let first = first_line(data, &style);
     let top = pad + line.checked_sub(first)? as f64 * pitch;
     let fits = data.view.is_none_or(|v| top + pitch <= v.height_pt - pad + 0.5);
     fits.then_some((top, pitch))
@@ -250,11 +282,12 @@ impl Lines {
 
 /// The window of `data` on its lines (wrapped rows count as their line).
 pub fn lines(data: &CodeData, cx: &Context) -> Lines {
-    let size_pt = data.style.resolve(&cx.settings).ok().and_then(|s| s.size_pt).unwrap_or(DEFAULT_SIZE_PT);
+    let style = data.style.resolve(&cx.settings).unwrap_or_else(|_| data.style.clone());
+    let size_pt = drawn_size(data, &style);
     let (pitch, pad) = (size_pt * 1.25, size_pt * 0.6);
     let total = data.text.lines().count().max(1);
-    let visible = data.view.map_or(total, |v| (((v.height_pt - 2.0 * pad) / pitch).floor().max(1.0)) as usize);
-    Lines { first: data.view.map_or(1, |v| v.first_line), visible, total }
+    let visible = data.view.map_or(total, |v| (((v.height_pt - 2.0 * pad) / pitch + 1e-6).floor().max(1.0)) as usize);
+    Lines { first: first_line(data, &style), visible, total }
 }
 
 /// The `edu.code` kind for the `edu-core` registry.
@@ -300,6 +333,24 @@ mod tests {
         let data: CodeData = serde_json::from_value(stored.clone()).unwrap();
         assert_eq!(data.style.size_pt, Some(12.0));
         assert_eq!(serde_json::to_value(&data).unwrap(), stored);
+    }
+
+    #[test]
+    fn a_shrunk_to_fit_block_shows_all_its_lines_in_a_window_too_small_for_its_size() {
+        let text = (1..=30).map(|n| format!("value_{n} = compute({n}, other_argument)\n")).collect::<String>();
+        let view = View { width_pt: 260.0, height_pt: 300.0, first_line: 5 };
+        let mut data = CodeData { language: "python".into(), text, view: Some(view), ..Default::default() };
+        let cx = Context::default();
+        let cut = lines(&data, &cx);
+        assert!(cut.visible < cut.total);
+        data.style.fit = Some(true);
+        let fitted = lines(&data, &cx);
+        assert!(fitted.visible >= fitted.total && fitted.first == 1, "{fitted:?}");
+        let size = drawn_size(&data, &data.style);
+        assert!(size < DEFAULT_SIZE_PT, "{size}");
+        // A window larger than the code never makes the font larger than asked.
+        data.view = Some(View { width_pt: 5000.0, height_pt: 5000.0, first_line: 1 });
+        assert!((drawn_size(&data, &data.style) - DEFAULT_SIZE_PT).abs() < 1e-9);
     }
 
     #[test]

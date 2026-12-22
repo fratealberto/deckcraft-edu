@@ -99,6 +99,14 @@ pub fn text_block(block: &TextBlock) -> Result<Fallback, Error> {
     Ok(Fallback { svg: svg.into_bytes(), png, width_pt, height_pt })
 }
 
+/// The size in points `block` would be drawn at with no window (`block.size` is ignored): what
+/// a "shrink to fit" window compares itself with.
+pub fn text_extent(block: &TextBlock) -> (f64, f64) {
+    let whole = TextBlock { size: None, wrap: false, ..*block };
+    let (_, w, h) = text_svg(&whole);
+    (w, h)
+}
+
 /// Glyph outlines of `text` set in `face` at `size_pt`, with its pen starting at `x` on `baseline`,
 /// and where the pen ends.
 pub fn glyphs(face: &deckcraft_fonts::FontFace, size_pt: f64, text: &str, x: f64, baseline: f64) -> (BezPath, f64) {

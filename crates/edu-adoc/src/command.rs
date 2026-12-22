@@ -8,14 +8,16 @@
 //!
 //! Neither overwrites a file: a deck already there is reported and left alone.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use deckcraft_engine::cmd::{CommandSpec, always};
 use deckcraft_engine::{EngineError, Session};
 use serde_json::{Value, json};
 
-use crate::build::{self, Place};
-use crate::parse;
+use crate::build::{self, Look, Place};
+use crate::css::{Sheet, Theme};
+use crate::{parse, pre};
 
 const IMPORT: &str = "edu.importAsciidoc";
 const FOLDER: &str = "edu.importAsciidocFolder";
@@ -23,6 +25,10 @@ const FOLDER: &str = "edu.importAsciidocFolder";
 const MAX_LESSONS: usize = 500;
 /// Largest lesson read, in bytes.
 const MAX_BYTES: u64 = 4 << 20;
+/// How far up from the lesson the reveal.js theme and highlighter style are looked for.
+const THEME_UP: usize = 5;
+/// reveal.js's canvas when the lesson doesn't set one.
+const CANVAS: (f64, f64) = (960.0, 700.0);
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -31,7 +37,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step]} (a new document, left open; nothing in the lesson is run; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; nothing in the lesson is run; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -42,7 +48,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Folder",
             menu: &[],
             shortcut: None,
-            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree)} → {decks: [{lesson, path, slides, skipped, missing, failed}], existing: [path], errors: [{lesson, error}]} (desktop only)",
+            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
             enabled: always,
             run: folder,
             journal: true,
@@ -67,8 +73,105 @@ fn absolute(p: &Path) -> PathBuf {
     std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf())
 }
 
+/// `attributes: {name: value}` (a value may be `true` or empty: defined, no value).
+fn attributes(cmd: &str, p: &Value) -> deckcraft_engine::Result<BTreeMap<String, String>> {
+    match p.get("attributes") {
+        None | Some(Value::Null) => Ok(BTreeMap::new()),
+        Some(Value::Object(m)) => Ok(m
+            .iter()
+            .filter(|(_, v)| !matches!(v, Value::Bool(false) | Value::Null))
+            .map(|(k, v)| (k.clone(), v.as_str().map_or_else(|| if v.is_boolean() { String::new() } else { v.to_string() }, str::to_string)))
+            .collect()),
+        Some(_) => Err(bad(cmd, "`attributes` must be an object of names and values")),
+    }
+}
+
+/// Attributes set by `.asciidoctorconfig` files (the convention of Asciidoctor's editor
+/// plugins) in the lesson's folder and the folders above it, the nearest winning; then `given`.
+fn configured(lesson_dir: &Path, given: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let dirs: Vec<&Path> = lesson_dir.ancestors().take(THEME_UP).collect();
+    for dir in dirs.into_iter().rev() {
+        for name in [".asciidoctorconfig", ".asciidoctorconfig.adoc"] {
+            let Some(text) = read_css(&dir.join(name)) else { continue };
+            for line in text.lines() {
+                let Some((name, value)) = line.trim().strip_prefix(':').and_then(|r| r.split_once(':')) else { continue };
+                if name.is_empty() || name.contains(char::is_whitespace) {
+                    continue;
+                }
+                match name.strip_suffix('!').or_else(|| name.strip_prefix('!')) {
+                    Some(unset) => out.remove(unset),
+                    None => out.insert(name.to_string(), value.trim().to_string()),
+                };
+            }
+        }
+    }
+    out.extend(given.iter().map(|(k, v)| (k.clone(), v.clone())));
+    out
+}
+
+/// The first of `names` found in `start` or a folder above it (a leading `/` or `../` is read
+/// from each folder too: reveal.js paths are relative to the published page).
+fn find_up(start: &Path, names: &[String]) -> Option<PathBuf> {
+    for dir in start.ancestors().take(THEME_UP) {
+        for name in names {
+            let plain = name.trim_start_matches('/');
+            let stripped: PathBuf = Path::new(plain).components().filter(|c| !matches!(c, std::path::Component::ParentDir)).collect();
+            for p in [dir.join(plain), dir.join(stripped)] {
+                if p.is_file() {
+                    return Some(p);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn read_css(path: &Path) -> Option<String> {
+    (std::fs::metadata(path).ok()?.len() <= MAX_BYTES).then(|| std::fs::read_to_string(path).ok()).flatten()
+}
+
+/// The lesson's look: the reveal.js theme its attributes name, then its own `<style>` CSS; the
+/// theme file found, if any.
+fn look_of(src: &pre::Source, lesson_dir: &Path) -> (Look, Option<PathBuf>) {
+    let attr = |name: &str| src.attrs.get(name).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let number = |name: &str| attr(name).and_then(|v| v.parse::<f64>().ok()).filter(|n| *n > 0.0);
+    let canvas = (number("revealjs_width").unwrap_or(CANVAS.0), number("revealjs_height").unwrap_or(CANVAS.1));
+    let mut sheet = Sheet::default();
+    let dir = attr("revealjsdir").unwrap_or_else(|| "reveal.js".into());
+    let name = attr("revealjs_theme").unwrap_or_else(|| "black".into());
+    let theme_file = find_up(lesson_dir, &[format!("{dir}/dist/theme/{name}.css"), format!("{dir}/css/theme/{name}.css")]);
+    if let Some((css, file)) = theme_file.as_ref().and_then(|f| Some((read_css(f)?, f))) {
+        sheet.add(&css, file.parent().unwrap_or(lesson_dir));
+    }
+    for (css, base) in &src.css {
+        sheet.add(css, base);
+    }
+    // Highlighted code on the highlighter theme's background: dark unless it says light.
+    let dark = attr("highlightjs-theme")
+        .and_then(|t| find_up(lesson_dir, &[t]))
+        .and_then(|f| read_css(&f))
+        .and_then(|css| {
+            let mut hl = Sheet::default();
+            hl.add(&css, lesson_dir);
+            let bg = hl.get(".hljs", "background").or_else(|| hl.get(".hljs", "background-color"))?;
+            crate::css::color(&bg)
+        })
+        .is_none_or(|[r, g, b]| 0.299 * f64::from(r) + 0.587 * f64::from(g) + 0.114 * f64::from(b) < 128.0);
+    let mut theme = Theme::of(&sheet, canvas, dark);
+    if let Some(m) = attr("revealjs_margin").and_then(|v| v.parse::<f64>().ok()).filter(|m| (0.0..1.0).contains(m)) {
+        theme.margin = m;
+    }
+    let db = deckcraft_fonts::FontDb::global();
+    let has = |f: &str| db.has_family(f);
+    let first = |stack: &str| stack.split(',').next().unwrap_or_default().trim().trim_matches(['"', '\'']).to_string();
+    let main = Theme::family(&theme.main_font, &has).unwrap_or_else(|| first(&theme.main_font));
+    let heading = Theme::family(&theme.heading_font, &has).unwrap_or_else(|| main.clone());
+    (Look { theme, sheet, main, heading }, theme_file)
+}
+
 /// Import `lesson` into `target`: read, build in a new document, save. The document stays open.
-fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path) -> deckcraft_engine::Result<Value> {
+fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, given: &BTreeMap<String, String>) -> deckcraft_engine::Result<Value> {
     deckcraft_engine::file_access::check_read(&lesson.to_string_lossy()).map_err(|e| bad(cmd, e))?;
     let size = std::fs::metadata(lesson).map_err(|e| bad(cmd, format!("{}: {e}", lesson.display())))?.len();
     if size > MAX_BYTES {
@@ -78,16 +181,19 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path) -> deckc
     if target.exists() {
         return Err(bad(cmd, format!("{} exists already: choose another target", target.display())));
     }
-    let doc = parse::parse(&text);
     let lesson_dir = absolute(lesson.parent().unwrap_or(Path::new(".")));
+    let src = pre::expand(&absolute(lesson), &text, &configured(&lesson_dir, given));
+    let doc = parse::parse(&src.text);
+    let (look, theme_file) = look_of(&src, &lesson_dir);
     let deck_dir = absolute(target.parent().unwrap_or(Path::new(".")));
     std::fs::create_dir_all(&deck_dir).map_err(|e| bad(cmd, format!("{}: {e}", deck_dir.display())))?;
-    let images = doc.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| lesson_dir.join(d));
+    let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| lesson_dir.join(d));
     s.execute("file.new", &json!({}))?;
     // Saved first, so file-backed blocks and launch buttons have a folder to be relative to.
     s.execute("file.saveAs", &json!({"path": target.to_string_lossy()}))?;
-    let report = build::build(s, &doc, &Place { lesson_dir, deck_dir, images });
+    let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir, images }, &look);
     s.execute("file.save", &json!({}))?;
+    report.missing.extend(src.missing);
     let skipped: Vec<Value> = doc.skipped.iter().map(|k| json!({"line": k.line, "what": k.what})).collect();
     Ok(json!({
         "path": target.to_string_lossy(),
@@ -97,6 +203,8 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path) -> deckc
         "skipped": skipped,
         "missing": report.missing,
         "failed": report.failed,
+        "shrunk": report.shrunk,
+        "theme": theme_file.map(|f| f.to_string_lossy().to_string()),
     }))
 }
 
@@ -106,7 +214,7 @@ fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let lesson = path_param(IMPORT, p, "path")?.ok_or_else(|| bad(IMPORT, "`path` (an .adoc lesson) is required"))?;
     let target = path_param(IMPORT, p, "target")?.unwrap_or_else(|| lesson.with_extension("deckcraft"));
-    import_one(s, IMPORT, &lesson, &target)
+    import_one(s, IMPORT, &lesson, &target, &attributes(IMPORT, p)?)
 }
 
 /// Whether a file under the source folder is a lesson (not a style file, readme or checkpoint).
@@ -146,6 +254,7 @@ fn folder(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let source = path_param(FOLDER, p, "source")?.ok_or_else(|| bad(FOLDER, "`source` (a folder of lessons) is required"))?;
     let target = path_param(FOLDER, p, "target")?.ok_or_else(|| bad(FOLDER, "`target` (a folder for the decks) is required"))?;
+    let given = attributes(FOLDER, p)?;
     deckcraft_engine::file_access::check_read(&source.to_string_lossy()).map_err(|e| bad(FOLDER, e))?;
     if !source.is_dir() {
         return Err(bad(FOLDER, format!("{} is not a folder", source.display())));
@@ -159,11 +268,11 @@ fn folder(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
             existing.push(json!(deck.to_string_lossy()));
             continue;
         }
-        match import_one(s, FOLDER, &source.join(&rel), &deck) {
+        match import_one(s, FOLDER, &source.join(&rel), &deck, &given) {
             Ok(r) => {
                 decks.push(json!({
                     "lesson": rel.to_string_lossy(), "path": r["path"], "slides": r["slides"],
-                    "skipped": r["skipped"].as_array().map_or(0, Vec::len), "missing": r["missing"], "failed": r["failed"],
+                    "skipped": r["skipped"].as_array().map_or(0, Vec::len), "missing": r["missing"], "failed": r["failed"], "shrunk": r["shrunk"],
                 }));
                 let _ = s.execute("file.close", &json!({}));
             }
@@ -176,6 +285,20 @@ fn folder(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asciidoctorconfig_files_set_attributes_the_nearest_and_the_given_ones_winning() {
+        let root = std::env::temp_dir().join(format!("edu-adoc-cfg-{}", std::process::id()));
+        let lessons = root.join("Lessons/Ch1");
+        std::fs::create_dir_all(&lessons).unwrap();
+        std::fs::write(root.join(".asciidoctorconfig"), ":mystyle:\n:level: course\n:who: course\n").unwrap();
+        std::fs::write(root.join("Lessons/.asciidoctorconfig"), ":level: lessons\n").unwrap();
+        let given: BTreeMap<String, String> = [("who".to_string(), "me".to_string())].into();
+        let attrs = configured(&lessons, &given);
+        let _ = std::fs::remove_dir_all(&root);
+        let get = |k: &str| attrs.get(k).map(String::as_str);
+        assert_eq!((get("mystyle"), get("level"), get("who")), (Some(""), Some("lessons"), Some("me")));
+    }
 
     #[test]
     fn style_files_readmes_and_checkpoints_are_not_lessons() {

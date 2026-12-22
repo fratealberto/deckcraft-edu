@@ -43,6 +43,8 @@ struct Look {
     theme: String,
     /// Formula notation: "" (automatic) or a [`kind::MATH`] name.
     math: String,
+    /// Paragraph alignment: "" (left) or a [`kind::ALIGN`] name.
+    align: String,
 }
 
 impl Look {
@@ -52,6 +54,7 @@ impl Look {
             size: style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT),
             theme: style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
             math: style.math.clone().unwrap_or_default(),
+            align: style.align.clone().unwrap_or_default(),
         }
     }
 }
@@ -96,6 +99,7 @@ impl Draft {
             ("size", json!(now.size), now.size != was.size),
             ("theme", json!(now.theme), now.theme != was.theme),
             ("math", json!(now.math), now.math != was.math),
+            ("align", json!(now.align), now.align != was.align),
         ] {
             if changed {
                 params[key] = value;
@@ -201,6 +205,13 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
                 Entry::new("asciimath".to_string(), Word::plain(tl!("AsciiMath"))),
             ];
             crate::pane::select(ui, tl!("Formulas"), &mut draft.look.math, &notations);
+            let aligns = [
+                Entry::new(String::new(), Word::plain(tl!("Left"))),
+                Entry::new("center".to_string(), Word::plain(tl!("Center"))),
+                Entry::new("right".to_string(), Word::plain(tl!("Right"))),
+                Entry::new("justify".to_string(), Word::plain(tl!("Justify"))),
+            ];
+            crate::pane::select(ui, tl!("Paragraphs"), &mut draft.look.align, &aligns);
         });
     });
 }

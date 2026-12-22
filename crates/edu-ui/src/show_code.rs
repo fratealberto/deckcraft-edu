@@ -212,7 +212,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
 /// The block's code font on screen: its size in points times the view's points-to-pixels.
 fn font_px(doc: &deckcraft_engine::model::Presentation, data: &CodeData, px_per_pt: f32) -> f32 {
     let style = edu_core::settings::Settings::read(doc).ok().and_then(|s| data.style.resolve(&s).ok()).unwrap_or_else(|| data.style.clone());
-    style.size_pt.unwrap_or(kind::DEFAULT_SIZE_PT) as f32 * px_per_pt
+    kind::drawn_size(data, &style) as f32 * px_per_pt
 }
 
 /// The window's monospace size, which the field is drawn at before scaling.

@@ -10,4 +10,9 @@ workspace = true
 
 [dependencies]
 deckcraft-engine = { workspace = true }
+deckcraft-fonts = { workspace = true }
+edu-code = { workspace = true }
+edu-markdown = { path = "../edu-markdown" }
+image = { workspace = true }
 serde_json = { workspace = true }
+svgtypes = "0.16"

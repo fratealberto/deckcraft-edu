@@ -51,6 +51,9 @@ pub struct Look {
     pub deck: Option<[Rgb; 12]>,
     /// The element's notation for `$…$` and `stem:[…]` formulas; `None`: Typst (then LaTeX) and AsciiMath.
     pub math: Option<Notation>,
+    /// How paragraphs sit in the column; `justify` stretches every line of a paragraph but its last.
+    pub align: Align,
+    pub justify: bool,
 }
 
 /// Line pitch as a multiple of the type size.
@@ -86,6 +89,7 @@ struct Set {
     size: f64,
     align: Align,
     heading: bool,
+    justify: bool,
 }
 
 /// A piece of a line: a word or the space after it, in one style.
@@ -203,13 +207,16 @@ impl Ctx<'_> {
                 y += if depth > 0 && matches!(block, Block::List { .. }) { size * 0.15 } else { size * 0.5 };
             }
             y = match block {
-                Block::Para(runs) => self.text(runs, x, y, width, Set { size, align: Align::Left, heading: false }),
+                Block::Para(runs) => {
+                    let set = Set { size, align: self.look.align, heading: false, justify: self.look.justify };
+                    self.text(runs, x, y, width, set)
+                }
                 Block::Heading(level, runs) => {
                     let k = HEADING[(*level as usize).clamp(1, 6) - 1];
                     if i > 0 {
                         y += size * 0.3;
                     }
-                    self.text(runs, x, y, width, Set { size: size * k, align: Align::Left, heading: true })
+                    self.text(runs, x, y, width, Set { size: size * k, align: self.look.align, heading: true, justify: false })
                 }
                 Block::Code { language, text } => self.code(language, text, x, y, width),
                 Block::Quote(inner) => {
@@ -333,13 +340,17 @@ impl Ctx<'_> {
 
     /// `runs` as lines filling `width` from `y`; returns the y below the last line.
     fn text(&mut self, runs: &[Run], x: f64, y: f64, width: f64, set: Set) -> f64 {
-        let Set { size, align, heading } = set;
+        let Set { size, align, heading, justify } = set;
         let lines = self.lines(runs, width, size, heading);
+        let count = lines.len();
         let pitch = size * LINE;
         let ascent = self.ascent(size, heading);
         let mut y = y;
-        for line in &lines {
+        for (n, line) in lines.iter().enumerate() {
             let used: f64 = line.iter().map(|p| p.width).sum();
+            // Justified: the room left goes to the spaces, on every line but the paragraph's last.
+            let spaces = line.iter().filter(|p| p.space).count();
+            let stretch = if justify && width.is_finite() && n + 1 < count && spaces > 0 { (width - used).max(0.0) / spaces as f64 } else { 0.0 };
             // A display formula is centred on its own line.
             let align = if line.iter().any(|p| p.style.display && p.formula.is_some()) && width.is_finite() { Align::Center } else { align };
             let mut pen = match align {
@@ -390,6 +401,9 @@ impl Ctx<'_> {
                     self.canvas.rects.push((ink, [pen, baseline - size * 0.3, piece.width, t]));
                 }
                 pen += piece.width;
+                if piece.space {
+                    pen += stretch;
+                }
             }
             self.canvas.right = self.canvas.right.max(pen);
             y += pitch + above + below;
@@ -590,7 +604,7 @@ impl Ctx<'_> {
             for (c, w) in widths.iter().enumerate() {
                 if let Some(cell) = row.get(c) {
                     let a = align.get(c).copied().unwrap_or_default();
-                    let b = self.text(cell, cx + pad, top + pad * 0.5, w - 2.0 * pad, Set { size, align: a, heading: r == 0 });
+                    let b = self.text(cell, cx + pad, top + pad * 0.5, w - 2.0 * pad, Set { size, align: a, heading: r == 0, justify: false });
                     bottom = bottom.max(b + pad * 0.5);
                 }
                 cx += w;

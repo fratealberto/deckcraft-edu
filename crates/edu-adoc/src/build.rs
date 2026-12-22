@@ -1,31 +1,42 @@
-//! # build — a parsed lesson made into a deck with the usual commands (F11c, D-083)
+//! # build — a parsed lesson made into a deck with the usual commands (F11c, D-083, D-085)
 //!
-//! [`layout`] decides where each item goes (a pure function, tested alone); [`build`] creates
-//! the deck in the session: one slide per lesson slide (title-only layout, or section header
-//! for a `==` slide that holds nothing), a section per `==`, speaker notes, and the items as
-//! Edu elements. Files the lesson names (pictures, source files, programs) are looked for
-//! beside the lesson, in its `imgs/` folder and in the folders above it (reveal.js lessons ran
-//! from their course root); the deck refers to them by paths relative to its own folder.
+//! [`build`] sets the deck up as the lesson's reveal.js theme looks (slide proportions, colours,
+//! fonts, background picture), then makes one slide per lesson slide: a section per `==`, the
+//! title where reveal.js puts it, speaker notes, and each box where [`crate::flow`] lays it out —
+//! its border and fill as a rounded rectangle under its items, the items as Edu elements.
+//! Files the lesson names (pictures, source files, programs) are looked for beside the lesson,
+//! in its pictures folder and in the folders above it (reveal.js lessons ran from their course
+//! root); the deck refers to them by paths relative to its own folder.
+//!
+//! ## Libraries used and why
+//! - `edu-markdown` measures text exactly as the Markdown element will draw it.
+//! - `edu-code` cuts a function out of a source file to measure it (`pycode`).
+//! - `image` reads a picture's pixel size from its header.
 //!
 //! ## Rust concepts used here
 //! - `Path::components()` compares paths part by part, so a relative path is built without a
 //!   string search.
+//! - `impl Measure for Meter`: the layout asks through a trait, so its tests use a fake.
 
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
 use deckcraft_engine::Session;
+use deckcraft_engine::model::ShapeId;
 use serde_json::{Value, json};
 
+use crate::css::{Theme, hex};
+use crate::flow::{self, Measure, Placed, What};
 use crate::parse::{Doc, Item, Slide};
 
-/// Margins and gaps on the slide, in points.
-const MARGIN: f64 = 36.0;
-const TOP: f64 = 110.0;
-const GAP: f64 = 10.0;
-const LAUNCH_H: f64 = 40.0;
 /// How far up from the lesson's folder a file is looked for.
 const UP: usize = 3;
+/// The slide's width in points; its height follows the lesson's canvas.
+pub const SLIDE_W: f64 = 960.0;
+/// The Markdown element's inner padding, in its type size (see `edu_markdown::layout`).
+const MD_PAD: f64 = 0.3;
+/// Largest SVG read for its size, in bytes.
+const MAX_SVG: u64 = 4 << 20;
 
 /// What the import did, for the answer.
 #[derive(Debug, Default)]
@@ -36,49 +47,8 @@ pub struct Report {
     pub missing: Vec<String>,
     /// Steps that failed, with the slide's title.
     pub failed: Vec<String>,
-}
-
-/// The share of a column an item asks for, and whether its height is fixed.
-fn weight(item: &Item) -> (f64, bool) {
-    match item {
-        Item::Text(t) => (t.lines().map(|l| 1.0 + (l.len() / 90) as f64).sum::<f64>().clamp(2.0, 16.0), false),
-        Item::Code { text, .. } => ((text.lines().count() as f64 * 0.8).clamp(2.0, 14.0), false),
-        Item::CodeFile { .. } => (8.0, false),
-        Item::Picture { .. } | Item::Diagram { .. } => (9.0, false),
-        Item::Docs { .. } => (3.0, false),
-        Item::Launch { .. } => (LAUNCH_H, true),
-    }
-}
-
-/// Each item's rectangle `[x, y, w, h]` on a `w`×`h` slide: pictures floated right go in a right
-/// column, everything else stacks under the title in reading order, sharing the height by weight.
-pub fn layout(items: &[Item], w: f64, h: f64) -> Vec<[f64; 4]> {
-    let right: Vec<bool> = items.iter().map(|i| matches!(i, Item::Picture { right: true, .. })).collect();
-    let two = right.iter().any(|r| *r) && right.iter().any(|r| !r);
-    let full = w - 2.0 * MARGIN;
-    let (left_w, right_w) = if two { (full * 0.55 - GAP / 2.0, full * 0.45 - GAP / 2.0) } else { (full, full) };
-    let mut out = vec![[0.0; 4]; items.len()];
-    for column_right in [false, true] {
-        let members: Vec<usize> = (0..items.len()).filter(|&k| (two && right[k]) == column_right).collect();
-        if members.is_empty() {
-            continue;
-        }
-        let x = if column_right && two { MARGIN + left_w + GAP } else { MARGIN };
-        let cw = if column_right && two { right_w } else { left_w };
-        let room = (h - TOP - MARGIN / 2.0 - GAP * (members.len() - 1) as f64).max(40.0);
-        let fixed: f64 = members.iter().map(|&k| weight(&items[k])).filter(|(_, f)| *f).map(|(v, _)| v).sum();
-        let shares: f64 = members.iter().map(|&k| weight(&items[k])).filter(|(_, f)| !*f).map(|(v, _)| v).sum();
-        let per = if shares > 0.0 { ((room - fixed).max(40.0)) / shares } else { 0.0 };
-        let mut y = TOP;
-        for &k in &members {
-            let (v, is_fixed) = weight(&items[k]);
-            let ih = if is_fixed { v } else { (v * per).max(36.0) };
-            let iw = if is_fixed { cw.min(220.0) } else { cw };
-            out[k] = [x, y, iw, ih];
-            y += ih + GAP;
-        }
-    }
-    out
+    /// Slides whose content was shrunk to fit, with the scale.
+    pub shrunk: Vec<String>,
 }
 
 /// `to` relative to the folder `from` (both absolute), with `..` where needed.
@@ -109,7 +79,7 @@ pub struct Place {
 impl Place {
     /// The file a lesson names, found beside it, in its pictures folder or above it: its full
     /// path, and the path relative to the deck with `/` separators.
-    fn find(&self, name: &str, picture: bool) -> Option<(PathBuf, String)> {
+    pub fn find(&self, name: &str, picture: bool) -> Option<(PathBuf, String)> {
         let mut tries = vec![self.lesson_dir.join(name)];
         if picture {
             tries.push(self.images.clone().unwrap_or_else(|| self.lesson_dir.join("imgs")).join(name));
@@ -126,178 +96,435 @@ impl Place {
     }
 }
 
+/// The lesson's look, ready for the deck.
+pub struct Look {
+    pub theme: Theme,
+    pub sheet: crate::css::Sheet,
+    /// Font families found for the text and the titles.
+    pub main: String,
+    pub heading: String,
+}
+
+impl Look {
+    /// Points per canvas pixel.
+    /// reveal.js leaves `margin` (a share of the canvas) around it when it scales the canvas
+    /// to the screen: the slide does the same.
+    fn k(&self) -> f64 {
+        SLIDE_W / (self.theme.canvas.0.max(1.0) * (1.0 + self.theme.margin))
+    }
+
+    /// The slide's height in points.
+    fn slide_h(&self) -> f64 {
+        SLIDE_W * self.theme.canvas.1 / self.theme.canvas.0.max(1.0)
+    }
+
+    /// A rectangle on the canvas as points on the slide.
+    fn pt(&self, [x, y, w, h]: [f64; 4]) -> [f64; 4] {
+        let k = self.k();
+        let (cw, ch) = self.theme.canvas;
+        let (dx, dy) = ((SLIDE_W - cw * k) / 2.0, (self.slide_h() - ch * k) / 2.0);
+        [dx + x * k, dy + y * k, w * k, h * k]
+    }
+}
+
+/// A picture's own size in pixels: from a raster's header, or an SVG's `width`/`height` (else
+/// its `viewBox`).
+pub fn picture_size(path: &Path) -> Option<(f64, f64)> {
+    let svg = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+    if !svg {
+        let (w, h) = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_dimensions().ok()?;
+        return Some((f64::from(w), f64::from(h)));
+    }
+    if std::fs::metadata(path).ok()?.len() > MAX_SVG {
+        return None;
+    }
+    let text = std::fs::read_to_string(path).ok()?;
+    let start = text.find("<svg")?;
+    let tag = &text[start..start + text[start..].find('>')?];
+    let attr = |name: &str| {
+        let at = tag.find(&format!(" {name}="))? + name.len() + 2;
+        let quote = tag[at..].chars().next()?;
+        let rest = &tag[at + 1..];
+        Some(rest[..rest.find(quote)?].to_string())
+    };
+    let length = |v: String| crate::css::Len::parse(&v).filter(|l| l.pct == 0.0 && l.px > 0.0).map(|l| l.px);
+    if let (Some(w), Some(h)) = (attr("width").and_then(length), attr("height").and_then(length)) {
+        return Some((w, h));
+    }
+    let n: Vec<f64> = attr("viewBox")?.split([' ', ',']).filter_map(|x| x.parse().ok()).collect();
+    (n.len() == 4 && n[2] > 0.0 && n[3] > 0.0).then(|| (n[2], n[3]))
+}
+
+/// The picture at `path` laid over `color` (its transparent parts show the colour, as a page's
+/// background image over its background colour), as PNG.
+fn over(path: &Path, color: [u8; 3]) -> Option<Vec<u8>> {
+    let mut img = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?.decode().ok()?.to_rgba8();
+    for px in img.pixels_mut() {
+        let a = f64::from(px[3]) / 255.0;
+        for c in 0..3 {
+            px[c] = (f64::from(px[c]) * a + f64::from(color[c]) * (1.0 - a)).round() as u8;
+        }
+        px[3] = 255;
+    }
+    let mut png = Vec::new();
+    img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+    Some(png)
+}
+
+/// Fonts and files, measured as the deck will draw them.
+struct Meter<'a> {
+    place: &'a Place,
+    look: &'a Look,
+}
+
+impl Meter<'_> {
+    fn md_height(&self, md: &str, width: f64, font: f64, family: &str, align: Option<&str>) -> f64 {
+        let k = self.look.k();
+        let size = font * k;
+        let look = edu_markdown::layout::Look {
+            family: family.to_string(),
+            heading_family: family.to_string(),
+            mono: edu_code::kind::DEFAULT_FONT.into(),
+            size_pt: size,
+            text: [0; 3],
+            muted: [0; 3],
+            link: [0; 3],
+            accent: [0; 3],
+            code_bg: [0; 3],
+            mark: [0; 3],
+            rule: [0; 3],
+            code_theme: edu_code::highlight::DEFAULT_THEME.into(),
+            deck: None,
+            math: None,
+            align: match align {
+                Some("center") => edu_markdown::parse::Align::Center,
+                Some("right") => edu_markdown::parse::Align::Right,
+                _ => edu_markdown::parse::Align::Left,
+            },
+            justify: align == Some("justify"),
+        };
+        let doc = edu_markdown::parse::parse(md);
+        let pad = 2.0 * MD_PAD * size;
+        let drawn = edu_markdown::layout::draw(&doc, &look, Some(width * k + pad), None);
+        ((drawn.height_pt - pad) / k).max(font)
+    }
+
+    /// The code of a listing item.
+    fn code_text(&self, item: &Item) -> Option<String> {
+        match item {
+            Item::Code { text, .. } => Some(text.clone()),
+            Item::CodeFile { path, symbol, .. } => {
+                let (full, _) = self.place.find(path, false)?;
+                let file = std::fs::read_to_string(full).ok()?;
+                match symbol {
+                    Some(f) => edu_code::source::extract(&file, &edu_code::source::Select::Symbol { symbol: f.clone() }).ok(),
+                    None => Some(file),
+                }
+            }
+            _ => None,
+        }
+    }
+}
+
+impl Measure for Meter<'_> {
+    fn text(&self, md: &str, width: f64, font: f64, align: Option<&str>) -> f64 {
+        self.md_height(md, width, font, &self.look.main, align)
+    }
+
+    fn title(&self, text: &str, width: f64, font: f64) -> f64 {
+        self.md_height(text, width, font, &self.look.heading, Some("center"))
+    }
+
+    fn picture(&self, path: &str) -> Option<(f64, f64)> {
+        picture_size(&self.place.find(path, true)?.0)
+    }
+
+    fn code(&self, item: &Item) -> Vec<usize> {
+        let text = self.code_text(item).unwrap_or_default();
+        text.lines().map(|l| l.chars().map(|c| if c == '\t' { 4 } else { 1 }).sum::<usize>()).collect()
+    }
+}
+
 fn id_of(v: &Value) -> Option<u64> {
     v.get("id").and_then(Value::as_u64)
 }
 
-/// Build the deck of `doc` in the active document (a new, empty one). Every step is a
-/// command; a step that fails is reported and the import goes on.
-pub fn build(s: &mut Session, doc: &Doc, place: &Place) -> Report {
-    let mut report = Report::default();
-    let size = s.doc().map(|d| d.doc.slide_size).ok();
-    let (w, h) = size.map(|z| (z.width, z.height)).unwrap_or((960.0, 540.0));
-    // The new document's first slide is a title slide: the lesson's title on it.
-    let first: Vec<u64> =
-        s.doc().ok().and_then(|d| d.current_slide().map(|x| x.shapes.iter().map(|sh| sh.id.0 as u64).collect())).unwrap_or_default();
-    let mut run = |s: &mut Session, id: &str, p: Value, what: &str, report: &mut Report| -> Option<Value> {
-        match s.execute(id, &p) {
+/// The import under way: the session, where files are, the look, and what happened so far.
+struct Builder<'a> {
+    s: &'a mut Session,
+    place: &'a Place,
+    look: &'a Look,
+    report: Report,
+}
+
+impl Builder<'_> {
+    /// Run a command; a failure is reported (with `what`, the slide) and the import goes on.
+    fn run(&mut self, id: &str, p: Value, what: &str) -> Option<Value> {
+        match self.s.execute(id, &p) {
             Ok(v) => Some(v),
             Err(e) => {
-                report.failed.push(format!("{what}: {e}"));
+                self.report.failed.push(format!("{what}: {e}"));
                 None
             }
         }
-    };
-    if let Some(t) = first.first() {
-        run(s, "text.set", json!({"id": t, "text": doc.title}), "title", &mut report);
     }
-    if let Some(sub) = first.get(1) {
-        run(s, "text.set", json!({"id": sub, "text": doc.subtitle}), "subtitle", &mut report);
-    }
-    report.slides = 1;
-    for (k, slide) in doc.slides.iter().enumerate() {
-        if slide.level == 1 {
-            // Text before the first title stays on the title slide's notes.
-            add_notes(s, &slide.items, &slide.notes);
-            continue;
-        }
-        if slide.level == 2 {
-            let at = report.slides;
-            run(s, "section.add", json!({"name": slide.title, "at": at}), &slide.title, &mut report);
-        }
-        let header = slide.level == 2 && slide.items.is_empty() && doc.slides.get(k + 1).is_some_and(|n| n.level == 3);
-        let layout = if header { "sectionHeader" } else { "titleOnly" };
-        if run(s, "slide.new", json!({"layout": layout, "title": slide.title}), &slide.title, &mut report).is_none() {
-            continue;
-        }
-        report.slides += 1;
-        if !slide.notes.trim().is_empty() {
-            run(s, "slide.notes", json!({"text": slide.notes.trim()}), &slide.title, &mut report);
-        }
-        items(s, slide, place, w, h, &mut report, &mut run);
-    }
-    let _ = s.execute("slide.go", &json!({"index": 0}));
-    report
-}
 
-/// Text before any slide title: kept as the title slide's notes, so nothing is lost.
-fn add_notes(s: &mut Session, items: &[Item], notes: &str) {
-    let mut text: Vec<String> = items.iter().filter_map(|i| if let Item::Text(t) = i { Some(t.clone()) } else { None }).collect();
-    text.push(notes.to_string());
-    let text = text.join("\n\n");
-    if !text.trim().is_empty() {
-        let _ = s.execute("slide.notes", &json!({"text": text.trim()}));
+    /// The ids of the current slide's shapes, in order.
+    fn shapes(&self) -> Vec<u64> {
+        self.s.doc().ok().and_then(|d| d.current_slide().map(|x| x.shapes.iter().map(|sh| u64::from(sh.id.0)).collect())).unwrap_or_default()
     }
-}
 
-type Run<'a> = dyn FnMut(&mut Session, &str, Value, &str, &mut Report) -> Option<Value> + 'a;
+    /// Select shape `id` alone, for the `format.*` commands.
+    fn select(&mut self, id: u64) {
+        let _ = self.s.select(|_, sel| {
+            sel.text = None;
+            sel.shapes = u32::try_from(id).map(|i| vec![ShapeId(i)]).unwrap_or_default();
+        });
+    }
 
-fn items(s: &mut Session, slide: &Slide, place: &Place, w: f64, h: f64, report: &mut Report, run: &mut Run<'_>) {
-    let rects = layout(&slide.items, w, h);
-    let what = slide.title.as_str();
-    for (item, r) in slide.items.iter().zip(rects) {
-        let rect = json!(r);
-        let note = |text: String| json!({"text": text, "rect": rect, "size": 14});
-        let (kind, done) = match item {
-            Item::Text(t) => ("markdown", run(s, "edu.insertMarkdown", json!({"text": t, "rect": rect, "size": 18}), what, report)),
+    /// The deck's size, colours, fonts and background, as the lesson's theme.
+    fn setup(&mut self) {
+        let t = &self.look.theme;
+        let h = self.look.slide_h();
+        let colors = json!({"colors": {
+            "dk1": hex(t.text), "lt1": hex(t.background), "dk2": hex(t.heading), "lt2": hex(t.background), "hlink": hex(t.link),
+        }});
+        let fonts = json!({"major": self.look.heading, "minor": self.look.main});
+        let background = json!({"color": hex(t.background), "all": true});
+        let picture = t.background_picture.as_ref().and_then(|p| over(p, t.background));
+        self.run("design.slideSize", json!({"w": SLIDE_W, "h": h, "scale": "none"}), "slide size");
+        self.run("design.colors", colors, "theme colours");
+        self.run("design.fonts", fonts, "theme fonts");
+        self.run("design.background", background, "background");
+        if let Some(bytes) = picture {
+            let p = json!({"picture": deckcraft_engine::cmd::base64_encode(&bytes), "all": true});
+            self.run("design.background", p, "background picture");
+        }
+    }
+
+    /// One slide's content, its title in placeholder `title_id`.
+    fn slide(&mut self, st: &Slide, title_id: Option<u64>, author: Option<&str>) {
+        let what = st.title.as_str();
+        let mut notes = st.notes.trim().to_string();
+        if let Some(bg) = &st.background {
+            // A picture behind the slide: this slide's background (nothing is downloaded).
+            let bytes = self.place.find(bg, true).filter(|_| !bg.contains("://")).and_then(|(full, _)| std::fs::read(full).ok());
+            match bytes {
+                Some(b) => {
+                    let p = json!({"picture": deckcraft_engine::cmd::base64_encode(&b)});
+                    self.run("design.background", p, what);
+                }
+                None if bg.contains("://") => notes.push_str(&format!("\n\nBackground picture on the web: {bg}")),
+                None => self.report.missing.push(bg.clone()),
+            }
+        }
+        if !notes.trim().is_empty() {
+            self.run("slide.notes", json!({"text": notes.trim()}), what);
+        }
+        if let (true, Some(id)) = (st.hide_title, title_id) {
+            // `%notitle`: the title still names the slide, unseen.
+            self.run("shape.visible", json!({"visible": false, "ids": [id]}), what);
+        }
+        let meter = Meter { place: self.place, look: self.look };
+        let layout = flow::layout(st, author, &self.look.theme, &self.look.sheet, &meter);
+        if layout.scale < 0.999 {
+            let name = if what.is_empty() { "title slide" } else { what };
+            self.report.shrunk.push(format!("{name} ({:.0} %)", layout.scale * 100.0));
+        }
+        for p in &layout.placed {
+            match &p.what {
+                What::Title { .. } => {
+                    if let Some(id) = title_id {
+                        self.title(id, st, p);
+                    }
+                }
+                What::Frame { fill, opacity, border, radius } => self.frame(p.rect, fill.map(|c| (c, *opacity)), *border, *radius, what),
+                What::Item { item, color, align, wrap, fit } => {
+                    if let Some(kind) = self.element(item, p, *color, align.as_deref(), (*wrap, *fit), what) {
+                        *self.report.elements.entry(kind).or_default() += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    /// The title placeholder where the layout put the title, in the theme's heading style.
+    fn title(&mut self, id: u64, st: &Slide, p: &Placed) {
+        let k = self.look.k();
+        let [x, y, w, h] = self.look.pt(p.rect);
+        let what = st.title.as_str();
+        let plain: String = st.title.replace("**", "").replace('`', "");
+        self.run("text.set", json!({"id": id, "text": plain}), what);
+        self.run("shape.setBounds", json!({"id": id, "x": x, "y": y, "w": w, "h": h}), what);
+        self.select(id);
+        let t = &self.look.theme;
+        let steps = [
+            ("format.autofit", json!({"mode": "none"})),
+            ("format.font", json!({"family": self.look.heading})),
+            ("format.size", json!({"size": (p.font * k * 2.0).round() / 2.0})),
+            ("format.color", json!({"color": hex(t.heading)})),
+            ("format.caps", json!({"caps": if t.heading_upper { "all" } else { "none" }})),
+            ("format.align", json!({"align": "center"})),
+            ("format.anchor", json!({"anchor": "middle"})),
+        ];
+        for (cmd, params) in steps {
+            self.run(cmd, params, what);
+        }
+    }
+
+    /// A box's border and fill (`rect` in canvas pixels): a rounded rectangle.
+    fn frame(&mut self, rect: [f64; 4], fill: Option<([u8; 3], f64)>, border: Option<(f64, [u8; 3])>, radius: f64, what: &str) {
+        let k = self.look.k();
+        let r = self.look.pt(rect);
+        let preset = if radius > 0.0 { "roundRect" } else { "rect" };
+        let Some(id) = self.run("shape.insert", json!({"preset": preset, "rect": r}), what).as_ref().and_then(id_of) else { return };
+        let fill = match fill {
+            Some((c, a)) if a < 0.999 => json!({"id": id, "color": hex(c), "transparency": 1.0 - a}),
+            Some((c, _)) => json!({"id": id, "color": hex(c)}),
+            None => json!({"id": id, "none": true}),
+        };
+        self.run("shape.fill", fill, what);
+        let line = match border {
+            Some((w, c)) => json!({"ids": [id], "color": hex(c), "width": (w * k).max(0.25)}),
+            None => json!({"ids": [id], "none": true}),
+        };
+        self.run("shape.line", line, what);
+        if radius > 0.0 {
+            // The corner as a share of the shorter side, in the preset's 1/100 000 units.
+            let value = (radius * k / r[2].min(r[3]).max(1.0) * 100_000.0).round().min(50_000.0);
+            self.select(id);
+            self.run("shape.adjust", json!({"index": 0, "value": value, "ids": [id]}), what);
+        }
+    }
+
+    /// Markdown text in the element for `p`'s text rectangle (`r`, points), in the box's colour
+    /// and alignment.
+    fn markdown(&mut self, text: String, r: [f64; 4], size: f64, color: Option<[u8; 3]>, align: Option<&str>, what: &str) -> Option<Value> {
+        // Markdown draws its text inside a padding: the element is that much larger than its text.
+        let pad = MD_PAD * size;
+        let rect = [r[0] - pad, r[1] - pad, r[2] + 2.0 * pad, r[3] + 2.0 * pad];
+        let mut params = json!({"text": text, "rect": rect, "size": size, "font": self.look.main});
+        if let Some(a) = align.filter(|a| *a != "left") {
+            params["align"] = json!(a);
+        }
+        if let Some(c) = color {
+            params["color"] = json!(hex(c));
+        }
+        self.run("edu.insertMarkdown", params, what)
+    }
+
+    /// One item as an Edu element (or picture); the kind counted in the report.
+    fn element(
+        &mut self,
+        item: &Item,
+        p: &Placed,
+        color: Option<[u8; 3]>,
+        align: Option<&str>,
+        (wrap, fit): (bool, bool),
+        what: &str,
+    ) -> Option<&'static str> {
+        let k = self.look.k();
+        let size = p.font * k;
+        let r = self.look.pt(p.rect);
+        let theme = if self.look.theme.code_dark { "dark" } else { "light" };
+        let place = self.place;
+        match item {
+            Item::Text(t) => self.markdown(t.clone(), r, size, color, align, what).map(|_| "markdown"),
             Item::Code { language, text } => {
-                ("code", run(s, "edu.insertCode", json!({"text": text, "language": language, "rect": rect, "size": 14}), what, report))
+                let p = json!({"text": text, "language": language, "rect": r, "size": size, "theme": theme, "fit": fit, "wrap": wrap});
+                self.run("edu.insertCode", p, what).map(|_| "code")
             }
             Item::CodeFile { path, language, symbol } => match place.find(path, false) {
                 Some((_, rel)) => {
-                    let mut p = json!({"path": rel, "rect": rect, "size": 14});
+                    let mut p = json!({"path": rel, "rect": r, "size": size, "theme": theme, "fit": fit, "wrap": wrap});
                     if let Some(l) = language {
                         p["language"] = json!(l);
                     }
                     if let Some(f) = symbol {
                         p["select"] = json!({"symbol": f});
                     }
-                    ("code", run(s, "edu.insertCode", p, what, report))
+                    self.run("edu.insertCode", p, what).map(|_| "code")
                 }
                 None => {
-                    report.missing.push(path.clone());
-                    ("markdown", run(s, "edu.insertMarkdown", note(format!("*Source file not found:* `{path}`")), what, report))
+                    self.report.missing.push(path.clone());
+                    self.markdown(format!("*Source file not found:* `{path}`"), r, size, color, None, what).map(|_| "markdown")
                 }
             },
             Item::Picture { path, .. } if path.starts_with("http://") || path.starts_with("https://") => {
                 // Nothing is downloaded while importing: the address stays, as a link.
-                ("markdown", run(s, "edu.insertMarkdown", note(format!("*Picture on the web:* [{path}]({path})")), what, report))
+                let name = path.rsplit('/').find(|p| !p.is_empty()).unwrap_or(path);
+                self.markdown(format!("*Picture on the web:* [{name}]({path})"), r, size, color, None, what).map(|_| "markdown")
             }
             // A picture is copied into the deck: read from its full path.
             Item::Picture { path, .. } => match place.find(path, true) {
-                Some((full, _)) => ("picture", picture(s, &full.to_string_lossy(), r, what, report, run)),
+                Some((full, _)) => self.run("insert.picture", json!({"path": full.to_string_lossy(), "rect": r}), what).map(|_| "picture"),
                 None => {
-                    report.missing.push(path.clone());
-                    ("markdown", run(s, "edu.insertMarkdown", note(format!("*Picture not found:* `{path}`")), what, report))
+                    self.report.missing.push(path.clone());
+                    self.markdown(format!("*Picture not found:* `{path}`"), r, size, color, None, what).map(|_| "markdown")
                 }
             },
             Item::Launch { path, caption } => match place.find(path, false) {
-                Some((_, rel)) => ("launch", run(s, "edu.insertLaunch", json!({"file": rel, "label": caption, "rect": rect}), what, report)),
+                Some((_, rel)) => self.run("edu.insertLaunch", json!({"file": rel, "label": caption, "rect": r}), what).map(|_| "launch"),
                 None => {
-                    report.missing.push(path.clone());
-                    ("markdown", run(s, "edu.insertMarkdown", note(format!("*Program not found:* `{path}` ({caption})")), what, report))
+                    self.report.missing.push(path.clone());
+                    self.markdown(format!("*Program not found:* `{path}` ({caption})"), r, size, color, None, what).map(|_| "markdown")
                 }
             },
             Item::Diagram { language, source } => {
                 // Drawing needs a renderer, which runs only on request (C5): the source is kept as code.
-                let text = format!("```{language}\n{source}\n```");
-                ("diagram_source", run(s, "edu.insertMarkdown", json!({"text": text, "rect": rect, "size": 12}), what, report))
+                self.markdown(format!("```{language}\n{source}\n```"), r, size, color, None, what).map(|_| "diagram_source")
             }
-            Item::Docs { source, symbol } => (
-                "docs",
-                run(
-                    s,
-                    "edu.insertMarkdown",
-                    note(format!("**Documentation:** `{symbol}` ({source}): import it with Edu ▸ Documentation, then delete this box.")),
-                    what,
-                    report,
-                ),
-            ),
-        };
-        if done.is_some() {
-            *report.elements.entry(kind).or_default() += 1;
+            Item::Docs { source, symbol } => {
+                let text = format!("**Documentation:** `{symbol}` ({source}): import it from the Edu menu (Documentation), then delete this box.");
+                self.markdown(text, r, size, color, None, what).map(|_| "docs")
+            }
         }
     }
 }
 
-/// A picture fitted inside `r`, keeping its proportions.
-fn picture(s: &mut Session, file: &str, r: [f64; 4], what: &str, report: &mut Report, run: &mut Run<'_>) -> Option<Value> {
-    let done = run(s, "insert.picture", json!({"path": file}), what, report)?;
-    let id = id_of(&done)?;
-    let size = s
-        .doc()
-        .ok()
-        .and_then(|d| d.current_slide().and_then(|sl| sl.shapes.iter().find(|x| u64::from(x.id.0) == id)).and_then(|x| x.xfrm))
-        .map(|x| (x.w, x.h));
-    if let Some((pw, ph)) = size.filter(|(pw, ph)| *pw > 0.0 && *ph > 0.0) {
-        let scale = (r[2] / pw).min(r[3] / ph);
-        let (fw, fh) = (pw * scale, ph * scale);
-        let (x, y) = (r[0] + (r[2] - fw) / 2.0, r[1]);
-        run(s, "shape.setBounds", json!({"id": id, "x": x, "y": y, "w": fw, "h": fh}), what, report);
+/// Build the deck of `doc` in the active document (a new, empty one). Every step is a
+/// command; a step that fails is reported and the import goes on.
+pub fn build(s: &mut Session, doc: &Doc, place: &Place, look: &Look) -> Report {
+    let mut b = Builder { s, place, look, report: Report::default() };
+    b.setup();
+    // The title slide: the new document's first slide, its title placeholder kept, the
+    // subtitle placeholder removed (the lesson's preamble says what it shows).
+    let first = doc.slides.first().filter(|f| f.level == 1);
+    let title = Slide {
+        level: 1,
+        title: doc.title.clone(),
+        boxes: first.map(|f| f.boxes.clone()).unwrap_or_default(),
+        notes: first.map(|f| f.notes.clone()).unwrap_or_default(),
+        background: first.and_then(|f| f.background.clone()),
+        line: 1,
+        ..Slide::default()
+    };
+    let placeholders = b.shapes();
+    for extra in placeholders.iter().skip(1) {
+        b.select(*extra);
+        b.run("edit.delete", json!({}), "title slide");
     }
-    Some(done)
+    b.slide(&title, placeholders.first().copied(), Some(&doc.author));
+    b.report.slides = 1;
+    for st in doc.slides.iter().filter(|x| x.level > 1) {
+        if st.level == 2 {
+            let at = b.report.slides;
+            b.run("section.add", json!({"name": st.title, "at": at}), &st.title);
+        }
+        if b.run("slide.new", json!({"layout": "titleOnly", "title": st.title}), &st.title).is_none() {
+            continue;
+        }
+        b.report.slides += 1;
+        let title_id = b.shapes().first().copied();
+        b.slide(st, title_id, None);
+    }
+    let _ = b.s.execute("slide.go", &json!({"index": 0}));
+    b.report
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn items_stack_under_the_title_inside_the_slide_and_right_pictures_get_their_own_column() {
-        let items = vec![
-            Item::Picture { path: "a.png".into(), right: true },
-            Item::Text("one\ntwo\nthree".into()),
-            Item::Code { language: "python".into(), text: "x = 1\n".repeat(10) },
-            Item::Launch { path: "a.py".into(), caption: "Run".into() },
-        ];
-        let r = layout(&items, 960.0, 540.0);
-        for b in &r {
-            assert!(b[0] >= 0.0 && b[1] >= TOP && b[0] + b[2] <= 960.0 && b[1] + b[3] <= 540.0, "{b:?} leaves the slide");
-        }
-        assert!(r[0][0] > r[1][0] + r[1][2], "the floated picture is right of the text");
-        assert!(r[2][1] > r[1][1] && r[3][1] > r[2][1], "the rest keeps the reading order");
-        assert!(r[3][3] < r[2][3], "a launch button stays a button");
-    }
 
     #[test]
     fn a_relative_path_climbs_only_as_far_as_the_folders_differ() {

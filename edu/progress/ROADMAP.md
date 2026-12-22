@@ -152,6 +152,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 
 ## Phase 6b — Lesson library (F11b; later, after Phase 6; open question O8)
 - [x] L0 (2026-12-22; first version; diagrams kept as source, pictures copied into the deck, docs as placeholders) **AsciiDoc import** (F11c, D-083): `edu-adoc` crate (own subset parser, no dependency), `edu.importAsciidoc {path}` → a new deck; `edu.importAsciidocFolder {source, target}` → a mirrored folder of `.deckcraft` decks; Import/Export ▸ AsciiDoc Lesson…; tried on the author's PerceptionML lessons
+- [x] L0b (2026-12-22) **Style-aware import** (D-085): preprocessor (includes, attributes, `ifdef`, `.asciidoctorconfig`), CSS roles and reveal.js theme, flow layout on the nominal canvas, shrink-to-fit slides; code block `fit` option, Markdown `align`/`color`
 - [ ] L1 Tree (D-062): no `library.toml` → everything under the root; **Save Library Tree** writes the full tree as `library.toml` (then edited by hand, wins when present). Still to decide: home page, contents index
 - [ ] L2 Library model in a new `edu-library` crate: scan the root (course → topic → lesson order), per-deck contents (slide titles, sections, Edu elements), relative paths only; headless commands (`edu.libraryOpen`, `edu.libraryContents`, `edu.libraryGoTo`)
 - [ ] L3 **Go To popup** (editor and slide show, keyboard-first): tree of presentations from the root, search, a deck's contents, jump to a slide (opens the other deck when needed)

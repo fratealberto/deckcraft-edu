@@ -92,6 +92,7 @@ struct Look {
     theme: String,
     line_numbers: bool,
     wrap: bool,
+    fit: bool,
 }
 
 impl Look {
@@ -102,6 +103,7 @@ impl Look {
             theme: style.theme.clone().unwrap_or_else(|| highlight::DEFAULT_THEME.into()),
             line_numbers: style.line_numbers.unwrap_or(false),
             wrap: style.wrap.unwrap_or(false),
+            fit: style.fit.unwrap_or(false),
         }
     }
 }
@@ -165,6 +167,7 @@ impl Draft {
             ("theme", json!(now.theme), now.theme != was.theme),
             ("line_numbers", json!(now.line_numbers), now.line_numbers != was.line_numbers),
             ("wrap", json!(now.wrap), now.wrap != was.wrap),
+            ("fit", json!(now.fit), now.fit != was.fit),
         ] {
             if changed {
                 params[key] = value;
@@ -434,6 +437,10 @@ fn settings(ui: &mut Ui, draft: &mut Draft, base: Option<&std::path::Path>) {
     }
     if let Some(on) = Checkbox::new(Bind::given(draft.look.wrap)).label(Word::plain(tl!("Wrap long lines"))).show(ui).events.committed() {
         draft.look.wrap = *on;
+    }
+    // The size above is then the largest the font gets.
+    if let Some(on) = Checkbox::new(Bind::given(draft.look.fit)).label(Word::plain(tl!("Shrink text to fit"))).show(ui).events.committed() {
+        draft.look.fit = *on;
     }
     Field::new(Word::plain(tl!("Highlighted lines"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Highlighted lines")), Bind::bound(&mut draft.highlight))

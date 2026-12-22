@@ -1127,3 +1127,34 @@ to the title slide's notes. Tried on a copy of the author's PerceptionML lessons
 Ch6, 33 lessons): no step failed; e.g. *Image Filters* gives 57 slides, 30 pictures, 10 code
 blocks, 5 launch buttons, 13 documentation placeholders; left out: style includes, `arrow::`,
 `video::`, HTML passthrough.
+
+## D-085 — Style-aware AsciiDoc import (F11c, author 2026-12-22)
+**Context.** The first import (D-083) ignored the lessons' styles: box roles (`sN2`, `sN23`, `w50`…),
+colour roles (`tColor`, `bColor`, `bgColor`), sizes (`font26`, `h300`, `p80`) and the reveal.js
+theme, so pictures and text lost their places and slides overflowed. The author: reveal.js slide
+sizes are only nominal; fixed-size pictures are scaled by real size / nominal size.
+**Decision.**
+- `edu-adoc::pre` expands the lesson like Asciidoctor before parsing: `include::` of `.adoc` files
+  (recursive, relative to the includer), attribute entries and references, `ifdef`/`ifndef`/
+  `ifeval` (and one-line `ifdef::x[text]`); `<style>` passthrough blocks are collected as CSS.
+  Attributes come from the defaults of the revealjs backend, `.asciidoctorconfig(.adoc)` files from
+  the root down to the lesson (nearer wins) and the command's `attributes` (e.g. `mystyle`).
+- `edu-adoc::css` reads the class rules it needs (widths and `calc()`, heights, max-height,
+  inline-block, float, border, radius, padding, margin, background with alpha, colour, font size,
+  `transform: scale`, text alignment, `overflow`) with `svgtypes` for colours, and a `Theme` from
+  the reveal.js theme CSS (`--r-*` variables: background colour and picture, text/heading/link
+  colours, fonts, heading sizes and case, block margin) plus the highlight.js theme (dark or light
+  code). Fonts not installed fall back to the deck's main font.
+- `edu-adoc::flow` lays a slide out on the nominal canvas (`revealjs_width`×`revealjs_height`)
+  the way reveal.js does: boxes in order, `inline-block` boxes in centred rows, floats beside what
+  follows, content centred vertically; then the canvas plus reveal's margin is mapped onto the
+  960-pt slide. A slide taller than the canvas is shrunk uniformly (reveal would overflow) and
+  listed in the answer (`shrunk`).
+- Listings take 90 % of the column at 0.55 em like reveal's `pre`. A listing is shrunk to fit its
+  width and height while it stays ≥ 60 % of its size (new code-block option **Shrink text to fit**,
+  `fit`, never larger than its size); beyond that, or in a scrolling box (`overflow: auto`), it is
+  a window at its size, long lines wrapping, that scrolls. A box of fixed height gives a lone
+  listing its height.
+- Markdown elements gain `align` (left/center/right/justify) and `color`, used for the roles.
+**Not reproduced.** `%step` fragments (shown at once), the theme's footer, overflow (shrunk instead),
+fonts not installed (League Gothic → main font), web pictures (a link), docs macros (placeholders).

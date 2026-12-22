@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- **AsciiDoc import follows the lesson's styles**: included style files, attributes and
+  `ifdef`s are expanded like Asciidoctor; the reveal.js theme gives the slide size, colours,
+  fonts and background; box roles (widths, heights, side-by-side boxes, floats, borders,
+  backgrounds, text colour and size, alignment, scrolling) place and style the elements; a slide
+  too full for the page is shrunk to fit and listed. Attributes can be given to the command
+  (`attributes`) or in `.asciidoctorconfig` files, as for Asciidoctor.
+- Code block: **Shrink text to fit** makes the text smaller (never larger than its size) so the
+  whole listing shows in the block.
+- Markdown text: **Paragraphs** alignment (left, centre, right, justified) and a text colour.
 - **Import/Export ▸ AsciiDoc Lesson…** and **AsciiDoc Lessons in a Folder…**: an Asciidoctor /
   reveal.js lesson becomes a deck beside it: a slide per `==`/`===` title, a section per `==`,
   text and lists as Markdown (formulas kept), listings and included source files as code blocks

@@ -25,6 +25,7 @@ use serde_json::{Map, Value};
 
 use crate::layout::{self, Look};
 use crate::parse;
+use crate::parse::Align;
 
 /// The kind id stored in `EDU_KIND`.
 pub const KIND: &str = "edu.markdown";
@@ -78,8 +79,27 @@ pub struct MarkdownStyle {
     /// unset: `$…$` is Typst (LaTeX when Typst refuses it) and `stem:` is AsciiMath.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub math: Option<String>,
+    /// How paragraphs sit in the column: `left`, `center`, `right` or `justify` ([`ALIGN`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<String>,
+    /// The text's colour (`#RRGGBB`); unset: the deck's text colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     #[serde(flatten)]
     pub other: Map<String, Value>,
+}
+
+/// The paragraph alignments an element may take, by their `align` name.
+pub const ALIGN: &[&str] = &["left", "center", "right", "justify"];
+
+/// `#RRGGBB` as a colour.
+pub fn parse_hex(text: &str) -> Option<Rgb> {
+    let h = text.strip_prefix('#')?;
+    if h.len() != 6 || !h.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let byte = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
+    Some([byte(0)?, byte(2)?, byte(4)?])
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -118,6 +138,8 @@ impl MarkdownStyle {
             size_pt: self.size_pt.or(preset.size_pt),
             theme: self.theme.clone().or(preset.theme),
             math: self.math.clone().or(preset.math),
+            align: self.align.clone().or(preset.align),
+            color: self.color.clone().or(preset.color),
             other: self.other.clone(),
         })
     }
@@ -131,6 +153,12 @@ impl MarkdownData {
         }
         if let Some(size) = self.style.size_pt.filter(|s| !SIZE_RANGE.contains(s)) {
             return Err(Error::Invalid(format!("size {size} pt is outside {}–{} pt", SIZE_RANGE.start(), SIZE_RANGE.end())));
+        }
+        if let Some(a) = self.style.align.as_deref().filter(|a| !ALIGN.contains(a)) {
+            return Err(Error::Invalid(format!("align `{a}` is not one of {}", ALIGN.join(", "))));
+        }
+        if let Some(c) = self.style.color.as_deref().filter(|c| parse_hex(c).is_none()) {
+            return Err(Error::Invalid(format!("color `{c}` is not #RRGGBB")));
         }
         if let Some(v) = self.view
             && (!VIEW_RANGE.contains(&v.width_pt) || !VIEW_RANGE.contains(&v.height_pt))
@@ -164,6 +192,7 @@ fn look(style: &MarkdownStyle, cx: &Context) -> Look {
         Some(c) => (c[0], c[1], c[4], c[10]),
         None => ([0x20, 0x20, 0x20], [0xff, 0xff, 0xff], [0x2f, 0x6f, 0xc4], [0x05, 0x63, 0xc1]),
     };
+    let text = style.color.as_deref().and_then(parse_hex).unwrap_or(text);
     Look {
         family: body,
         heading_family: heading,
@@ -179,6 +208,12 @@ fn look(style: &MarkdownStyle, cx: &Context) -> Look {
         code_theme: style.theme.clone().unwrap_or_else(|| edu_code::highlight::DEFAULT_THEME.into()),
         deck: cx.colors,
         math: style.math.as_deref().and_then(math_notation),
+        align: match style.align.as_deref() {
+            Some("center") => Align::Center,
+            Some("right") => Align::Right,
+            _ => Align::Left,
+        },
+        justify: style.align.as_deref() == Some("justify"),
     }
 }
 
@@ -258,6 +293,30 @@ mod tests {
 
     fn data(text: &str) -> MarkdownData {
         MarkdownData { text: text.into(), ..Default::default() }
+    }
+
+    /// The x of the first glyph drawn, and the right end of the drawing's ink, from its SVG.
+    fn ink_x(d: &MarkdownData) -> (f64, f64) {
+        let (pics, _) = fallback(d, &Context::default()).unwrap();
+        let svg = String::from_utf8(pics.svg).unwrap();
+        let xs: Vec<f64> =
+            svg.split(['M', 'L', 'C', 'Q']).skip(1).filter_map(|t| t.trim().split([' ', ',']).next().and_then(|n| n.parse().ok())).collect();
+        (xs.iter().copied().fold(f64::MAX, f64::min), xs.iter().copied().fold(f64::MIN, f64::max))
+    }
+
+    #[test]
+    fn centred_text_starts_further_right_and_justified_text_reaches_further_right() {
+        let text = "Several short words that fill more than one line of this narrow column, and a last one.";
+        let mut d = data(text);
+        d.view = Some(View::new(260.0, 200.0));
+        let (left, right) = ink_x(&d);
+        d.style.align = Some("center".into());
+        assert!(ink_x(&d).0 > left + 1.0);
+        d.style.align = Some("justify".into());
+        let (j_left, j_right) = ink_x(&d);
+        assert!((j_left - left).abs() < 0.5 && j_right > right + 1.0, "{right} → {j_right}");
+        d.style.color = Some("red".into());
+        assert!(d.check().is_err());
     }
 
     #[test]

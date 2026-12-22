@@ -83,9 +83,9 @@ fn params_doc(cmd: &str) -> &'static str {
     if cmd == INSERT_DOCS {
         "{text: the page's Markdown, origin?: {source, tool, symbol, version, sections, imported} (kept for Reimport), highlight?: [word], and the fields of edu.insertMarkdown} → {id, formulas, unset: [{source, reason}], warning?}"
     } else if cmd == INSERT {
-        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ and $$…$$ formulas in Typst math, or LaTeX; asciimath:[…], latexmath:[…], typstmath:[…], stem:[…] and ```asciimath/```latexmath/```typstmath/```math fences name the notation), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), math?: notation of $…$ and stem:[…] formulas (typst|latex|asciimath; empty: Typst or LaTeX for $…$, AsciiMath for stem:), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, unset: [{source, reason}], warning?}"
+        "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ and $$…$$ formulas in Typst math, or LaTeX; asciimath:[…], latexmath:[…], typstmath:[…], stem:[…] and ```asciimath/```latexmath/```typstmath/```math fences name the notation), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), math?: notation of $…$ and stem:[…] formulas (typst|latex|asciimath; empty: Typst or LaTeX for $…$, AsciiMath for stem:), align?: left|center|right|justify (paragraphs; empty clears), color?: #RRGGBB text colour (empty: the deck's), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, unset: [{source, reason}], warning?}"
     } else {
-        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, math?: typst|latex|asciimath (empty: automatic), preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, unset: [{source, reason}], scroll_pt, content_pt, warning?}"
+        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, math?: typst|latex|asciimath (empty: automatic), align?: left|center|right|justify, color?: #RRGGBB, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, unset: [{source, reason}], scroll_pt, content_pt, warning?}"
     }
 }
 
@@ -112,6 +112,18 @@ fn apply(cmd: &str, p: &Value, data: &mut MarkdownData) -> Result<(), EngineErro
             return Err(bad(cmd, "`math` must be typst, latex, asciimath or empty"));
         }
         data.style.math = Some(math).filter(|m| !m.is_empty());
+    }
+    if let Some(align) = string("align")? {
+        if !align.is_empty() && !crate::kind::ALIGN.contains(&align.as_str()) {
+            return Err(bad(cmd, "`align` must be left, center, right, justify or empty"));
+        }
+        data.style.align = Some(align).filter(|a| !a.is_empty());
+    }
+    if let Some(color) = string("color")? {
+        if !color.is_empty() && crate::kind::parse_hex(&color).is_none() {
+            return Err(bad(cmd, "`color` must be #RRGGBB or empty"));
+        }
+        data.style.color = Some(color).filter(|c| !c.is_empty());
     }
     if let Some(preset) = string("preset")? {
         data.style.preset = Some(preset).filter(|t| !t.is_empty());

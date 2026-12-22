@@ -16,6 +16,7 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
 - [x] d. L0 AsciiDoc import: `crates/edu-adoc` (parse → plan → commands), `edu.importAsciidoc`,
   `edu.importAsciidocFolder`, menu entry; try on `/mnt/wsl/homes/carlo/Didattica/PerceptionML/Lessons`
   (read only, the author's material; output to `/tmp/educheck/adoc-out`)
+- [x] d2. L0b style-aware import (D-085): pre/css/flow, code `fit`, Markdown `align`/`color`
 - [ ] e. UX32 figures: every PNG of a run, Insert Figure
 - [ ] f. P6.3 PDF chapters (D-082)
 Nothing half-done. Previews at 78ee3ee8 in `~/edu-preview` (see Next action); the preview recipe:
@@ -124,6 +125,11 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
+**2026-12-22, newest:** L0b style-aware AsciiDoc import done (D-085). Sample decks for the author
+to judge in `~/edu-preview/adoc-demo/` (1.03, 2.04, 2.05 beside the lesson copies, reveal.js
+screenshots and renders in `compare/`). Wait for the author's judgement on fidelity; then e. UX32,
+f. P6.3, L1–L3. Helper: `/tmp/educheck/imp.sh LESSON_REL NAME` (copy in `/tmp/educheck/pml`).
+
 **2026-12-22, latest (971ad455; previews at 0f81c04f, sample library in ~/edu-preview/library):** UX29–UX31 and L0 AsciiDoc import done. Next, in order:
 e. UX32 figures (every PNG of a run to `fig#n`, `fig#n.2`…; Insert Figure), f. P6.3 PDF chapters
 (D-082), then L1–L3 (library tree, `edu-library`, Go To). A sample library imported from a copy
