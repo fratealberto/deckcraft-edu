@@ -30,6 +30,7 @@ use crate::kind::{self, DiagramData};
 const RENDERERS: &str = "edu.renderers";
 const INSERT: &str = "edu.insertDiagram";
 const UPDATE: &str = "edu.updateDiagram";
+const TEMPLATES: &str = "edu.diagramTemplates";
 /// Longest alt-text excerpt, in characters.
 const ALT_TEXT: usize = 200;
 /// Without a `rect`, a new diagram fits this share of the slide.
@@ -37,6 +38,17 @@ const SHARE: f64 = 0.6;
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
+        CommandSpec {
+            id: TEMPLATES,
+            label: "Diagram Templates",
+            menu: &[],
+            shortcut: None,
+            params: "{language?: only this language's} → {templates: [{language, name, source}]} (example diagrams to start from)",
+            enabled: always,
+            run: templates,
+            journal: false,
+            undoable: false,
+        },
         CommandSpec {
             id: RENDERERS,
             label: "Diagram Renderers",
@@ -75,6 +87,16 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
 
 fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {
     EngineError::BadParams { cmd: cmd.into(), msg: msg.to_string() }
+}
+
+fn templates(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let only = p.get("language").and_then(Value::as_str);
+    let list: Vec<Value> = crate::templates::TEMPLATES
+        .iter()
+        .filter(|t| only.is_none_or(|l| l == t.language))
+        .map(|t| serde_json::json!({"language": t.language, "name": t.name, "source": t.source}))
+        .collect();
+    Ok(serde_json::json!({ "templates": list }))
 }
 
 fn renderers(_: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {

@@ -125,9 +125,9 @@
 - [x] UX28 (2026-12-22; `fields::size`) Code and Markdown panes: font picker, size with presets, grow/shrink like Home (F1d, D-075); label "Animate highlights"
 
 ## Preview feedback 7 (author, 2026-12-22)
-- [ ] UX29 Show console created by a run (block without console): a strip to **move** it (drag, or arrows when focused), a grip to **resize** it (drag, or Shift+arrows), **Close** (hides it for the show); all put back at the show's end, like code edits (D-071, D-084)
-- [ ] UX30 Documentation pane import preview: **maximum height** with a scroll bar, **controls on top** (source, symbol, Import), and the imported page **editable before inserting** so the author cuts it where wanted (D-084)
-- [ ] UX31 Diagram pane: **Templates** select under the source, two levels (language ▸ example), our own example diagrams as a guide; choosing one replaces the source after a confirmation when it was edited (D-084)
+- [x] UX29 (2026-12-22; `edu-ui/src/show_console.rs`; strip above the console, Close on its left) Show console created by a run (block without console): a strip to **move** it (drag, or arrows when focused), a grip to **resize** it (drag, or Shift+arrows), **Close** (hides it for the show); all put back at the show's end, like code edits (D-071, D-084)
+- [x] UX30 (2026-12-22; `import_docs.rs`, `text` of `edu.importDocs`; field grows to 18 lines then scrolls; Undo Edits) Documentation pane import preview: **maximum height** with a scroll bar, **controls on top** (source, symbol, Import), and the imported page **editable before inserting** so the author cuts it where wanted (D-084)
+- [x] UX31 (2026-12-22; `edu-diagram/src/templates.rs`, `edu.diagramTemplates`; 28 examples in 13 languages; not rendered here: no local renderer) Diagram pane: **Templates** select under the source, two levels (language ▸ example), our own example diagrams as a guide; choosing one replaces the source after a confirmation when it was edited (D-084)
 - [ ] UX32 Figures (matplotlib): **Insert Figure for this block** (editor: a `fig#n` placeholder picture linked to the selected block) and **several plots** — every figure of a run, in order, to the block's linked pictures (`fig#n`, `fig#n.2`, …), new ones beside the first (D-068 amended, D-084)
 - [x] Copy button stays in the exported page (author, 2026-12-22)
 
@@ -151,7 +151,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] P6.6 **Export as Single-File Viewer** (`.html`): generated glue inline, wasm gzip + base64 inflated with the browser's `DecompressionStream`, deck + used fonts only; opens from `file://` in Firefox, Chrome, Edge (checked by hand); run/launch buttons explain they need the desktop app or the server
 
 ## Phase 6b — Lesson library (F11b; later, after Phase 6; open question O8)
-- [ ] L0 **AsciiDoc import** (F11c, D-083): `edu-adoc` crate (own subset parser, no dependency), `edu.importAsciidoc {path}` → a new deck; `edu.importAsciidocFolder {source, target}` → a mirrored folder of `.deckcraft` decks; Import/Export ▸ AsciiDoc Lesson…; tried on the author's PerceptionML lessons
+- [x] L0 (2026-12-22; first version; diagrams kept as source, pictures copied into the deck, docs as placeholders) **AsciiDoc import** (F11c, D-083): `edu-adoc` crate (own subset parser, no dependency), `edu.importAsciidoc {path}` → a new deck; `edu.importAsciidocFolder {source, target}` → a mirrored folder of `.deckcraft` decks; Import/Export ▸ AsciiDoc Lesson…; tried on the author's PerceptionML lessons
 - [ ] L1 Tree (D-062): no `library.toml` → everything under the root; **Save Library Tree** writes the full tree as `library.toml` (then edited by hand, wins when present). Still to decide: home page, contents index
 - [ ] L2 Library model in a new `edu-library` crate: scan the root (course → topic → lesson order), per-deck contents (slide titles, sections, Edu elements), relative paths only; headless commands (`edu.libraryOpen`, `edu.libraryContents`, `edu.libraryGoTo`)
 - [ ] L3 **Go To popup** (editor and slide show, keyboard-first): tree of presentations from the root, search, a deck's contents, jump to a slide (opens the other deck when needed)

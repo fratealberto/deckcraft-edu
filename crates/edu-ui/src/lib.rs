@@ -63,6 +63,7 @@ mod repl;
 mod scroll;
 pub mod show;
 mod show_code;
+mod show_console;
 mod tab;
 mod tabs;
 mod tools_pane;
@@ -115,6 +116,7 @@ fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     console::frame(app);
     launch::frame(app);
     show_code::frame(app);
+    show_console::frame(app);
     scroll::frame(app);
     tools_pane::frame(app);
     fit::frame(app);

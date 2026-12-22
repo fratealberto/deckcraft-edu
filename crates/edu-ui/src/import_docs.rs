@@ -7,6 +7,11 @@
 //! slide as an `edu.docs` element (`edu.importDocs`), with the words to highlight. Nothing is looked
 //! up until the user presses a button: a Python lookup runs that environment's interpreter (C5).
 //!
+//! The page is editable before inserting (UX30), so the author cuts it where wanted: once edited,
+//! Insert puts the edited text (`text` of `edu.importDocs`) and the section ticks no longer apply;
+//! **Undo Edits** goes back to the page as looked up. The field grows up to a maximum height and
+//! then scrolls, and Insert and Highlight sit above it, so they stay in view.
+//!
 //! With one documentation page selected, **Check the Source** (`edu.docsReimport` without
 //! `confirm`) lists the lines that would change, and **Replace the Text** replaces it, hand edits
 //! included.
@@ -43,6 +48,9 @@ pub(crate) struct Draft {
     highlight: String,
     /// The last lookup (`None`: none yet) and each section's tick.
     page: Option<Result<Value, String>>,
+    /// The page text as the user edits it, and as looked up.
+    edited: String,
+    looked: String,
     ticks: Vec<(String, bool)>,
     /// The selected page's reimport answer, and the id it is for.
     reimport: Option<(u32, Result<Value, String>)>,
@@ -50,6 +58,9 @@ pub(crate) struct Draft {
     suggest_for: (String, String),
     suggestions: Vec<String>,
 }
+
+/// Lines the page field grows to before it scrolls.
+const PAGE_LINES: usize = 18;
 
 /// Symbols offered under the field while typing.
 const SUGGESTIONS: u64 = 8;
@@ -177,6 +188,8 @@ fn import(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             .as_ref()
             .map(|v| v["sections"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|t| (t.to_string(), true)).collect())
             .unwrap_or_default();
+        d.looked = page.as_ref().ok().and_then(|v| v["text"].as_str()).unwrap_or_default().to_string();
+        d.edited = d.looked.clone();
         d.page = Some(page);
     }
     let page = match d.page.clone() {
@@ -187,17 +200,19 @@ fn import(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
         }
         Some(Ok(page)) => page,
     };
-    let mut text = page["text"].as_str().unwrap_or_default().to_string();
     Text::new(format!("{} {}", page["symbol"].as_str().unwrap_or_default(), page["version"].as_str().unwrap_or_default()))
         .role(craft::ui::style::TypeRole::SectionCaption)
         .show(ui);
-    for (title, on) in &mut d.ticks {
-        if let Some(v) = Checkbox::new(Bind::given(*on)).label(title.clone()).show(ui).events.committed() {
-            *on = *v;
-        }
-    }
-    Field::new(Word::plain(tl!("Page"))).show(ui, |ui, _| {
-        TextField::new(Word::plain(tl!("Page")), Bind::bound(&mut text)).mono().lines(10).wraps().read_only(true).sizing(Sizing::FillWidth).show(ui);
+    let edited = d.edited != d.looked;
+    let chosen: Vec<String> = d.ticks.iter().filter(|(_, on)| *on).map(|(t, _)| t.clone()).collect();
+    let mut insert = false;
+    let mut undo = false;
+    Row::new().show(ui, |ui, _| {
+        insert = Button::new(tl!("Insert on Slide"))
+            .enabled((edited || !chosen.is_empty()) && app.session.active().is_some_and(|x| x.current_slide().is_some()))
+            .show(ui)
+            .clicked();
+        undo = Button::new(tl!("Undo Edits")).tooltip(tl!("Put the page back as it was looked up")).enabled(edited).show(ui).clicked();
     });
     Field::new(Word::plain(tl!("Highlight"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Highlight")), Bind::bound(&mut d.highlight))
@@ -205,16 +220,34 @@ fn import(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             .sizing(Sizing::FillWidth)
             .show(ui);
     });
-    let chosen: Vec<&String> = d.ticks.iter().filter(|(_, on)| *on).map(|(t, _)| t).collect();
-    let insert = Button::new(tl!("Insert on Slide"))
-        .enabled(!chosen.is_empty() && app.session.active().is_some_and(|x| x.current_slide().is_some()))
-        .show(ui)
-        .clicked();
+    if edited {
+        Text::new(tl!("The page was edited: Insert puts the text as edited, the section ticks no longer apply.")).shade(Shade::Muted).show(ui);
+    } else {
+        for (title, on) in &mut d.ticks {
+            if let Some(v) = Checkbox::new(Bind::given(*on)).label(title.clone()).show(ui).events.committed() {
+                *on = *v;
+            }
+        }
+    }
+    // The whole pane's width: a side label would leave the page too narrow.
+    Text::new(tl!("Page (editable)")).shade(Shade::Muted).show(ui);
+    TextField::new(Word::plain(tl!("Page (editable)")), Bind::bound(&mut d.edited))
+        .mono()
+        .lines(10)
+        .max_lines(PAGE_LINES)
+        .sizing(Sizing::FillWidth)
+        .show(ui);
+    if undo {
+        d.edited = d.looked.clone();
+    }
     if insert {
         let key = source_key(&d.source);
-        let sections: Vec<&String> = if chosen.len() == d.ticks.len() { vec![] } else { chosen };
+        let sections: Vec<String> = if edited || chosen.len() == d.ticks.len() { vec![] } else { chosen };
         let mut p = json!({"source": d.source, "symbol": d.symbol.trim(), "sections": sections, "highlight": words(&d.highlight)});
         p[key] = json!(d.tool);
+        if edited {
+            p["text"] = json!(d.edited);
+        }
         match app.run("edu.importDocs", p) {
             Ok(r) => {
                 let left: Vec<&str> = r["left_out"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();

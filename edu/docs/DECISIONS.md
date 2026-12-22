@@ -1114,3 +1114,16 @@ Refs: UX29–UX32, F5h, F6, F7b, D-068, D-071
   an empty linked picture for the selected block, so the author places and sizes it before the
   first run.
 - The exported page keeps its **Copy** buttons (author).
+
+**D-083 amendment · 2026-12-22 · as built.** Diagram blocks are kept as their source in a
+Markdown code block (drawing needs a renderer, which runs only on request, C5): the author turns
+them into diagrams with the Diagram pane. Pictures are copied into the deck (read from their full
+path); web pictures are not downloaded, they stay as a link. Source files and programs are found
+beside the lesson, in `imgs/` (pictures) and up to three folders above it (the lessons' `pyexe`
+paths start at the course root); the deck refers to them relative to its own folder. A `==` slide
+with nothing on it and `===` slides after it becomes a section-header slide; every `==` opens a
+section. An indented paragraph is a literal block (code, `text`). Text before the first title goes
+to the title slide's notes. Tried on a copy of the author's PerceptionML lessons (Ch1, Ch2, Ch5,
+Ch6, 33 lessons): no step failed; e.g. *Image Filters* gives 57 slides, 30 pictures, 10 code
+blocks, 5 launch buttons, 13 documentation placeholders; left out: style includes, `arrow::`,
+`video::`, HTML passthrough.

@@ -232,6 +232,12 @@ fn an_imported_page_is_reimported_only_when_confirmed() {
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(s.doc().unwrap().current_slide().unwrap().shapes.len(), before, "the import is one undo step");
+    // A page edited before inserting goes in as edited, still knowing where it came from.
+    let cut =
+        s.execute("edu.importDocs", &json!({"source": "docset", "docset": "Lib", "symbol": "lib.twice", "text": "Only the part I kept."})).unwrap();
+    let data = element::read(&shape(&s, &cut["id"])).unwrap().unwrap().data;
+    assert!(data["text"].as_str().unwrap().contains("part I kept") && !data["text"].as_str().unwrap().contains("Triples"));
+    assert_eq!(data["origin"]["symbol"], "lib.twice");
     edu_tools::config::set_override(None);
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -334,4 +340,40 @@ fn a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas(
     assert_eq!(pictures, visible);
     assert!(s.execute("edu.exportLessonHtml", &json!({"path": root.to_str().unwrap()})).is_err(), "a folder in use is refused");
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn an_asciidoc_lesson_becomes_a_deck_with_sections_notes_and_file_backed_code_and_is_never_overwritten() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-app-adoc-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("Demo")).unwrap();
+    std::fs::write(dir.join("Demo/blur.py"), "import os\n\ndef main():\n    print('blur')\n\ndef other():\n    pass\n").unwrap();
+    let lesson = "= Filters\n:course_title: Vision\n\n== Basics\n\n=== Kernels\nA *kernel* is small.\n\n[.notes]\n--\nExplain kernels.\n--\n\n=== Demo\npycode::Demo/blur.py[fname=main]\n\npyexe::Demo/blur.py[title=\"Run Blur\"]\n\n== Next\nimage::nowhere.png[]\n";
+    std::fs::write(dir.join("lesson.adoc"), lesson).unwrap();
+    let path = dir.join("lesson.adoc").to_string_lossy().to_string();
+    let r = s.execute("edu.importAsciidoc", &json!({"path": path})).unwrap();
+    assert_eq!(r["failed"], json!([]), "{r}");
+    assert_eq!(r["missing"], json!(["nowhere.png"]));
+    let d = s.doc().unwrap();
+    assert_eq!(d.path.as_deref().map(|p| p.ends_with("lesson.deckcraft")), Some(true));
+    let names: Vec<&str> = d.doc.sections.iter().map(|x| x.name.as_str()).collect();
+    assert_eq!(names, ["Basics", "Next"]);
+    let kernels = &d.doc.slides[2];
+    assert_eq!(kernels.title(), "Kernels");
+    assert!(kernels.notes_text().contains("Explain kernels"));
+    let code: Vec<CodeData> = d.doc.slides[3]
+        .shapes
+        .iter()
+        .filter_map(|x| element::read(x).ok().flatten())
+        .filter(|e| e.kind == edu_code::kind::KIND)
+        .map(|e| serde_json::from_value(e.data).unwrap())
+        .collect();
+    assert_eq!(code.len(), 1);
+    assert!(code[0].text.contains("def main") && !code[0].text.contains("def other"), "only the function: {}", code[0].text);
+    // A second import never overwrites the deck written by the first.
+    let again = s.execute("edu.importAsciidoc", &json!({"path": path})).unwrap_err();
+    assert!(again.to_string().contains("exists"), "{again}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

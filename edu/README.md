@@ -69,6 +69,18 @@ args = ["-Tsvg"]                                        # reads the source on st
 A render runs only when you insert or change a diagram, never when a deck opens. With a public
 server such as kroki.io, the diagram source is sent to that server.
 
+## Importing AsciiDoc lessons
+**Edu ▸ Import/Export ▸ AsciiDoc Lesson…** turns an Asciidoctor / reveal.js lesson into a
+presentation saved beside it (same name, `.deckcraft`); **AsciiDoc Lessons in a Folder…** does it
+for every lesson under a folder, so a course tree becomes a tree of presentations. Each `==` and
+`===` title is a slide and each `==` a section; text and lists become Markdown text (formulas
+kept), listings and included source files code blocks (`pycode::file[fname=f]` shows only that
+function), `pyexe::` launch buttons, `[.notes]` speaker notes. `cvhelp`/`pyhelp`/`pydoc` become a
+box naming the symbol: replace it with **Import Documentation**. Diagram blocks keep their source
+(draw them with the Diagram pane). Nothing in the lesson runs while importing, pictures on the web
+are not downloaded, and an existing presentation is never overwritten. The status bar says what
+was left out (style includes, videos, HTML blocks) and which files were not found.
+
 ## Safety
 
 Opening a deck never runs anything. Commands come only from *your* tools settings. If a deck brings

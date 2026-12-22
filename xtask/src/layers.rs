@@ -60,6 +60,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("edu-console", Class::Layer(6)),
     ("edu-docs", Class::Layer(6)),
     ("edu-export", Class::Layer(6)),
+    ("edu-adoc", Class::Layer(6)),
     ("edu-app", Class::Layer(6)),
     ("edu-ui", Class::Layer(6)),
     ("testkit", Class::Testkit),
@@ -77,7 +78,7 @@ pub const DEV_EXCEPTIONS: &[(&str, &str)] = &[("pptx", "engine"), ("ppt", "engin
 /// Explicit orderings *within* a layer (earlier may be used by later).
 pub const INTRA_LAYER_ORDER: &[&[&str]] = &[
     // EDU-SEAM(S6): edu-app registers the Edu kinds (edu/docs/SEAMS.md).
-    &["edu-code", "edu-markdown", "edu-diagram", "edu-console", "edu-docs", "edu-export", "edu-app", "edu-ui"],
+    &["edu-code", "edu-markdown", "edu-diagram", "edu-console", "edu-docs", "edu-export", "edu-adoc", "edu-app", "edu-ui"],
     &["ui-egui", "edu-ui"],
 ];
 

@@ -10,10 +10,10 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
 
 ## In progress
 **Feedback 7 + Phase 6b (author 2026-12-22, D-082–D-084)**, in this order, one checkpoint each:
-- [ ] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)
-- [ ] b. UX30 docs pane: controls on top, preview max height + scroll, editable preview inserted as edited
-- [ ] c. UX31 diagram templates (`edu-diagram/src/templates.rs` + two-level select in `diag_pane.rs`)
-- [ ] d. L0 AsciiDoc import: `crates/edu-adoc` (parse → plan → commands), `edu.importAsciidoc`,
+- [x] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)
+- [x] b. UX30 docs pane: controls on top, preview max height + scroll, editable preview inserted as edited
+- [x] c. UX31 diagram templates (`edu-diagram/src/templates.rs` + two-level select in `diag_pane.rs`)
+- [x] d. L0 AsciiDoc import: `crates/edu-adoc` (parse → plan → commands), `edu.importAsciidoc`,
   `edu.importAsciidocFolder`, menu entry; try on `/mnt/wsl/homes/carlo/Didattica/PerceptionML/Lessons`
   (read only, the author's material; output to `/tmp/educheck/adoc-out`)
 - [ ] e. UX32 figures: every PNG of a run, Insert Figure
@@ -139,7 +139,7 @@ Everything up to b3d6f605 is in the preview.
 2b. **P4.7 `edu-runner`: design proposal D-081 waits for the author** (polling vs WebSocket, deck
    tools over the web, serving lesson pages). Don't start coding it before the answer.
 3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.
-4. Open follow-ups: upstream report texts (kept for the final to-do list, not filed: author
+4. Open follow-ups: `show_code` reads `response.has_focus()` for Enter on "Edit code" in the show, which stays false in the show canvas (use `memory.has_focus`, as `show_console`; check by GUI); upstream report texts (kept for the final to-do list, not filed: author
    2026-12-21); presenter-window buttons bypass interactive highlights (D-040); Phase
    4b carrier question stays open until P5.7; `git worktree remove /tmp/educheck/wt` when done.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990

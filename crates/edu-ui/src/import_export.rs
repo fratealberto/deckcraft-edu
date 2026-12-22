@@ -43,6 +43,8 @@ enum Action {
     Export { id: u32, format: &'static str },
     LessonFolder,
     LessonHtml,
+    Adoc,
+    AdocFolder,
 }
 
 /// Picks waiting for an answer, with the context whose host asked.
@@ -67,6 +69,15 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
         }
         if item(ui, tl!("Markdown from File…"), has_slide) {
             pick(ui, PickRequest::open("edu.importMarkdown").filter(tl!("Markdown"), &["md", "markdown", "txt"]), Action::Markdown);
+            cx.request_close();
+        }
+        // A lesson becomes a new deck beside it; a folder, a deck beside each lesson (F11c).
+        if item(ui, tl!("AsciiDoc Lesson…"), desktop) {
+            pick(ui, PickRequest::open("edu.importAsciidoc").filter(tl!("AsciiDoc"), &["adoc", "asciidoc"]), Action::Adoc);
+            cx.request_close();
+        }
+        if item(ui, tl!("AsciiDoc Lessons in a Folder…"), desktop) {
+            pick(ui, PickRequest::folder("edu.importAsciidocFolder"), Action::AdocFolder);
             cx.request_close();
         }
         let commands = [
@@ -217,8 +228,46 @@ fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Contex
                 Err(e) => app.set_status(e),
             }
         }
+        (Picked::Paths(paths), Action::Adoc) => {
+            let Some(path) = paths.first() else { return };
+            match app.run("edu.importAsciidoc", json!({"path": path.to_string_lossy()})) {
+                Ok(r) => app.set_status(adoc_status(&r)),
+                Err(e) => app.set_status(e),
+            }
+        }
+        (Picked::Paths(paths), Action::AdocFolder) => {
+            let Some(path) = paths.first() else { return };
+            let folder = path.to_string_lossy();
+            match app.run("edu.importAsciidocFolder", json!({"source": folder, "target": folder})) {
+                Ok(r) => {
+                    let n = |k: &str| r[k].as_array().map_or(0, Vec::len);
+                    app.set_status(format!(
+                        "{} {} · {} {} · {} {}",
+                        tl!("Lessons imported:"),
+                        n("decks"),
+                        tl!("already there, left alone:"),
+                        n("existing"),
+                        tl!("failed:"),
+                        n("errors")
+                    ));
+                }
+                Err(e) => app.set_status(e),
+            }
+        }
         _ => {}
     }
+}
+
+/// What a lesson import did: slides, and what it left out or could not find.
+fn adoc_status(r: &Value) -> String {
+    let n = |k: &str| r[k].as_array().map_or(0, Vec::len);
+    let mut status = format!("{} {} ({} {})", tl!("Lesson imported:"), r["path"].as_str().unwrap_or_default(), r["slides"], tl!("slides"));
+    for (key, label) in [("skipped", tl!("left out:")), ("missing", tl!("files not found:")), ("failed", tl!("steps failed:"))] {
+        if n(key) > 0 {
+            status.push_str(&format!("; {label} {}", n(key)));
+        }
+    }
+    status
 }
 
 /// What a lesson folder export did, with the files it could not take along.

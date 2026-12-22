@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- **Import/Export ▸ AsciiDoc Lesson…** and **AsciiDoc Lessons in a Folder…**: an Asciidoctor /
+  reveal.js lesson becomes a deck beside it: a slide per `==`/`===` title, a section per `==`,
+  text and lists as Markdown (formulas kept), listings and included source files as code blocks
+  (`pycode` shows just the named function), pictures, `pyexe` as launch buttons, speaker notes
+  from `[.notes]`. Documentation macros become a box to replace with Import Documentation;
+  diagram blocks keep their source. Nothing in the lesson runs while importing, and no existing
+  file is overwritten. Automation: `edu.importAsciidoc`, `edu.importAsciidocFolder`.
+- Slide show: a console on the slide has a **strip above it** — drag it to move the console, or
+  Tab to it and use the arrow keys (Shift+arrows resize); a **grip** in its corner resizes it and
+  **Close** hides it. Everything goes back as it was when the show ends.
+- Documentation pane: **Insert on Slide** and **Highlight** sit above the page; the page is
+  **editable** before inserting (cut it where you want; **Undo Edits** goes back), and grows only
+  up to a height, then scrolls.
+- Diagram pane: **Templates** under the source — choose a language, then an example (28 examples:
+  Graphviz, PlantUML, Mermaid, D2, nomnoml, Pikchr, Svgbob, WaveDrom, blockdiag, seqdiag, erd,
+  DBML), then **Use Template**; it asks before replacing a source you typed.
+  Automation: `edu.diagramTemplates`.
 - **Formulas are typeset** in Markdown text and documentation pages: `$…$` inline and `$$…$$` on
   their own line, written in Typst math or LaTeX — fractions, sub- and superscripts, sums and
   integrals with limits, roots, accents, matrices, cases, growing brackets, Greek letters,

@@ -2955,11 +2955,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "edu-adoc"
+version = "0.20.0"
+dependencies = [
+ "deckcraft-engine",
+ "serde_json",
+]
+
+[[package]]
 name = "edu-app"
 version = "0.20.0"
 dependencies = [
  "chrono",
  "deckcraft-engine",
+ "edu-adoc",
  "edu-code",
  "edu-console",
  "edu-core",

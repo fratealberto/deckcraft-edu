@@ -22,6 +22,7 @@
 mod command;
 pub mod kind;
 pub mod outline;
+pub mod templates;
 
 static DIAGRAM: kind::DiagramKind = kind::DiagramKind;
 

@@ -7,6 +7,11 @@
 //! `tools.toml` (`edu.renderers`); with none, the pane says where to add one and inserts nothing.
 //! A render waits for the renderer, so it only runs on a click (C5).
 //!
+//! Under the source, **Templates** (UX31) offers example diagrams in two steps, language then
+//! example (`edu_diagram::templates`, also `edu.diagramTemplates`); **Use Template** puts the
+//! example in the source and sets the language, after a confirmation when the source holds text
+//! of the author's own.
+//!
 //! ## Libraries used and why
 //! `craft` widgets, as the Code Block pane (`crate::pane`), whose pickers it reuses.
 //!
@@ -27,6 +32,7 @@ use craft::ui::runtime::commands::CommandRef;
 use deckcraft_ui_egui::{SlideApp, tl};
 use edu_core::element;
 use edu_diagram::kind::{self, DiagramData};
+use edu_diagram::templates;
 use egui::Ui;
 use serde_json::json;
 
@@ -65,6 +71,9 @@ struct Draft {
     renderers: Vec<String>,
     /// The element as read: a change made elsewhere reloads the draft.
     seen: Option<DiagramData>,
+    /// The template chosen (language, example) and whether replacing the source waits for a yes.
+    template: (String, String),
+    confirm: bool,
 }
 
 impl Draft {
@@ -78,7 +87,7 @@ impl Draft {
         };
         let language = if data.language.is_empty() { LANGUAGES[0].to_string() } else { data.language.clone() };
         let renderer = if data.renderer.is_empty() { renderers.first().cloned().unwrap_or_default() } else { data.renderer.clone() };
-        Draft { loaded: Some(id), source: data.source.clone(), language, renderer, renderers, seen: Some(data.clone()) }
+        Draft { loaded: Some(id), source: data.source.clone(), language, renderer, renderers, seen: Some(data.clone()), ..Draft::default() }
     }
 }
 
@@ -151,6 +160,50 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
     crate::fields::section(ui, tl!("Diagram source"), "edu.diagram.text", true, |ui| {
         crate::fields::editor(ui, tl!("Diagram source"), tl!("Type the diagram's source here"), &mut draft.source, 14, None);
     });
+    crate::fields::section(ui, tl!("Templates"), "edu.diagram.templates", true, |ui| templates(ui, draft));
+}
+
+/// Two selects (language, example) and Use Template, which fills the source.
+fn templates(ui: &mut Ui, draft: &mut Draft) {
+    let languages = templates::languages();
+    if !languages.contains(&draft.template.0.as_str()) {
+        // Start from the diagram's own language when it has examples.
+        let own = languages.iter().find(|l| **l == draft.language).or(languages.first());
+        draft.template.0 = own.map(|l| l.to_string()).unwrap_or_default();
+    }
+    let names: Vec<&str> = templates::of(&draft.template.0).map(|t| t.name).collect();
+    if !names.contains(&draft.template.1.as_str()) {
+        draft.template.1 = names.first().map(|n| n.to_string()).unwrap_or_default();
+    }
+    FieldGroup::new(Word::plain(tl!("Templates"))).show(ui, |ui, _| {
+        let entries: Vec<Entry<String>> = languages.iter().map(|l| Entry::new(l.to_string(), *l)).collect();
+        crate::pane::select(ui, tl!("Template language"), &mut draft.template.0, &entries);
+        let entries: Vec<Entry<String>> = names.iter().map(|n| Entry::new(n.to_string(), *n)).collect();
+        crate::pane::select(ui, tl!("Example"), &mut draft.template.1, &entries);
+    });
+    let Some(chosen) = templates::find(&draft.template.0, &draft.template.1) else { return };
+    let own_text = !draft.source.trim().is_empty() && !templates::is_template(&draft.source);
+    let mut take = false;
+    if draft.confirm {
+        Text::new(Word::plain(tl!("Replace the source you typed with the example?"))).show(ui);
+        Row::new().show(ui, |ui, _| {
+            take = Button::new(tl!("Replace")).show(ui).clicked();
+            if Button::new(tl!("Cancel")).show(ui).clicked() {
+                draft.confirm = false;
+            }
+        });
+    } else if Button::new(tl!("Use Template")).tooltip(tl!("Put the example in the source, to edit it")).show(ui).clicked() {
+        if own_text {
+            draft.confirm = true;
+        } else {
+            take = true;
+        }
+    }
+    if take {
+        draft.source = chosen.source.to_string();
+        draft.language = chosen.language.to_string();
+        draft.confirm = false;
+    }
 }
 
 /// Language and renderer, in one group so their labels line up.
@@ -163,5 +216,17 @@ fn choices(ui: &mut Ui, draft: &mut Draft) {
     if !draft.renderers.is_empty() {
         let renderers: Vec<Entry<String>> = draft.renderers.iter().map(|r| Entry::new(r.clone(), r.clone())).collect();
         crate::pane::select(ui, tl!("Renderer"), &mut draft.renderer, &renderers);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_template_language_is_offered_by_the_language_picker() {
+        for language in templates::languages() {
+            assert!(LANGUAGES.contains(&language), "{language} has templates but is not in the picker");
+        }
     }
 }

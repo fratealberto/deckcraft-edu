@@ -15,6 +15,7 @@ edu-core = { path = "../edu-core" }
 edu-console = { path = "../edu-console" }
 edu-diagram = { path = "../edu-diagram" }
 edu-docs = { path = "../edu-docs" }
+edu-adoc = { path = "../edu-adoc" }
 edu-export = { path = "../edu-export" }
 edu-markdown = { path = "../edu-markdown" }
 serde_json = { workspace = true }

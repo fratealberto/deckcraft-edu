@@ -1146,3 +1146,22 @@ Entry format:
 - Checked headless on a copy of the test configuration: set `mandemo`, its test ran
   `man --version`, `edu.docsLookup {source: command, provider: mandemo, symbol: ls}` imported the
   page. Unit test in `edit.rs`. Closes the STATUS follow-up. Refs: F6, D-064.
+
+## 2026-12-22 — Preview feedback 7 (UX29–UX31) and AsciiDoc import (L0)
+- Requirements recorded first (D-082 PDF chapters as the author designed them, D-083 AsciiDoc
+  import, D-084 feedback 7). UX29 `edu-ui::show_console`: strip/grip/Close on show consoles via
+  `edu.updateConsole {rect}` and `shape.visible`, put back at the show's end; arrow keys on a
+  focused strip keep the show in place (`show_step`, like `scroll`). GUI-checked: strip, grip and
+  Close in the access tree; Close hides; 3×→ and Shift+↓ moved the console 30 pt and grew it
+  10 pt; the show's end put it back. Found while checking: in the show's canvas a `Response`'s
+  own `has_focus()` stays false although egui's memory has the focus, so the strip reads
+  `memory.has_focus(id)`; `show_code`'s Enter on "Edit code" uses the response flag (follow-up).
+- UX30 `import_docs.rs`: controls above the page, page editable (`max_lines(18)`), `text` param of
+  `edu.importDocs` (test extended). GUI-checked with the `man` provider: `ls` page editable.
+- UX31 `edu-diagram::templates` (+ `edu.diagramTemplates`), two selects in the Diagram pane, confirm
+  before replacing typed source. GUI-checked (Use Template fills source and language; typed source
+  asks Replace/Cancel). The examples could not be rendered here (no local renderer; kroki would
+  send them out): checked by eye.
+- L0 new crate `edu-adoc` (parse, inline, build, command; no dependency; seam S6 rows). Tried on a
+  copy of the author's lessons in `/tmp/educheck/lib-src` → `/tmp/educheck/lib-out`; integration
+  test of sections, notes, `pycode` function, missing file and no overwrite. Refs: F11c, D-083.
