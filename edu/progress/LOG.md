@@ -1098,3 +1098,18 @@ Entry format:
 - GUI check done: Markdown pane shows **Formulas** (ComboBox, Automatic → AsciiMath after
   `edu.updateMarkdown {math: "asciimath"}`), `$xy$` typeset as AsciiMath, a bad `math` value is
   refused with its message. Refs: F7b, UX24, D-078.
+
+## 2026-12-22 — P6.1 lesson model and lesson folder (`edu-export`)
+- New crate `edu-export` (registered by `edu-app`): `lesson::lesson` (chapters from sections, slides
+  with title, notes, hidden flag, Edu elements with their files), `folder::pack` (new/empty folder,
+  deck bytes from upstream `save_bytes`, files at the same relative paths; `outside`/`missing`
+  reported). Commands `edu.lessonModel`, `edu.exportLessonFolder` (desktop; the web build refuses
+  and says so). Import/Export ▸ **Lesson Folder…** (folder picker, saved deck only; status names
+  what was left out).
+- Tests: `folder` unit tests (inside/outside paths, copy, folder in use refused); integration
+  `a_lesson_has_chapters_from_sections_and_its_folder_holds_the_files_its_elements_use` (sample
+  deck saved to a temp folder, two file-backed blocks, one outside; the copy reopens and names the
+  same files). Not GUI-driven: the folder picker (zenity).
+- Open question for the author: P6.3 PDF chapters without Typst (D-079). Refs: F10, F11, P6.1, D-079.
+- Seam S6 (`xtask/src/layers.rs`): `edu-export` L6 in the Edu chain before `edu-app`; `edu-math`
+  L5, which UX26 forgot (`cargo xtask layers` reported both). SEAMS.md updated.

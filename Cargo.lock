@@ -2965,6 +2965,7 @@ dependencies = [
  "edu-core",
  "edu-diagram",
  "edu-docs",
+ "edu-export",
  "edu-markdown",
  "edu-tools",
  "rusqlite",
@@ -3036,6 +3037,18 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "edu-export"
+version = "0.20.0"
+dependencies = [
+ "deckcraft-engine",
+ "edu-code",
+ "edu-console",
+ "edu-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

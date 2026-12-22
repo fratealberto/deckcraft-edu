@@ -136,7 +136,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
 
 ## Phase 6 — Lesson export (F10)
-- [ ] P6.1 Lesson model (slides + notes → chapters) + lesson-folder packaging (F11)
+- [x] P6.1 Lesson model (slides + notes → chapters) + lesson-folder packaging (F11): `edu-export`, `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸ Lesson Folder… (D-079)
 - [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run)
 - [ ] P6.3 PDF chapters via Typst (bookmarks, links, attachments, per-chapter figure numbering, cross-references)
 - [ ] P6.4 Slide PDF with vector fallbacks (upstream `pdf`)
@@ -161,7 +161,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] **Workaround re-tests** after each upstream sync or craft-libs `rev` move: if a fix landed, drop the workaround and re-test
   - UX1: try `.tab_inserts(true)` again in `overlay.rs`, `pane.rs`, `md_pane.rs`, `diag_pane.rs`; arrows and Tab must both work (control channel: type, ArrowLeft, type)
   - overlay Ctrl+Enter (`overlay.rs` module doc): the window's Play shortcut fires before a multi-line field sees the chord
-- [ ] LaTeX math notation (F7c, D-045): mitex, its Typst package vendored (Apache-2.0), our own replacement for the GPL `xarrow` import; markers `latexmath:[…]`, ```` ```latex ````
+- [x] ~~LaTeX math notation (F7c, D-045) via mitex~~ superseded: LaTeX is read by the own engine (D-074, D-077) and named with `latexmath:[…]` / ```` ```latexmath ```` / ```` ```math ```` (D-078)
 
 ## Backlog (not scheduled)
 Optional wishes with a pending decision: HTML views (F13, O6) ·

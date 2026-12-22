@@ -309,6 +309,11 @@ my-lesson/
 ```
 Every path stored in a deck is relative to the deck's folder. Export copies only the resources
 that are referenced and keeps the same relative layout, so no path rewriting is needed.
+As built (`edu.exportLessonFolder`, D-079): the target folder must be new or empty; the deck is
+written as it is in memory (`.pptx` stays `.pptx`, anything else becomes `.deckcraft`); the
+resources are the files of file-backed code blocks and launch buttons; a path that leaves the
+deck's folder (`../shared.py`, an absolute path) is listed as `outside` and not copied, a file
+that is gone as `missing`.
 
 ## 6. Mapping to other formats (F9)
 

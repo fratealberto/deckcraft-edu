@@ -274,3 +274,35 @@ fn an_element_gives_out_its_source_and_its_pictures_and_writes_them_to_a_file() 
     assert!(s.execute("edu.exportElement", &json!({"id": title})).is_err());
     assert!(s.execute("edu.exportElement", &json!({"id": id, "format": "gif"})).is_err());
 }
+
+#[test]
+fn a_lesson_has_chapters_from_sections_and_its_folder_holds_the_files_its_elements_use() {
+    let mut s = session();
+    let root = std::env::temp_dir().join(format!("edu-lesson-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let dir = root.join("week1");
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/a.py"), "print('a')\n").unwrap();
+    std::fs::write(root.join("shared.py"), "print('shared')\n").unwrap();
+    s.execute("file.save", &json!({"path": dir.join("lesson.deckcraft").to_str().unwrap()})).unwrap();
+    s.execute("edu.insertCode", &json!({"path": "src/a.py", "rect": [40, 40, 200, 60]})).unwrap();
+    s.execute("edu.insertCode", &json!({"path": "../shared.py", "rect": [40, 140, 200, 60]})).unwrap();
+
+    let model = s.execute("edu.lessonModel", &json!({})).unwrap();
+    let chapters = model["chapters"].as_array().unwrap();
+    let sections = s.doc().unwrap().doc.sections.len();
+    assert!(sections > 1 && chapters.len() >= sections, "the sample's sections are chapters");
+    let slides: usize = chapters.iter().map(|c| c["slides"].as_array().unwrap().len()).sum();
+    assert_eq!(slides, s.doc().unwrap().doc.slides.len(), "every slide once");
+    assert_eq!(model["files"], json!(["../shared.py", "src/a.py"]));
+
+    let out = root.join("packed");
+    let packed = s.execute("edu.exportLessonFolder", &json!({"path": out.to_str().unwrap()})).unwrap();
+    assert_eq!((packed["copied"].clone(), packed["outside"].clone()), (json!(["src/a.py"]), json!(["../shared.py"])));
+    assert!(out.join("lesson.deckcraft").is_file() && out.join("src/a.py").is_file());
+    let mut copy = Session::new();
+    copy.execute("file.open", &json!({"path": out.join("lesson.deckcraft").to_str().unwrap()})).unwrap();
+    assert_eq!(copy.execute("edu.lessonModel", &json!({})).unwrap()["files"], model["files"], "the copy names the same files");
+    assert!(s.execute("edu.exportLessonFolder", &json!({"path": out.to_str().unwrap()})).is_err(), "a folder in use is refused");
+    let _ = std::fs::remove_dir_all(&root);
+}

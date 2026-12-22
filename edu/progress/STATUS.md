@@ -126,8 +126,11 @@ Markdown markers and math fences, element/preset `math` setting, D-078), both no
    `/tmp/educheck/rebuild-all.sh` (rm-before-cp; the demo generator `/tmp/educheck/gen/gen_demo.py`
    now has slide 14 "AsciiMath, systems, matrices"; `DEMO_DECK=…` writes elsewhere for a test).
    Update "New in this build" in `~/edu-preview/demo/README.txt`.
-2. Then, unless the author's feedback comes first: Phase 5 leftovers (P5.6 simplified WYSIWYG),
-   Phase 6 lesson export, P4.7 runner server for the web build. UX13 (kroki choice) needs the author.
+2. Phase 6: **P6.1 done** (`edu-export`: `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸
+   Lesson Folder…, D-079). **Waiting for the author:** how P6.3 makes PDF chapters without Typst
+   (options in D-079). Meanwhile P6.2 HTML export can start (static site from the lesson model:
+   slides as SVG/PNG via upstream export, notes as text, code blocks as highlighted HTML with copy
+   buttons; run buttons only with P4.7). UX13 (kroki choice) needs the author.
 3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.
 4. Open follow-ups: upstream report texts (kept for the final to-do list, not filed: author
    2026-12-21); presenter-window buttons bypass interactive highlights (D-040); docs providers not

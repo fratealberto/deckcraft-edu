@@ -55,6 +55,7 @@ pub fn register() -> Result<(), &'static str> {
     edu_diagram::register()?;
     edu_docs::register()?;
     edu_console::register()?;
+    edu_export::register()?;
     deckcraft_engine::register_specs(specs)
 }
 

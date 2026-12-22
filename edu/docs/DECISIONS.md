@@ -982,3 +982,22 @@ Date: 2026-12-22 · Refs: F7a, D-043, D-077, P3.3b
   (`frobnicate(x)` is ten italic letters), so a mistyped Typst name would be drawn instead of
   reported. An existing test caught this during the work.
 - Markdown pane: a **Formulas** select (Automatic, Typst, LaTeX, AsciiMath) beside the code theme.
+
+## D-079 — Lesson model and lesson folder (P6.1, as built)
+Date: 2026-12-22 · Refs: F10, F11, P6.1 · decided while building (author away; review welcome)
+- **Chapters are the deck's sections** (upstream `Presentation::sections`), in order; slides
+  before the first section (or all, without sections) form a first chapter named after the
+  lesson (the deck's file name). The chapter text is each slide's speaker notes as written;
+  P6.2/P6.3 decide how notes become prose (Markdown in notes is the natural choice).
+- **Files** an element uses: a file-backed code block's `source.path`, a launch button's `file`.
+  Pictures, Markdown, docs pages and diagrams live inside the deck.
+- **Lesson folder**: a new or empty folder only (never overwrite or delete); the deck as it is in
+  memory, so unsaved edits go along and the original file is untouched; files at the same
+  relative paths, so no path is rewritten (FORMATS §5). A path outside the deck's folder can't
+  keep its meaning in the copy: reported as `outside`, not copied, and the status bar names it.
+  The command needs a saved deck (relative paths need its folder) and the desktop.
+- **Open (P6.3):** the plan made PDF chapters with Typst, which the licence allowlist rules out
+  (D-046). Options to put to the author: (a) our own chapter layout (the `edu-markdown` column
+  layout already gives glyph outlines) written through upstream's `pdf` crate; (b) HTML first
+  (P6.2), with PDF from the browser's print; (c) chapters as a "notes page" PDF from upstream's
+  notes layout, extended.

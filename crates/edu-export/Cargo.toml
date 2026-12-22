@@ -1,0 +1,17 @@
+[package]
+name = "edu-export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu lesson export: the lesson model (chapters, slides, notes, Edu elements) and the lesson folder (F10, F11)"
+
+[lints]
+workspace = true
+
+[dependencies]
+deckcraft-engine = { workspace = true }
+edu-code = { path = "../edu-code" }
+edu-console = { path = "../edu-console" }
+edu-core = { path = "../edu-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }

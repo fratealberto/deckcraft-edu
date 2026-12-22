@@ -11,6 +11,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   number sets, relations and arrows (the commands most used in scientific papers). A formula
   that can't be typeset stays as marked source and the status bar says which and why. The demo
   has a **Formulas** slide.
+- **Import/Export ▸ Lesson Folder…**: writes the saved presentation and the files its code blocks
+  and launch buttons use into a new folder, at the same relative paths, so the folder can be
+  moved or given to students as it is. Files outside the presentation's folder are listed in the
+  status bar, not copied. Automation: `edu.exportLessonFolder`, and `edu.lessonModel` gives the
+  lesson's chapters (the sections), slides, notes and Edu elements.
 - **AsciiMath formulas** in Markdown text: `asciimath:[sum_(i=1)^n i^2]`, matrices as
   `[[a,b],[c,d]]`, cases as `{(x, if x >= 0),(-x, if x < 0):}`. Name the notation of any formula
   with `asciimath:[…]`, `latexmath:[…]`, `typstmath:[…]` or `stem:[…]`, or of a display formula

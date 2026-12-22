@@ -6,7 +6,8 @@
 //!   Markdown from a file, a picture (upstream's Insert Picture), a documentation page (the
 //!   Documentation pane) and tools from a file (the Tools pane, which lists what they run first).
 //! - **Export**: the selected element's source, or its picture as SVG or PNG
-//!   (`edu.exportElement`, desktop), and the presentation as PDF (upstream's export).
+//!   (`edu.exportElement`, desktop), the presentation as PDF (upstream's export), and the
+//!   lesson folder: the saved deck and the files its elements use (`edu.exportLessonFolder`, desktop).
 //!
 //! ## Libraries used and why
 //! `craft` menus and its host files service, the one upstream's Open and Export use.
@@ -39,6 +40,7 @@ enum Action {
     Code,
     Markdown,
     Export { id: u32, format: &'static str },
+    LessonFolder,
 }
 
 /// Picks waiting for an answer, with the context whose host asked.
@@ -87,6 +89,12 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
         }
         if item(ui, tl!("Presentation as PDF…"), app.session.active().is_some()) {
             app.export_as("pdf", json!({}));
+            cx.request_close();
+        }
+        // The lesson's files are found from the deck's folder: only a saved deck has one.
+        let saved = app.session.active().is_some_and(|d| d.path.is_some());
+        if item(ui, tl!("Lesson Folder…"), desktop && saved) {
+            pick(ui, PickRequest::folder("edu.exportLessonFolder"), Action::LessonFolder);
             cx.request_close();
         }
     });
@@ -186,8 +194,29 @@ fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Contex
                 Err(e) => app.set_status(e),
             }
         }
+        (Picked::Paths(paths), Action::LessonFolder) => {
+            let Some(path) = paths.first() else { return };
+            match app.run("edu.exportLessonFolder", json!({"path": path.to_string_lossy()})) {
+                Ok(r) => app.set_status(lesson_status(&r)),
+                Err(e) => app.set_status(e),
+            }
+        }
         _ => {}
     }
+}
+
+/// What a lesson folder export did, with the files it could not take along.
+fn lesson_status(r: &Value) -> String {
+    let list = |key: &str| r[key].as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default();
+    let copied = r["copied"].as_array().map_or(0, Vec::len);
+    let mut status = format!("{} {} ({copied} {})", tl!("Lesson folder written:"), r["folder"].as_str().unwrap_or_default(), tl!("files"));
+    for (key, label) in [("missing", tl!("missing:")), ("outside", tl!("outside the deck's folder, not copied:"))] {
+        let names = list(key);
+        if !names.is_empty() {
+            status.push_str(&format!("; {label} {names}"));
+        }
+    }
+    status
 }
 
 /// Run an insert; a failure, or formulas shown as source, goes to the status line.
