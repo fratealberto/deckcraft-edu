@@ -208,9 +208,13 @@ fn docset(root: &std::path::Path, what: &str) {
     }
 }
 
+/// The tools override is process-wide: tests that set it take turns.
+static TOOLS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn an_imported_page_is_reimported_only_when_confirmed() {
+    let _turn = TOOLS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut s = session();
     let root = std::env::temp_dir().join(format!("edu-app-docs-{}", std::process::id()));
     docset(&root, "Doubles a number.");
@@ -375,5 +379,50 @@ fn an_asciidoc_lesson_becomes_a_deck_with_sections_notes_and_file_backed_code_an
     // A second import never overwrites the deck written by the first.
     let again = s.execute("edu.importAsciidoc", &json!({"path": path})).unwrap_err();
     assert!(again.to_string().contains("exists"), "{again}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A lesson's documentation block becomes a page looked up with the environment marked Default
+/// Python; without one (or with `docs: false`) a note names the symbol instead.
+#[cfg(unix)]
+#[test]
+fn an_asciidoc_help_block_is_looked_up_with_the_default_python_or_left_as_a_note() {
+    if std::process::Command::new("python3").arg("--version").output().is_err() {
+        return; // no Python on this machine: nothing to check
+    }
+    let _turn = TOOLS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = std::env::temp_dir().join(format!("edu-app-adoc-docs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("lesson.adoc"), "= Text\n\n== Tools\n\n=== Dedent\npyhelp::[textwrap dedent]\n").unwrap();
+    let path = dir.join("lesson.adoc").to_string_lossy().to_string();
+    let kinds = |s: &Session| -> Vec<(String, String)> {
+        let d = s.doc().unwrap();
+        d.doc
+            .slides
+            .iter()
+            .flat_map(|sl| sl.shapes.iter())
+            .filter_map(|x| element::read(x).ok().flatten())
+            .map(|e| (e.kind, e.data["text"].as_str().unwrap_or_default().to_string()))
+            .collect()
+    };
+    for (marked, docs, target) in [(true, json!(true), "a.deckcraft"), (true, json!(false), "b.deckcraft"), (false, json!(true), "c.deckcraft")] {
+        let tools = format!("[envs.sys]\npython = \"python3\"\ndefault = {marked}\n");
+        edu_tools::config::set_override(Some(edu_tools::config::parse(&tools).unwrap()));
+        let mut s = session();
+        let target = dir.join(target).to_string_lossy().to_string();
+        let r = s.execute("edu.importAsciidoc", &json!({"path": path, "target": target, "docs": docs})).unwrap();
+        assert_eq!(r["failed"], json!([]), "{r}");
+        let looked_up = marked && docs == json!(true);
+        let found = kinds(&s);
+        let page = found.iter().find(|(k, _)| k == edu_markdown::kind::DOCS_KIND);
+        assert_eq!(page.is_some(), looked_up, "{found:?}");
+        if let Some((_, text)) = page {
+            assert!(text.contains("dedent("), "{text}");
+        } else {
+            assert!(found.iter().any(|(_, t)| t.contains("textwrap.dedent") && t.contains("not imported")), "{found:?}");
+        }
+    }
+    edu_tools::config::set_override(None);
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- AsciiDoc import: **`cvhelp`/`pyhelp`/`pydoc` blocks become documentation pages**, looked up
+  with the environment ticked Default Python; without one, the box left says why.
 - **SVG pictures show their text and the photos inside them** (e.g. drawings exported from a
   slide tool); pictures linked from outside the SVG are still not read.
 - **Default Python** (Tools pane, Environments) now also wins over a Python runner carried by a

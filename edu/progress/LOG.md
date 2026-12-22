@@ -1220,3 +1220,11 @@ Entry format:
   URL resolver (linked files never read). IJG statement added to NOTICE/ATTRIBUTION for
   `jpeg-encoder` (allowlisted with that condition). Render test added; 2.03 re-rendered: labels,
   photos and formulas now show. `check.sh --full` passed (wasm included). Refs: F11c, D-088.
+
+## 2026-12-23 — Documentation blocks imported (D-089)
+- Author: cvhelp blocks were left as a generic note. The import now looks each up
+  (`edu.importDocs`, Python source) with the Default Python environment (option `docs`).
+  2.03 with the author's devel env (Windows, from WSL): 8 pages in 5.6 s, e.g.
+  `cv2.findChessboardCorners` with signature, brief and description. A long page still runs past
+  the slide's bottom (docs pages don't scroll yet). Test in edu-app (python3; skipped without).
+  Refs: F6, F11c, D-089.

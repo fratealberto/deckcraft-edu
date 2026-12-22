@@ -1200,3 +1200,13 @@ resvg with text and raster images, the craft-libs path) instead of `draw`:
   SVG, 2 levels, 40 M pixels); linked files are never read;
 - new locked crates: `fontdb` (MIT), `jpeg-encoder` ((MIT OR Apache-2.0) AND IJG, with the IJG
   statement in `NOTICE`/`ATTRIBUTION.md`), `qoi`, `unicode-vo`, `xmlwriter`, craft-libs codecs.
+
+## D-089 — AsciiDoc import looks documentation blocks up with the Default Python (author 2026-12-23)
+`cvhelp`/`pyhelp`/`pydoc` blocks were left as notes (C5: nothing runs on import); the author
+wants them imported. The import now calls `edu.importDocs` (Python source) for each, with the
+environment the user ticked Default Python (D-087), or the one named by `docs`; `docs: false`
+or no ticked environment keeps the note, which now says why. This runs only the user's own
+interpreter on a symbol name, like the course's `cvhelp.py` (import the module, read its
+help); no code of the lesson runs. A failed lookup is listed and leaves the note. Docsets were
+tried first (they run nothing), but the OpenCV docset answers C++ overloads (`cv::gapi::…`),
+not the `cv2` signatures the lessons show.

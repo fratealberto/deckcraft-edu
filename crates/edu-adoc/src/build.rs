@@ -74,6 +74,8 @@ pub struct Place {
     pub deck_dir: PathBuf,
     /// The lesson's pictures folder (`imagesdir`), if it says.
     pub images: Option<PathBuf>,
+    /// The Python environment documentation blocks are looked up with (`None`: a note instead).
+    pub docs: Option<String>,
 }
 
 impl Place {
@@ -477,8 +479,27 @@ impl Builder<'_> {
                 self.markdown(format!("```{language}\n{source}\n```"), r, size, color, None, what).map(|_| "diagram_source")
             }
             Item::Docs { source, symbol } => {
-                let text = format!("**Documentation:** `{symbol}` ({source}): import it from the Edu menu (Documentation), then delete this box.");
-                self.markdown(text, r, size, color, None, what).map(|_| "docs")
+                // `pyhelp::[cv2 cvtColor]` names the module and the symbol apart.
+                let symbol = symbol.split_whitespace().collect::<Vec<_>>().join(".");
+                let why = match &place.docs {
+                    Some(env) => {
+                        let pad = MD_PAD * size;
+                        let rect = [r[0] - pad, r[1] - pad, r[2] + 2.0 * pad, r[3] + 2.0 * pad];
+                        let p = json!({"source": "python", "env": env, "symbol": symbol, "rect": rect, "size": size, "font": self.look.main});
+                        match self.s.execute("edu.importDocs", &p) {
+                            Ok(_) => return Some("docs"),
+                            Err(e) => {
+                                self.report.failed.push(format!("{what}: documentation of {symbol} ({env}): {e}"));
+                                format!("the lookup in `{env}` failed: {e}")
+                            }
+                        }
+                    }
+                    None => "no Python environment is marked Default Python (Tools pane)".to_string(),
+                };
+                let text = format!(
+                    "**Documentation of `{symbol}`** ({source}) was not imported: {why}. Insert it with Edu ▸ Documentation, or import the lesson again."
+                );
+                self.markdown(text, r, size, color, None, what).map(|_| "docs_note")
             }
         }
     }

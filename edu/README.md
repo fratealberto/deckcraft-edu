@@ -75,10 +75,12 @@ presentation saved beside it (same name, `.deckcraft`); **AsciiDoc Lessons in a 
 for every lesson under a folder, so a course tree becomes a tree of presentations. Each `==` and
 `===` title is a slide and each `==` a section; text and lists become Markdown text (formulas
 kept), listings and included source files code blocks (`pycode::file[fname=f]` shows only that
-function), `pyexe::` launch buttons, `[.notes]` speaker notes. `cvhelp`/`pyhelp`/`pydoc` become a
-box naming the symbol: replace it with **Import Documentation**. Diagram blocks keep their source
-(draw them with the Diagram pane). Nothing in the lesson runs while importing, pictures on the web
-are not downloaded, and an existing presentation is never overwritten. The status bar says what
+function), `pyexe::` launch buttons, `[.notes]` speaker notes. `cvhelp`/`pyhelp`/`pydoc` become
+documentation pages, looked up with the environment ticked **Default Python** in the Tools pane
+(that interpreter imports the module, as the course's `cvhelp.py` does; `docs: false` or no ticked
+environment leaves a box naming the symbol instead). Diagram blocks keep their source (draw them
+with the Diagram pane). No code of the lesson runs while importing, and an existing presentation
+is never overwritten. The status bar says what
 was left out (videos, HTML blocks) and which files were not found. Pictures on the web are
 downloaded and put in the presentation (`download_pictures: false` keeps them as links); one that
 can't be downloaded (a dead link, a site refusing programs) stays a link and is listed.

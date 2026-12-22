@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; nothing in the lesson is run; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -52,7 +52,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Folder",
             menu: &[],
             shortcut: None,
-            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}, download_pictures?: bool} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
+            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}, download_pictures?: bool, docs?: bool | env} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
             enabled: always,
             run: folder,
             journal: true,
@@ -181,6 +181,8 @@ struct Options {
     given: BTreeMap<String, String>,
     /// Pictures on the web are downloaded into the deck.
     download: bool,
+    /// The Python environment documentation blocks are looked up with.
+    docs: Option<String>,
 }
 
 impl Options {
@@ -190,8 +192,22 @@ impl Options {
             Some(Value::Bool(b)) => *b,
             Some(_) => return Err(bad(cmd, "`download_pictures` must be true or false")),
         };
-        Ok(Options { given: attributes(cmd, p)?, download })
+        // Documentation runs the interpreter the user marked Default Python, never one the lesson
+        // names (D-089); `docs: false` leaves notes, a name picks another environment.
+        let docs = match p.get("docs") {
+            None | Some(Value::Null) | Some(Value::Bool(true)) => default_python(),
+            Some(Value::Bool(false)) => None,
+            Some(Value::String(env)) if !env.trim().is_empty() => Some(env.trim().to_string()),
+            Some(_) => return Err(bad(cmd, "`docs` must be true, false or a Python environment's name")),
+        };
+        Ok(Options { given: attributes(cmd, p)?, download, docs })
     }
+}
+
+/// The user's environment marked Default Python, if any.
+fn default_python() -> Option<String> {
+    let tools = edu_tools::config::load().ok()?;
+    tools.envs.iter().find(|(_, e)| e.default && !e.python.trim().is_empty()).map(|(name, _)| name.clone())
 }
 
 /// Pictures on the web (and slide backgrounds) downloaded into a temporary folder, each address
@@ -269,7 +285,7 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
     s.execute("file.new", &json!({}))?;
     // Saved first, so file-backed blocks and launch buttons have a folder to be relative to.
     s.execute("file.saveAs", &json!({"path": target.to_string_lossy()}))?;
-    let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir, images }, &look);
+    let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir, images, docs: opts.docs.clone() }, &look);
     s.execute("file.save", &json!({}))?;
     report.missing.extend(src.missing);
     report.missing.extend(unloaded);
