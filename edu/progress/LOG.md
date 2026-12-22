@@ -1087,3 +1087,14 @@ Entry format:
 - Checked headless: `/tmp/educheck/am.png` (7 formulas, nothing unset) and the new demo slide 14
   (`/tmp/educheck/demo14.png`, generated into `/tmp/educheck/demo-test/` so the preview's demo stays
   matched to its build). Refs: F7a, D-043, D-078, P3.3b.
+
+## 2026-12-22 — Crash: Markdown text shorter than its window
+- Found during the GUI check of the Formulas select: inserting a short Markdown text closed the app
+  a frame later. Crash log (`<XDG_CONFIG_HOME>/deckcraft/logs/crash-*.log`, has the backtrace):
+  `f64::clamp` in `edu_ui::scroll::extent`. `(max >= 1.0).then_some(Extent { pos:
+  scroll.clamp(0.0, max), … })` builds its argument even when the condition is false, so a
+  negative `max` panicked. Now `then(|| …)` in a pure `text_extent`, with a test that fails
+  with the old code. Present since UX24, so in the 78ee3ee8 previews too.
+- GUI check done: Markdown pane shows **Formulas** (ComboBox, Automatic → AsciiMath after
+  `edu.updateMarkdown {math: "asciimath"}`), `$xy$` typeset as AsciiMath, a bad `math` value is
+  refused with its message. Refs: F7b, UX24, D-078.

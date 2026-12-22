@@ -22,6 +22,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   Decrease Font Size buttons. "Step through highlights in the show" is now **Animate highlights**.
 
 ### Fixed
+- The app closed with an internal error when a Markdown text or documentation page was shorter
+  than its box (the scroll bar's range was computed even when there was nothing to scroll).
 - Formulas: a system of equations in `\left\{ \begin{aligned} … \end{aligned} \right.` aligns on
   its `=` signs; `\left[ … \right]` and `\left\langle … \right\rangle` grow with their content.
 - **Embed Tools in Presentation** no longer removes the presentation's tools that are not in

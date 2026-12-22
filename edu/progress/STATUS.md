@@ -120,15 +120,8 @@ web, demo with 13 slides + the two embedded-tools variants; `demo/README.txt` up
 is testing them and collecting more feedback. Since then: `10a0e54d` (systems of equations align
 on relations; `\left…\right` delimiters grow) and **P3.3b AsciiMath** (`edu-math::asciimath`,
 Markdown markers and math fences, element/preset `math` setting, D-078), both not yet in a preview.
-0. **First on resume — crash found 2026-12-22 (not fixed yet):** GUI check of the Markdown pane's
-   new **Formulas** select: `deckcraft --sample --control 7990`, then
-   `edu.insertMarkdown {"text":"Product $xy$ and stem:[sqrt x]","rect":[100,150,500,120]}` answered,
-   and a few frames later the app died: `panic … f64 clamp: min > max (min = 0.0, max = -81.1)`
-   (log `/tmp/educheck/app.log`, through `deckcraft_engine::guard`, then a crash). Not one of the
-   `clamp(0.0, …)` calls in `edu-*` (those guard with `.max(0.0)`); look for a clamp whose upper
-   bound can go negative (pane/field widths, overlay, scroll bar, `fields::size`, upstream widgets
-   fed by Edu code). Reproduce, add a failing test where possible, fix, then finish the GUI check
-   (access tree: "Formulas" select). The Formulas select itself is not GUI-checked yet.
+0. Crash fixed 2026-12-22 (`edu_ui::scroll::text_extent`: `then_some` evaluated a `clamp` with a
+   negative max for a text shorter than its window). It is in the 78ee3ee8 previews: rebuild them.
 1. Next preview rebuild: `git -C /tmp/educheck/wt checkout --detach <HEAD>` then
    `/tmp/educheck/rebuild-all.sh` (rm-before-cp; the demo generator `/tmp/educheck/gen/gen_demo.py`
    now has slide 14 "AsciiMath, systems, matrices"; `DEMO_DECK=…` writes elsewhere for a test).

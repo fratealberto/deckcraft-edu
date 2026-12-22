@@ -130,8 +130,14 @@ fn extent(doc: &Presentation, cx: &Context, shape: &Shape) -> Option<Extent> {
             h
         }
     };
-    let max = content - view.height_pt;
-    (max >= 1.0).then_some(Extent { pos: view.scroll_pt.clamp(0.0, max), max, window: view.height_pt, content, code: false })
+    text_extent(view.scroll_pt, view.height_pt, content)
+}
+
+/// A text's scroll range, when it is taller than its window. `then` (not `then_some`): the
+/// `Extent` is built only when there is a range, since `clamp` panics on a negative `max`.
+fn text_extent(scroll: f64, window: f64, content: f64) -> Option<Extent> {
+    let max = content - window;
+    (max >= 1.0).then(|| Extent { pos: scroll.clamp(0.0, max), max, window, content, code: false })
 }
 
 /// The command and parameters that save position `pos` of element `id`.
@@ -385,5 +391,17 @@ pub(crate) fn frame(app: &mut SlideApp) {
         let _ = app.session.execute("slide.go", &json!({"index": slide}));
         let (cmd, params) = command(&m);
         let _ = app.session.execute(cmd, &params);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_shorter_than_its_window_has_no_bar_and_a_longer_one_keeps_its_position_in_range() {
+        assert!(text_extent(0.0, 120.0, 40.0).is_none());
+        let e = text_extent(500.0, 120.0, 300.0).unwrap();
+        assert!(e.pos <= e.max && e.max < e.content);
     }
 }
