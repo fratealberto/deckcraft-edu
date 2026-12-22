@@ -937,3 +937,18 @@ Entry format:
   `trust.json` written, no `tools.toml`; restart → no bar; Embed keeps the entry and the trust;
   Forget → bar back (access tree). Test: remembered across documents, forget, remember off, embed
   keeps. Refs: F4c, D-070, UX21.
+
+## 2026-12-22 — UX22 edit and re-run code in the slide show
+- `edu-ui/src/show_code.rs`: in `show::overlay` each visible code block (same timeline check as
+  launch buttons) is an `ui.interact(Sense::click)` target named "Edit code <label>"; click or
+  Tab + Enter opens a `TextField` (as `overlay.rs`, code inks) in a scaled `egui::Area` layer
+  (block font pt × view px/pt ÷ 13, clamped 1–4) with Run (Ctrl+Enter) and Done (Esc) in its
+  top corner. Ops are queued; `frame` applies them with `slide.go` + `edu.updateCode` / `edu.run`
+  (quiet `session.execute`); a run blocked by untrusted deck tools asks through the console's
+  request (`repl::Retry::Code`). The first update records the original text. At the show's end
+  (`app.show` goes None) originals are restored and a Notice bar offers **Keep the Changes**.
+- Checked in the app (demo slide 2, preview Linux config): click opens the field, the slide does
+  not advance; added `, 100` → Ctrl+Enter → console `mean = 14.55…, max = 100`; Esc closes the
+  field and the show stays; show.end → code back to the original, console output kept, bar →
+  Keep → code with 100. Tab focuses "Edit code code#1", Enter opens the field. No unit test: the
+  logic is UI glue over tested commands. Refs: F5h, D-071, UX22.

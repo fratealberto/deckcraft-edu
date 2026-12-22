@@ -58,6 +58,7 @@ mod overlay;
 mod pane;
 mod repl;
 pub mod show;
+mod show_code;
 mod tab;
 mod tabs;
 mod tools_pane;
@@ -95,6 +96,7 @@ fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craf
     overlay::canvas(app, ui, space);
     labels::canvas(app, ui, space);
     trust_bar::canvas(app, ui, space);
+    show_code::canvas(app, ui, space);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
@@ -102,6 +104,7 @@ fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     tabs::frame(app);
     console::frame(app);
     launch::frame(app);
+    show_code::frame(app);
     tools_pane::frame(app);
     fit::frame(app);
 }

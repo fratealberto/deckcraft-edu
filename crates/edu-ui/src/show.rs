@@ -124,6 +124,7 @@ pub(crate) fn overlay(ui: &mut egui::Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         return;
     }
     crate::launch::show_overlay(ui, view, f);
+    crate::show_code::overlay(ui, view, f);
     crate::repl::show_overlay(ui, view, f);
     crate::console::paint_bands(ui, view, &crate::console::error_bands(f.doc, f.state.slide));
     let shown =

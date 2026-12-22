@@ -69,6 +69,8 @@ enum Source {
 pub(crate) enum Retry {
     /// Launch button `id` of document `uid`.
     Launch(u64, u32),
+    /// Running code block `id` of document `uid` in the show.
+    Code(u64, u32),
     Repl,
 }
 
@@ -380,6 +382,7 @@ fn trust_buttons(ui: &mut Ui, f: &ShowFrame<'_>, strip: Rect, retry: Retry, noti
     }
     match retry {
         Retry::Launch(uid, id) => *LAUNCH_RETRY.lock().unwrap_or_else(PoisonError::into_inner) = Some((uid, id)),
+        Retry::Code(uid, id) => crate::show_code::run_later(uid, f.state.slide, id),
         Retry::Repl => start_repl(ui, f, notice_key, focus_key, now),
     }
 }

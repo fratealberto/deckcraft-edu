@@ -110,7 +110,7 @@
 - Windows note: the Windows app reads `%APPDATA%\deckcraft-edu\tools.toml`, separate from WSL's `~/.config/deckcraft-edu/tools.toml` (README).
 ## Preview feedback 3 (author, 2026-12-22)
 - [x] UX21 (2026-12-22; `edu-console/src/trust.rs`, `edu-ui/src/trust_bar.rs`, craft `Notice` bar; the bar is also the editor's ask, the show keeps `repl::ask_trust`; Embed keeps the deck's entries the user lacks) Deck tools trust like Office macros: message bar on open with the commands and **Enable**; trust remembered per deck-copy hash in `trust.json` beside `tools.toml` (nothing written to `tools.toml`); setting "Remember trusted presentations" and **Forget Trusted Presentations**; Run Code in the editor asks too (F4c, D-070)
-- [ ] UX22 Edit and re-run code blocks in the show: click (or Tab + Enter) opens an edit field on the block, Esc closes, Run control/key re-runs; console and figures update; keep-or-discard dialog when the show ends, temporary by default (F5h, D-071)
+- [x] UX22 (2026-12-22; `edu-ui/src/show_code.rs`; as built: originals restored at the show's end, the bar re-applies, D-071) Edit and re-run code blocks in the show: click (or Tab + Enter) opens an edit field on the block, Esc closes, Run control/key re-runs; console and figures update; keep-or-discard dialog when the show ends, temporary by default (F5h, D-071)
 
 ## Phase 5 — Library documentation (F6)
 - [x] P5.1 Freeze doc bundle v1 (FORMATS.md §4, with sections) with a sample bundle (`edu/examples/docs-sample`; provisional, D-058)

@@ -833,4 +833,10 @@ Date: 2026-12-22 · Refs: F5, F5h, UX22
   asks whether to keep the changes. Discard (the default, also on Esc) restores the originals.
   Console output and figures from show runs stay, like any run.
 - Trigger: a click on the block (the author's choice); keyboard reaches it with Tab + Enter.
+- 2026-12-22 (as built): the end-of-show question is a bar in the editor, and the originals are
+  restored *before* it is answered; **Keep the Changes** writes the show's text again. So a deck
+  saved without an answer keeps its original code, and the bar can simply be closed. Blocks are
+  egui widgets that sense clicks, so the show's own click does not advance on them (on an
+  interactive block, keys still step the highlights). The field is drawn in an `egui::Area` whose
+  layer is scaled (`set_transform_layer`) to the block's code size, so it reads like the slide.
 

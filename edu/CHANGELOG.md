@@ -23,6 +23,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Edit code during the slide show**: click a code block (or Tab to it and press Enter) to edit
+  it on the slide; **Run** (Ctrl+Enter) runs the new code and the console and figures update;
+  **Done** (Esc) closes the field. Show edits are temporary: at the end of the show the code is
+  put back and a bar offers **Keep the Changes**.
 - **Presentation tools, like Office macros**: a presentation that carries tools you don't have
   opens with a bar over the slide that lists the commands they run, with **Enable Tools** and
   **Review**. Enabling uses them for that presentation only (nothing is written to your
