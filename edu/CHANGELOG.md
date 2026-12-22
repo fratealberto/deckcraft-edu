@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Run buttons**: a round ▶ on each code block in the slide show runs it without opening the
+  edit field; a ▶ on a console runs its block again; editing a code block on the slide (double-
+  click) shows a ▶ beside the field that applies the text and runs it.
 - **Edit code during the slide show**: click a code block (or Tab to it and press Enter) to edit
   it on the slide; **Run** (Ctrl+Enter) runs the new code and the console and figures update;
   **Done** (Esc) closes the field. Show edits are temporary: at the end of the show the code is

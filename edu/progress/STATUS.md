@@ -123,7 +123,7 @@ trusted like Office macros: bar on open, `trust.json`, Tools pane ▸ Trusted pr
 keeps the deck's entries the user lacks). Next: **UX22**.
 **UX22 done** (edit + re-run code in the show, keep/discard at the end).
 **Now (author 2026-12-22): UX23 run buttons, then UX24 scroll bars** (F5i, F7b, D-072). Sub-steps:
-a. [ ] UX23: ▶ on blocks in the show (`show_code.rs`, queued run), Run beside the editor field
+a. [x] UX23: ▶ on blocks in the show (`show_code.rs`, queued run), Run beside the editor field
    (`overlay.rs`, applies the text then `edu.run`), ▶ on consoles in the show (`edu.run` on the console id).
 b. [ ] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scrollElement` (code:
    first_line; markdown/docs: scroll_pt; clamp), tests.

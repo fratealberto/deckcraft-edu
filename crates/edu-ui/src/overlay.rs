@@ -231,12 +231,38 @@ pub(crate) fn canvas(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace)
             ui.ctx().request_repaint();
         }
     }
+    // Code blocks get a Run button over the field's corner (UX23): it applies the text and runs it.
+    if e.command == "edu.updateCode" {
+        let (run, over) = run_button(ui, rect);
+        busy |= over;
+        if run {
+            apply(app, &e);
+            e.original = e.text.clone();
+            if let Err(err) = app.run("edu.run", json!({"id": e.id})) {
+                app.set_status(err);
+            }
+        }
+    }
     if out.escaped || (out.text_lost_focus && !busy) {
         *editing() = None;
         apply(app, &e);
     } else {
         *editing() = Some(e);
     }
+}
+
+/// A round ▶ Run button right of the field's top, in a layer of its own so a click on it never
+/// reaches the slide: (pressed, pointer over it). The field may lose the focus to it; the
+/// caller keeps editing while the pointer is over it.
+fn run_button(ui: &mut egui::Ui, field: egui::Rect) -> (bool, bool) {
+    let side = 34.0;
+    let at = egui::pos2(field.right() + 12.0, field.top() + 28.0);
+    let inner = egui::Area::new(egui::Id::unique("edu.code.run_button")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(side, side), egui::Sense::hover());
+        crate::show_code::run_badge(ui, rect, (0, 0), tl!("Run Code"))
+    });
+    let over = ui.ctx().pointer_hover_pos().is_some_and(|p| inner.response.rect.expand(2.0).contains(p));
+    (inner.inner, over)
 }
 
 /// Note where the field's text widget is (the focused egui text widget) and what is selected in it.

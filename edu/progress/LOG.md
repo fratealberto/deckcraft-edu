@@ -958,3 +958,13 @@ Entry format:
   variants `edu-demo-tools-{windows,linux}.deckcraft` (tools embedded with `edu.embedToolsFrom`
   from the preview configs, made headless with a temporary `XDG_CONFIG_HOME`); README.txt explains
   how to try UX21 and UX22.
+
+## 2026-12-22 — UX23 run buttons
+- Show: `show_code::run_badge` (round ▶ in the launch buttons' colours, `ui.interact` click +
+  Enter when focused, named "Run code#1" / "Run again con#1") inside each code block's
+  (runnable language) and console's top-right corner; queues `Op{run}` (`edu.run` takes a
+  console id too). Editor: the on-slide code field gets the same ▶ right of its top, in an
+  `egui::Area` (Foreground) so the canvas never sees the click; it applies the text, then
+  `edu.run`. craft's quiet `IconButton` was nearly invisible over a slide, hence the painted face.
+- Checked in the app: show ▶ on block → new run, slide unchanged, no field; ▶ on console → run
+  again; editor ▶ → text applied and run. Refs: F5i, D-072, UX23.

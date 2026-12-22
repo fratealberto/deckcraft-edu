@@ -136,11 +136,24 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     let timeline = deckcraft_anim::ShowState::timeline(f.doc, f.state.slide);
     let (plays, stamps) = (f.state.trigger_plays(), f.state.trigger_stamps());
     for shape in &slide.shapes {
-        let Some(data) = code_of(shape) else { continue };
+        let data = code_of(shape);
+        let console = is_console(shape);
+        if data.is_none() && !console {
+            continue;
+        }
         let a = timeline.state_ordered(shape.id, None, f.state.step, 0.0, &plays, &stamps);
         let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0) else { continue };
         let rect = screen_rect(view, x);
         let id = shape.id.0;
+        let label = crate::labels::label_of(shape);
+        let Some(data) = data else {
+            // A console runs its block again (UX23).
+            if run_badge(ui, rect, (f.doc_uid, id), &format!("{} {label}", tl!("Run again"))) {
+                s.queue.push(Op { uid: f.doc_uid, slide: f.state.slide, id, text: None, run: true });
+            }
+            paint_notice(ui, s, id, rect, now);
+            continue;
+        };
         if let Some(mut e) = s.edit.take_if(|e| e.id == id) {
             let (run, done) = field(ui, rect, &mut e);
             if run || done {
@@ -155,7 +168,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             }
         } else {
             let response = ui.interact(rect, egui::Id::unique("edu.show.code").with((f.doc_uid, id)), egui::Sense::click());
-            let name = format!("{} {}", tl!("Edit code"), crate::labels::label_of(shape));
+            let name = format!("{} {label}", tl!("Edit code"));
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
             let enter = response.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
             if response.has_focus() {
@@ -178,23 +191,12 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
                     font_px: font_px(f.doc, &data, rect.width() / x.w.max(1.0) as f32),
                 });
             }
-        }
-        // A run that could not start, under its block for a while.
-        if s.notice.as_ref().is_some_and(|(nid, ..)| *nid == id) {
-            let until = s.notice.as_mut().map_or(now, |n| *n.2.get_or_insert(now + 6.0));
-            let text = s.notice.as_ref().map(|n| n.1.clone()).unwrap_or_default();
-            if now > until {
-                s.notice = None;
-            } else {
-                let painter = ui.painter();
-                let ink = ui.visuals().error_fg_color;
-                let galley = painter.layout(text, egui::FontId::proportional(16.0), ink, rect.width().max(300.0));
-                let at = egui::pos2(rect.min.x, rect.max.y + 44.0);
-                painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(6.0), 4.0, ui.visuals().extreme_bg_color);
-                painter.galley(at, galley, ink);
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            // Its own button, on top of the block: runs without opening the field (UX23).
+            if runnable(&data) && run_badge(ui, rect, (f.doc_uid, id), &format!("{} {label}", tl!("Run"))) {
+                s.queue.push(Op { uid: f.doc_uid, slide: f.state.slide, id, text: None, run: true });
             }
         }
+        paint_notice(ui, s, id, rect, now);
     }
     // The block went away (an animation hid it): apply what was typed.
     if let Some(e) = s.edit.take_if(|e| !slide.shapes.iter().any(|x| x.id.0 == e.id)) {
@@ -210,6 +212,63 @@ fn font_px(doc: &deckcraft_engine::model::Presentation, data: &CodeData, px_per_
 
 /// The window's monospace size, which the field is drawn at before scaling.
 const FIELD_PX: f32 = 13.0;
+
+/// A run that could not start, under its element for a while.
+fn paint_notice(ui: &Ui, s: &mut State, id: u32, rect: Rect, now: f64) {
+    if !s.notice.as_ref().is_some_and(|(nid, ..)| *nid == id) {
+        return;
+    }
+    let until = s.notice.as_mut().map_or(now, |n| *n.2.get_or_insert(now + 6.0));
+    let text = s.notice.as_ref().map(|n| n.1.clone()).unwrap_or_default();
+    if now > until {
+        s.notice = None;
+        return;
+    }
+    let painter = ui.painter();
+    let ink = ui.visuals().error_fg_color;
+    let galley = painter.layout(text, egui::FontId::proportional(16.0), ink, rect.width().max(300.0));
+    let at = egui::pos2(rect.min.x, rect.max.y + 44.0);
+    painter.rect_filled(Rect::from_min_size(at, galley.size()).expand(6.0), 4.0, ui.visuals().extreme_bg_color);
+    painter.galley(at, galley, ink);
+    ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+}
+
+fn is_console(shape: &Shape) -> bool {
+    element::read(shape).ok().flatten().is_some_and(|e| e.kind == edu_console::kind::KIND)
+}
+
+/// Whether a block names a language a runner could take (plain text has none).
+fn runnable(data: &CodeData) -> bool {
+    !matches!(data.language.as_str(), "" | "text" | "plain" | "plaintext")
+}
+
+/// A ▶ button inside the element's top-right corner, named `name`, in the launch buttons' colours
+/// so it reads on any slide; true when clicked, or on Enter while it has the focus.
+pub(crate) fn run_badge(ui: &mut Ui, rect: Rect, salt: (u64, u32), name: &str) -> bool {
+    // A small rect is the button itself; a large one is the element it sits in.
+    let side = if rect.width() < 60.0 { rect.width() } else { (rect.height() * 0.12).clamp(28.0, 44.0) };
+    let at = if rect.width() < 60.0 { rect } else { Rect::from_min_size(egui::pos2(rect.max.x - side - 8.0, rect.min.y + 8.0), vec2(side, side)) };
+    let response = ui.interact(at, egui::Id::unique("edu.show.code.badge").with(salt), egui::Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    let [r, g, b] = edu_console::launch::FACE;
+    let [lr, lg, lb] = edu_console::launch::LABEL;
+    let face = egui::Color32::from_rgb(r, g, b);
+    let face = if response.hovered() { face.gamma_multiply(1.2) } else { face };
+    let painter = ui.painter();
+    painter.circle_filled(at.center(), side / 2.0, face);
+    let c = at.center();
+    let t = side * 0.22;
+    let tri = vec![egui::pos2(c.x - t * 0.8, c.y - t), egui::pos2(c.x - t * 0.8, c.y + t), egui::pos2(c.x + t, c.y)];
+    painter.add(egui::Shape::convex_polygon(tri, egui::Color32::from_rgb(lr, lg, lb), egui::Stroke::NONE));
+    if response.has_focus() {
+        painter.circle_stroke(at.center(), side / 2.0 + 3.0, egui::Stroke::new(3.0, ui.visuals().selection.bg_fill));
+    }
+    let enter = response.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+    if response.hovered() {
+        response.clone().on_hover_text(name);
+    }
+    response.clicked() || enter
+}
 
 /// The edit field over the block, with Run and Done in its top corner: (run, done). The field is
 /// laid out at the window's text size in its own layer, scaled to the block's code size, so

@@ -113,7 +113,7 @@
 - [x] UX22 (2026-12-22; `edu-ui/src/show_code.rs`; as built: originals restored at the show's end, the bar re-applies, D-071) Edit and re-run code blocks in the show: click (or Tab + Enter) opens an edit field on the block, Esc closes, Run control/key re-runs; console and figures update; keep-or-discard dialog when the show ends, temporary by default (F5h, D-071)
 
 ## Preview feedback 4 (author, 2026-12-22)
-- [ ] UX23 Run buttons: ▶ on a code block in the show, Run beside the editor's on-slide field, ▶ run again on a console in the show (F5i, D-072)
+- [x] UX23 (2026-12-22; `show_code::run_badge`, `overlay::run_button`) Run buttons: ▶ on a code block in the show, Run beside the editor's on-slide field, ▶ run again on a console in the show (F5i, D-072)
 - [ ] UX24 (= P5.5, extended to code blocks) Scroll bars: `edu.scrollElement` (code by lines, Markdown/docs by `view.scroll_pt`); editor bar + wheel (saved); show bar + wheel + keys after Tab (not saved) (F7b, D-072)
 
 ## Phase 5 — Library documentation (F6)
