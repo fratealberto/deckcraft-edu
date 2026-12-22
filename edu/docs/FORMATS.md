@@ -61,8 +61,15 @@ Unknown keys are kept. An element naming a preset the deck doesn't have is refus
 
 `tools` (D-056): a copy of the `tools.toml` entries the deck's consoles and launch buttons use,
 `{ "envs": { "<name>": {…} }, "runners": { "<name>": {…} } }`, each entry as in `tools.toml`
-(§3). Written by `edu.embedTools`; never run directly: `edu.importTools` copies chosen entries
-into the user's file after confirmation.
+(§3). Written by `edu.embedTools` (entries the user lacks are kept) and `edu.embedToolsFrom`.
+Runs use the copy's entries the user lacks only once the user enabled them (D-070);
+`edu.importTools` copies chosen entries into the user's file after confirmation.
+
+`trust.json` (D-070), beside the user's `tools.toml`: presentations whose tools the user enabled,
+`{ "remember": true, "decks": ["sha256:<hex>", …] }`. Each hash is SHA-256 of the deck's `tools`
+copy as compact JSON with sorted keys and empty sections left out, so the same entries in any
+deck are trusted and a changed copy asks again. `remember: false` keeps enabling for the session
+only (and empties `decks`). No file path is stored.
 
 `symbol` selection (Python, v1): `def`/`class` with that name at any nesting level, including
 decorators and docstring, up to the next line with smaller or equal indentation. Blank and comment

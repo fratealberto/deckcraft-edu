@@ -28,6 +28,7 @@ pub mod kind;
 pub mod launch;
 pub mod repl;
 mod tools;
+pub mod trust;
 
 pub use command::{finished, run_of, status};
 

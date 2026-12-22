@@ -918,3 +918,22 @@ Entry format:
   `config/tools-linux.toml` (+ `config/xdg/` for a trial without touching the user's file). Both
   parsed by `edu.tools`; the Linux one finds the D: docsets. Re-ran slide 11 in the preview app:
   the figure is replaced in place, "Used by: con#2, fig#1".
+
+## 2026-12-22 — UX21 deck tools trusted like Office macros
+- Docs first (75345931): VISION F4c/F5h, ROADMAP "Preview feedback 3" UX21/UX22, D-070/D-071.
+- `edu-console/src/trust.rs`: `trust.json` beside `tools.toml` (remember flag + SHA-256 of trusted
+  copies, via `edu_code::file::hash`; `DefaultHasher` is not stable across builds), reloaded when the
+  config path changes (tests). `deck_tools`: trust = session map or remembered hash; hash ignores
+  empty sections; new `edu.trustSettings {remember?, forget?}`; `trust()` returns the save error,
+  reported as `warning`.
+- `edu-ui/src/trust_bar.rs`: craft `Notice` in `NoticeLayout::Bar` over the canvas (canvas hook),
+  Warn tone, commands as lines, **Enable Tools** / **Review** / close (session); `pending` cached 1 s
+  (it reads `tools.toml`). The open-time status line is skipped while the bar shows. Tools pane
+  section **Trusted presentations** (checkbox, count, Forget).
+- Bug found while testing: **Embed** rebuilt the copy only from the user's `tools.toml`, so on a PC
+  without the deck's tools it erased them. Now it starts from the copy and keeps what the user lacks
+  (`kept` in the result). Probably what the author hit ("embed needs my system config").
+- Checked in the app with an empty config: bar shown with `py-course: python3 {file}`; Enable →
+  `trust.json` written, no `tools.toml`; restart → no bar; Embed keeps the entry and the trust;
+  Forget → bar back (access tree). Test: remembered across documents, forget, remember off, embed
+  keeps. Refs: F4c, D-070, UX21.

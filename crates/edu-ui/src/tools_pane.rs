@@ -257,6 +257,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     Text::new(format!("{} {path}", tl!("Settings file:"))).shade(Shade::Muted).show(ui);
     crate::fields::section(ui, tl!("Your Tools"), "edu.tools.user", true, |ui| user_tools(app, ui, &mut draft, &tools));
     crate::fields::section(ui, tl!("This presentation's tools"), "edu.tools.deck", true, |ui| deck_section(app, ui, &mut draft));
+    crate::fields::section(ui, tl!("Trusted presentations"), "edu.tools.trust", false, |ui| trust_section(app, ui));
     ui.data_mut(|d| d.insert_temp(key, draft));
 }
 
@@ -408,6 +409,10 @@ fn deck_section(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
                 let names: Vec<String> = list(&r, "runners").into_iter().chain(list(&r, "envs")).collect();
                 let unknown = list(&r, "unknown");
                 let mut note = format!("{} {}", tl!("Embedded:"), if names.is_empty() { "-".to_string() } else { names.join(", ") });
+                let kept = list(&r, "kept");
+                if !kept.is_empty() {
+                    note.push_str(&format!(" · {} {}", tl!("kept from the presentation:"), kept.join(", ")));
+                }
                 if !unknown.is_empty() {
                     note.push_str(&format!(" · {} {}", tl!("not in your tools.toml:"), unknown.join(", ")));
                 }
@@ -525,6 +530,27 @@ fn from_file(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft) {
     }
 }
 
+/// Whether enabled presentation tools are remembered, and forgetting them (D-070).
+fn trust_section(app: &mut SlideApp, ui: &mut Ui) {
+    let Ok(state) = app.run("edu.trustSettings", json!({})) else { return };
+    let remember = state["remember"].as_bool().unwrap_or(true);
+    if let Some(on) =
+        Checkbox::new(Bind::given(remember)).label(Word::plain(tl!("Remember presentations whose tools I enable"))).show(ui).events.committed()
+        && let Err(e) = app.run("edu.trustSettings", json!({"remember": *on}))
+    {
+        app.set_status(e);
+    }
+    Text::new(tl!("Off: every presentation asks again at each opening.")).shade(Shade::Muted).show(ui);
+    let n = state["remembered"].as_u64().unwrap_or(0);
+    Text::new(format!("{} {n}", tl!("Presentations remembered:"))).show(ui);
+    if Button::new(tl!("Forget Trusted Presentations")).enabled(n > 0).show(ui).clicked() {
+        match app.run("edu.trustSettings", json!({"forget": true})) {
+            Ok(_) => app.set_status(tl!("Every presentation will ask again before using its tools.")),
+            Err(e) => app.set_status(e),
+        }
+    }
+}
+
 /// Once per opened presentation: say so when it carries tools the user lacks.
 pub(crate) fn frame(app: &mut SlideApp) {
     static SEEN: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
@@ -536,7 +562,12 @@ pub(crate) fn frame(app: &mut SlideApp) {
         }
         seen.push(uid);
     }
+    // Tools still to enable have their own bar over the slide (`trust_bar`).
+    let pending = app.session.active().is_some_and(|d| !edu_console::deck_tools::pending(d.uid, &d.doc).is_empty());
     let Ok(r) = app.run("edu.deckTools", json!({})) else { return };
+    if pending {
+        return;
+    }
     let missing: Vec<String> = r["entries"].as_array().into_iter().flatten().filter(|e| e["state"] != "same").map(|e| text(e, "name")).collect();
     if !missing.is_empty() {
         app.set_status(format!(

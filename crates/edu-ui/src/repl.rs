@@ -369,10 +369,13 @@ fn trust_buttons(ui: &mut Ui, f: &ShowFrame<'_>, strip: Rect, retry: Retry, noti
     if i == 2 {
         return;
     }
-    edu_console::deck_tools::trust(f.doc_uid, f.doc);
+    let mut failed = edu_console::deck_tools::trust(f.doc_uid, f.doc).err();
     if i == 1
         && let Err(e) = edu_console::deck_tools::copy_missing(f.doc)
     {
+        failed = Some(e);
+    }
+    if let Some(e) = failed {
         ui.data_mut(|d| d.insert_temp(notice_key, (e, now)));
     }
     match retry {

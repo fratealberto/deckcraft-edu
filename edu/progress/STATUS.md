@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-21 evening (preview feedback 2 done; previews at 8cf35c60) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21 done; UX22 next; previews at 8cf35c60) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -118,19 +118,9 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**Paused 2026-12-22 (author had to leave) — nothing uncommitted.** Two new requests from the author,
-answers already given (AskUserQuestion, 2026-12-22); first record them with `/edu-feature`
-(VISION new IDs, ROADMAP UX21/UX22, DECISIONS D-070/D-071), then implement:
-A. **UX21 deck tools without tools.toml, Office-macro style** (F4, C5). Today a deck's embedded
-   tools need `edu.trustDeckTools` per session, found only at the bottom of the Tools pane
-   (`edu-console/src/deck_tools.rs` keeps trust in a session map `trusted()` keyed by doc uid +
-   hash of the copy). Author: "conferma una volta, ma consenti di disabilitare al riavvio come per
-   le macro di Excel/Office". Plan: a message bar on open when the deck carries tools the user
-   lacks (commands listed, **Enable**); the confirmation is remembered per deck copy hash in a
-   trust store beside `tools.toml` (like `look.json`), a changed copy asks again; nothing written to
-   tools.toml; a setting turns remembering off (ask at every open) and a button forgets trusted
-   presentations. The run-time ask in the show already exists (`repl::ask_trust`); add it to Run
-   Code in the editor too.
+**2026-12-22:** requirements recorded (F4c, F5h, D-070, D-071). **UX21 done** (deck tools
+trusted like Office macros: bar on open, `trust.json`, Tools pane ▸ Trusted presentations; Embed
+keeps the deck's entries the user lacks). Next: **UX22**.
 B. **UX22 edit and re-run code blocks during the slide show** (F5). Author: click on the block
    opens an edit field on it (Tab + Enter by keyboard), Esc closes, a Run control (and a key)
    re-runs it, console and figures update; at the end of the show a dialog asks whether to keep

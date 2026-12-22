@@ -5,7 +5,8 @@
 //! still runs on another computer, the deck can carry a copy of those entries:
 //! - `edu.embedTools` copies the entries the deck's consoles and launch buttons use (with the
 //!   environments their runners default to) from the user's file into the deck's Edu settings
-//!   (`EDU_SETTINGS` → `tools`), as one undo step.
+//!   (`EDU_SETTINGS` → `tools`), as one undo step. Entries already in the copy are replaced by
+//!   the user's of the same name and otherwise kept, so embedding never loses a deck's tool.
 //! - `edu.deckTools` lists the copy, each entry marked `missing` (the user has no entry of that
 //!   name), `same` or `different`, with the command line it would run.
 //! - `edu.importTools {entries, confirm: true}` writes chosen entries of the copy into the user's
@@ -14,8 +15,10 @@
 //!   program that will run on this computer (C5).
 //!
 //! - `edu.trustDeckTools {confirm: true, copy?: bool}` lets runs use the copy's entries the
-//!   user lacks, for this open document while the app runs (D-059), after the user has seen
-//!   their commands; with `copy` they are also written into the user's `tools.toml`.
+//!   user lacks, for this deck only (D-059, D-070), after the user has seen their commands;
+//!   nothing is written to `tools.toml` unless `copy` asks for it. The choice is remembered in
+//!   `trust.json` ([`crate::trust`]) so the same copy is trusted at the next open.
+//! - `edu.trustSettings {remember?: bool, forget?: true}` reads or changes that memory.
 //!
 //! - `edu.embedToolsFrom {path, confirm?}` reads another `tools.toml` (a colleague's, the
 //!   course's) and adds all its entries to the deck's copy, replacing entries of the same name;
@@ -25,7 +28,7 @@
 //!
 //! Runs read [`tools_for`]: the user's file, plus, once the deck is trusted, the copy's entries
 //! the user lacks (the user's entry wins on a name both have: it has this computer's paths). A
-//! changed copy needs a new confirmation. Without `tools.toml` the trusted copy is enough.
+//! changed copy (another SHA-256) needs a new confirmation. Without `tools.toml` the trusted copy is enough.
 //!
 //! ## Libraries used and why
 //! `edu-core` settings (the deck-level tag), `edu-tools` (types, edit, save).
@@ -35,7 +38,6 @@
 //!   every time.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::hash::{Hash, Hasher};
 use std::sync::{Mutex, PoisonError};
 
 use deckcraft_engine::cmd::{CommandSpec, always, has_doc};
@@ -56,6 +58,7 @@ const LIST: &str = "edu.deckTools";
 const IMPORT: &str = "edu.importTools";
 const TRUST: &str = "edu.trustDeckTools";
 const FROM: &str = "edu.embedToolsFrom";
+const SETTINGS: &str = "edu.trustSettings";
 /// The key of the copy in the deck's Edu settings.
 const KEY: &str = "tools";
 
@@ -66,7 +69,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Embed Tools in Presentation",
             menu: &[],
             shortcut: None,
-            params: "{} → {runners: [name], envs: [name], unknown: [name]} (copies the entries the deck uses from tools.toml into the deck)",
+            params: "{} → {runners: [name], envs: [name], kept: [name], unknown: [name]} (copies the entries the deck uses from tools.toml into the deck; the deck's own entries you lack are kept)",
             enabled: has_doc,
             run: embed,
             journal: true,
@@ -99,9 +102,20 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Use Presentation Tools",
             menu: &[],
             shortcut: None,
-            params: "{confirm: true, copy?: bool} → {trusted: [name], imported?: [name]} (runs may use the presentation's tools you lack, for this open presentation; copy also writes them into tools.toml)",
+            params: "{confirm: true, copy?: bool} → {trusted: [name], imported?: [name], warning?} (runs may use the presentation's tools you lack, for this presentation only, remembered unless edu.trustSettings turned that off; copy also writes them into tools.toml)",
             enabled: has_doc,
             run: trust_cmd,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: SETTINGS,
+            label: "Trusted Presentations",
+            menu: &[],
+            shortcut: None,
+            params: "{remember?: bool, forget?: true} → {remember, remembered, forgotten?} (whether enabled presentation tools are remembered across restarts; forget empties the list)",
+            enabled: always,
+            run: settings_cmd,
             journal: false,
             undoable: false,
         },
@@ -119,17 +133,24 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-/// Document uid → hash of the copy the user agreed to use.
-static TRUSTED: Mutex<BTreeMap<u64, u64>> = Mutex::new(BTreeMap::new());
+/// Document uid → hash of the copy the user agreed to use while the app runs.
+static TRUSTED: Mutex<BTreeMap<u64, String>> = Mutex::new(BTreeMap::new());
 
-fn trusted() -> std::sync::MutexGuard<'static, BTreeMap<u64, u64>> {
+fn trusted() -> std::sync::MutexGuard<'static, BTreeMap<u64, String>> {
     TRUSTED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn hash(copy: &Map<String, Value>) -> u64 {
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    Value::Object(copy.clone()).to_string().hash(&mut h);
-    h.finish()
+/// The copy's hash, the same for the same entries (an empty section counts as none).
+fn hash(copy: &Map<String, Value>) -> String {
+    let mut copy = copy.clone();
+    copy.retain(|_, v| v.as_object().is_none_or(|m| !m.is_empty()));
+    edu_code::file::hash(&Value::Object(copy).to_string())
+}
+
+/// Whether the user enabled this copy: for document `uid` in this run, or remembered.
+fn is_trusted(uid: u64, copy: &Map<String, Value>) -> bool {
+    let h = hash(copy);
+    trusted().get(&uid) == Some(&h) || crate::trust::knows(&h)
 }
 
 /// The copy as tools (entries that don't read are left out: they can't run anyway).
@@ -153,7 +174,7 @@ fn copy_tools(copy: &Map<String, Value>) -> Tools {
 pub fn tools_for(uid: u64, doc: &Presentation) -> Result<Tools, String> {
     let mut tools = config::load().map_err(|e| e.to_string())?;
     let Ok(copy) = copy(doc) else { return Ok(tools) };
-    if copy.is_empty() || trusted().get(&uid) != Some(&hash(&copy)) {
+    if copy.is_empty() || !is_trusted(uid, &copy) {
         return Ok(tools);
     }
     let deck = copy_tools(&copy);
@@ -170,7 +191,7 @@ pub fn tools_for(uid: u64, doc: &Presentation) -> Result<Tools, String> {
 /// what to show before asking to use them. Empty when there is nothing to confirm.
 pub fn pending(uid: u64, doc: &Presentation) -> Vec<(String, String)> {
     let Ok(copy) = copy(doc) else { return vec![] };
-    if copy.is_empty() || trusted().get(&uid) == Some(&hash(&copy)) {
+    if copy.is_empty() || is_trusted(uid, &copy) {
         return vec![];
     }
     let user = config::load().unwrap_or_default();
@@ -186,11 +207,13 @@ pub fn pending(uid: u64, doc: &Presentation) -> Vec<(String, String)> {
     out
 }
 
-/// Let runs of document `uid` use its copy (the user saw its commands and agreed).
-pub fn trust(uid: u64, doc: &Presentation) {
-    if let Ok(copy) = copy(doc) {
-        trusted().insert(uid, hash(&copy));
-    }
+/// Let runs of document `uid` use its copy (the user saw its commands and agreed), and remember
+/// the copy for the next open. It applies now even when remembering fails (the error says why).
+pub fn trust(uid: u64, doc: &Presentation) -> Result<(), String> {
+    let Ok(copy) = copy(doc) else { return Ok(()) };
+    let h = hash(&copy);
+    trusted().insert(uid, h.clone());
+    crate::trust::add(&h)
 }
 
 /// The runner and environment names the deck's code blocks, consoles and launch buttons name. A launch button
@@ -241,27 +264,36 @@ fn embed(s: &mut Session, _: &Value) -> deckcraft_engine::Result<Value> {
     let tools = config::parse(&edit::read_user().map_err(|e| bad(EMBED, e))?).map_err(|e| bad(EMBED, e))?;
     let doc = &s.doc()?.doc;
     let (runners, envs) = used(doc, &tools);
-    let mut unknown = Vec::new();
-    let mut section = |names: &BTreeSet<String>, have: &dyn Fn(&str) -> Option<Value>| -> Map<String, Value> {
-        names
-            .iter()
-            .filter_map(|n| {
-                let entry = have(n);
-                if entry.is_none() {
-                    unknown.push(n.clone());
+    // Start from the deck's copy: an entry the user lacks stays (it can't be made again here).
+    let mut copy = copy(doc).map_err(|e| bad(EMBED, e))?;
+    let (mut written, mut kept, mut unknown) = (Vec::new(), Vec::new(), Vec::new());
+    for (section, names) in [("runners", &runners), ("envs", &envs)] {
+        let target = copy.entry(section).or_insert_with(|| json!({}));
+        let Some(target) = target.as_object_mut() else { continue };
+        for name in names {
+            let mine = if section == "envs" {
+                tools.envs.get(name).and_then(|e| serde_json::to_value(e).ok())
+            } else {
+                tools.runners.get(name).and_then(|r| serde_json::to_value(r).ok())
+            };
+            match mine {
+                Some(entry) => {
+                    target.insert(name.clone(), entry);
+                    written.push(json!({"section": section, "name": name}));
                 }
-                entry.map(|e| (n.clone(), e))
-            })
-            .collect()
-    };
-    let runner_copy = section(&runners, &|n| tools.runners.get(n).and_then(|r| serde_json::to_value(r).ok()));
-    let env_copy = section(&envs, &|n| tools.envs.get(n).and_then(|e| serde_json::to_value(e).ok()));
+                None if target.contains_key(name) => kept.push(name.clone()),
+                None => unknown.push(name.clone()),
+            }
+        }
+    }
+    let names = |section: &str| written.iter().filter(|w| w["section"] == section).map(|w| w["name"].clone()).collect::<Vec<_>>();
+    let answer = json!({"runners": names("runners"), "envs": names("envs"), "kept": kept, "unknown": unknown});
+    copy.retain(|_, v| v.as_object().is_some_and(|m| !m.is_empty()));
     let mut settings = Settings::read(doc).map_err(|e| bad(EMBED, e))?;
-    let answer = json!({"runners": runner_copy.keys().collect::<Vec<_>>(), "envs": env_copy.keys().collect::<Vec<_>>(), "unknown": unknown});
-    if runner_copy.is_empty() && env_copy.is_empty() {
+    if copy.is_empty() {
         settings.other.remove(KEY);
     } else {
-        settings.other.insert(KEY.into(), json!({"envs": env_copy, "runners": runner_copy}));
+        settings.other.insert(KEY.into(), Value::Object(copy));
     }
     s.edit(|doc, _| settings.write(doc).map_err(|e| bad(EMBED, e)))?;
     Ok(answer)
@@ -299,8 +331,8 @@ fn embed_from(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     settings.other.insert(KEY.into(), Value::Object(copy));
     s.edit(|doc, _| settings.write(doc).map_err(|e| bad(FROM, e)))?;
     let d = s.doc()?;
-    trust(d.uid, &d.doc);
-    Ok(json!({"entries": listed, "embedded": true}))
+    let remembered = trust(d.uid, &d.doc);
+    Ok(json!({"entries": listed, "embedded": true, "warning": remembered.err()}))
 }
 
 /// The command line an entry stands for, to show before importing it.
@@ -378,12 +410,26 @@ fn trust_cmd(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let d = s.doc()?;
     let (uid, names): (u64, Vec<String>) = (d.uid, pending(d.uid, &d.doc).into_iter().map(|(n, _)| n).collect());
-    trust(uid, &s.doc()?.doc);
+    let warning = trust(uid, &s.doc()?.doc).err();
     if p.get("copy").and_then(Value::as_bool) != Some(true) {
-        return Ok(json!({"trusted": names}));
+        return Ok(json!({"trusted": names, "warning": warning}));
     }
     let imported = copy_missing(&s.doc()?.doc).map_err(|e| bad(TRUST, e))?;
-    Ok(json!({"trusted": names, "imported": imported}))
+    Ok(json!({"trusted": names, "imported": imported, "warning": warning}))
+}
+
+fn settings_cmd(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    if let Some(on) = p.get("remember").and_then(Value::as_bool) {
+        crate::trust::set_remember(on).map_err(|e| bad(SETTINGS, e))?;
+    }
+    let forgotten = if p.get("forget").and_then(Value::as_bool) == Some(true) {
+        trusted().clear();
+        Some(crate::trust::forget().map_err(|e| bad(SETTINGS, e))?)
+    } else {
+        None
+    };
+    let (remember, remembered) = crate::trust::state();
+    Ok(json!({"remember": remember, "remembered": remembered, "forgotten": forgotten}))
 }
 
 fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {

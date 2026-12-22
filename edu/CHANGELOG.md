@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Fixed
+- **Embed Tools in Presentation** no longer removes the presentation's tools that are not in
+  your `tools.toml`: they are kept, and yours replace only the entries of the same name.
 - Documentation pane: with no docsets folder set yet, it shows a hint instead of an error in
   the status bar.
 - Documentation pane: the docsets count was always 0, and the Import section's docset list did
@@ -21,6 +23,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Presentation tools, like Office macros**: a presentation that carries tools you don't have
+  opens with a bar over the slide that lists the commands they run, with **Enable Tools** and
+  **Review**. Enabling uses them for that presentation only (nothing is written to your
+  `tools.toml`) and is remembered, so the same presentation doesn't ask again after a restart;
+  a presentation whose tools changed asks again. Tools pane ▸ **Trusted presentations**: turn
+  remembering off (ask at every opening) or **Forget Trusted Presentations**.
 - **Edu pane layout**: the seven tabs fit one row (a compact tab bar), and each tab's parts are
   titled sections that fold (Code / Code Block, Markdown / Markdown Text, Import Documentation /
   Docsets / Browse a Documentation Bundle, Your Tools / This presentation's tools…).

@@ -291,6 +291,48 @@ fn deck_tools_run_without_a_user_entry_only_once_trusted_and_a_changed_copy_asks
 }
 
 #[test]
+fn enabled_deck_tools_are_remembered_for_the_same_copy_until_forgotten_or_remembering_is_off() {
+    let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = std::env::temp_dir().join(format!("edu-deck-remember-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (author, student) = (dir.join("author.toml"), dir.join("student.toml"));
+    std::fs::write(&author, "[runners.rem-sh]\ncmd = \"sh\"\nargs = [\"{file}\"]\n").unwrap();
+    std::fs::write(&student, "# mine\n").unwrap();
+    // A presentation carrying the author's tool, opened by the student (a new document each time).
+    let open = || {
+        let mut s = session();
+        edu_tools::config::set_user_path(Some(author.clone()));
+        s.execute("edu.insertLaunch", &json!({"file": "/tmp/x.sh", "runner": "rem-sh"})).unwrap();
+        s.execute("edu.embedTools", &json!({})).unwrap();
+        edu_tools::config::set_user_path(Some(student.clone()));
+        s
+    };
+    let pending = |s: &Session| edu_console::deck_tools::pending(s.doc().unwrap().uid, &s.doc().unwrap().doc).len();
+    let mut s = open();
+    assert_eq!(pending(&s), 1);
+    let again = s.execute("edu.embedTools", &json!({})).unwrap();
+    assert_eq!(again["kept"], json!(["rem-sh"]), "embedding without the tool keeps the deck's entry");
+    assert_eq!(pending(&s), 1);
+    s.execute("edu.trustDeckTools", &json!({"confirm": true})).unwrap();
+    assert_eq!(pending(&open()), 0, "the same copy is trusted at the next open");
+    edu_tools::config::set_user_path(Some(dir.join("empty.toml")));
+    s.execute("edu.embedTools", &json!({})).unwrap();
+    edu_tools::config::set_user_path(Some(student.clone()));
+    assert_eq!(pending(&s), 0, "embedding again with the same entries keeps the trust");
+    assert_eq!(std::fs::read_to_string(&student).unwrap(), "# mine\n", "enabling writes nothing to tools.toml");
+    let forgot = s.execute("edu.trustSettings", &json!({"forget": true})).unwrap();
+    assert!(forgot["forgotten"].as_u64().unwrap() > 0);
+    assert_eq!(pending(&s), 1, "forgetting asks again, also for the open presentation");
+    s.execute("edu.trustSettings", &json!({"remember": false})).unwrap();
+    s.execute("edu.trustDeckTools", &json!({"confirm": true})).unwrap();
+    assert_eq!(pending(&s), 0, "enabled for this presentation");
+    assert_eq!(pending(&open()), 1, "not remembered with remembering off");
+    s.execute("edu.trustSettings", &json!({"remember": true})).unwrap();
+    edu_tools::config::set_user_path(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn another_tools_file_goes_into_the_deck_only_after_its_commands_are_shown() {
     let _one = USER_FILE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut s = session();

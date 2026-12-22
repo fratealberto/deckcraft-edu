@@ -61,6 +61,7 @@ pub mod show;
 mod tab;
 mod tabs;
 mod tools_pane;
+mod trust_bar;
 
 use deckcraft_ui_egui::extensions::{Extension, ExtensionTab, register_extension};
 
@@ -93,6 +94,7 @@ fn canvas(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui, space: &craf
     launch::canvas(app, ui, space);
     overlay::canvas(app, ui, space);
     labels::canvas(app, ui, space);
+    trust_bar::canvas(app, ui, space);
 }
 
 fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
