@@ -21,7 +21,10 @@ use std::sync::{Mutex, PoisonError};
 use serde::{Deserialize, Serialize};
 
 use crate::Error;
-use crate::platform::Platform;
+use crate::platform::{Host, Platform};
+
+/// The name of the built-in Python runner, used when `tools.toml` has none for `.py` files.
+pub const DEFAULT_PYTHON: &str = "python (built in)";
 
 /// The largest `tools.toml` read, in bytes.
 #[cfg(not(target_arch = "wasm32"))]
@@ -55,6 +58,9 @@ pub struct Env {
     pub activate: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env_vars: BTreeMap<String, String>,
+    /// Python files run here when no runner lists `py` (the built-in Python runner).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub default: bool,
 }
 
 /// A program that runs code: `cmd` and `args` with placeholders (FORMATS.md §3).
@@ -213,6 +219,41 @@ impl Tools {
             .map(|(name, r)| (name.as_str(), r))
     }
 
+    /// The runner for one of `extensions`. When no runner lists them and they are Python's, the
+    /// built-in Python runner ([`DEFAULT_PYTHON`]) on environment `env` when it names one, else
+    /// on the environment marked `default`, else the first Python environment of this computer's
+    /// own platform, else the first one `host` can start (author 2026-12-22: an environment is
+    /// enough to run Python).
+    pub fn runner_or_python(&self, extensions: &[&str], env: Option<&str>, host: &Host) -> Option<(String, Runner)> {
+        if let Some((name, r)) = self.runner_for(extensions) {
+            return Some((name.to_string(), r.clone()));
+        }
+        if !extensions.iter().any(|e| e.eq_ignore_ascii_case("py") || e.eq_ignore_ascii_case("python")) {
+            return None;
+        }
+        let own = if *host == Host::Windows { Platform::Windows } else { Platform::Linux };
+        let pythons = || self.envs.iter().filter(|(_, e)| !e.python.trim().is_empty() && host.runs(e.platform));
+        let (name, e) = env
+            .and_then(|n| self.envs.get_key_value(n))
+            .or_else(|| pythons().find(|(_, e)| e.default))
+            .or_else(|| pythons().find(|(_, e)| e.platform == own))
+            .or_else(|| pythons().next())?;
+        let words = |w: &[&str]| w.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        let runner = Runner {
+            label: "Python".into(),
+            platform: e.platform,
+            cmd: Some("{python}".into()),
+            args: words(&["-u", "{file}"]),
+            extensions: words(&["py"]),
+            stdin: true,
+            default_env: Some(name.clone()),
+            repl: words(&["-i", "-q", "-u"]),
+            figures: true,
+            ..Runner::default()
+        };
+        Some((DEFAULT_PYTHON.to_string(), runner))
+    }
+
     /// The renderer `name`, or an error listing the ones there are.
     pub fn renderer(&self, name: &str) -> Result<&Renderer, Error> {
         self.renderers.get(name).ok_or_else(|| {
@@ -263,6 +304,36 @@ mod tests {
         assert_eq!(tools.renderer("graphviz").unwrap().cmd.as_deref(), Some("dot"));
         let e = tools.renderer("nope").unwrap_err().to_string();
         assert!(e.contains("graphviz") && e.contains("kroki"), "{e}");
+    }
+
+    #[test]
+    fn with_environments_but_no_python_runner_python_runs_on_this_computers_environment() {
+        let tools = parse(
+            r#"
+            [envs.wsl]
+            platform = "linux"
+            python = "/opt/py/bin/python"
+            [envs.win]
+            platform = "windows"
+            python = 'C:\py\python.exe'
+            [envs.win2]
+            platform = "windows"
+            python = 'C:\py2\python.exe'
+            "#,
+        )
+        .unwrap();
+        let env_of = |host: &Host, env: Option<&str>| tools.runner_or_python(&["py"], env, host).and_then(|(_, r)| r.default_env);
+        assert_eq!(env_of(&Host::Windows, None).as_deref(), Some("win"));
+        assert_eq!(env_of(&Host::Linux, None).as_deref(), Some("wsl"));
+        assert_eq!(env_of(&Host::Windows, Some("wsl")).as_deref(), Some("wsl"), "the chosen environment wins");
+        assert!(tools.runner_or_python(&["c"], None, &Host::Linux).is_none(), "only Python has a built-in runner");
+        let mut marked = tools.clone();
+        if let Some(e) = marked.envs.get_mut("win2") {
+            e.default = true;
+        }
+        let env = marked.runner_or_python(&["py"], None, &Host::Windows).and_then(|(_, r)| r.default_env);
+        assert_eq!(env.as_deref(), Some("win2"), "the environment marked default wins");
+        assert!(Tools::default().runner_or_python(&["py"], None, &Host::Linux).is_none(), "an environment is needed");
     }
 
     #[test]

@@ -29,6 +29,10 @@ const MAX_BYTES: u64 = 4 << 20;
 const THEME_UP: usize = 5;
 /// reveal.js's canvas when the lesson doesn't set one.
 const CANVAS: (f64, f64) = (960.0, 700.0);
+/// Largest picture downloaded, in bytes.
+const MAX_PICTURE: u64 = 20 << 20;
+/// Seconds a picture download may take.
+const DOWNLOAD_S: u64 = 20;
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -37,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; nothing in the lesson is run; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; nothing in the lesson is run; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -48,7 +52,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Folder",
             menu: &[],
             shortcut: None,
-            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
+            params: "{source: folder of .adoc lessons, target: folder for the decks (same tree), attributes?: {name: value}, download_pictures?: bool} → {decks: [{lesson, path, slides, skipped, missing, failed, shrunk}], existing: [path], errors: [{lesson, error}]} (desktop only)",
             enabled: always,
             run: folder,
             journal: true,
@@ -171,7 +175,77 @@ fn look_of(src: &pre::Source, lesson_dir: &Path) -> (Look, Option<PathBuf>) {
 }
 
 /// Import `lesson` into `target`: read, build in a new document, save. The document stays open.
-fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, given: &BTreeMap<String, String>) -> deckcraft_engine::Result<Value> {
+/// What the import commands take besides their paths.
+struct Options {
+    /// Attributes as given to Asciidoctor (`-a`).
+    given: BTreeMap<String, String>,
+    /// Pictures on the web are downloaded into the deck.
+    download: bool,
+}
+
+impl Options {
+    fn of(cmd: &str, p: &Value) -> deckcraft_engine::Result<Options> {
+        let download = match p.get("download_pictures") {
+            None | Some(Value::Null) => true,
+            Some(Value::Bool(b)) => *b,
+            Some(_) => return Err(bad(cmd, "`download_pictures` must be true or false")),
+        };
+        Ok(Options { given: attributes(cmd, p)?, download })
+    }
+}
+
+/// Pictures on the web (and slide backgrounds) downloaded into a temporary folder, each address
+/// once, and named by their file there; an address that fails stays (a link) and is listed.
+fn download_pictures(doc: &mut parse::Doc, failed: &mut Vec<String>) {
+    use std::hash::{Hash, Hasher};
+    let dir = std::env::temp_dir().join("deckcraft-edu-web");
+    let mut local = |url: &str| -> Option<String> {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        url.hash(&mut h);
+        let ext = url
+            .split(['?', '#'])
+            .next()
+            .and_then(|u| u.rsplit_once('.'))
+            .map(|(_, e)| e.to_ascii_lowercase())
+            .filter(|e| e.len() <= 4 && e.bytes().all(|b| b.is_ascii_alphanumeric()));
+        let file = dir.join(format!("{:016x}.{}", h.finish(), ext.as_deref().unwrap_or("img")));
+        if file.is_file() {
+            return Some(file.to_string_lossy().into_owned());
+        }
+        let got = edu_tools::web::get(url, MAX_PICTURE, std::time::Duration::from_secs(DOWNLOAD_S)).and_then(|bytes| {
+            // Only pictures: a web page in their place (a sign-in, a missing file) is refused.
+            let svg = bytes.get(..bytes.len().min(4096)).is_some_and(|b| String::from_utf8_lossy(b).contains("<svg"));
+            if image::guess_format(&bytes).is_err() && !svg {
+                return Err("not a picture".to_string());
+            }
+            std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&file, &bytes)).map_err(|e| e.to_string())
+        });
+        match got {
+            Ok(()) => Some(file.to_string_lossy().into_owned()),
+            Err(why) => {
+                failed.push(format!("{url} ({why})"));
+                None
+            }
+        }
+    };
+    for slide in &mut doc.slides {
+        if let Some(bg) = slide.background.as_mut().filter(|b| edu_tools::web::is_url(b))
+            && let Some(file) = local(bg)
+        {
+            *bg = file;
+        }
+        for item in slide.boxes.iter_mut().flat_map(|b| b.items.iter_mut()) {
+            if let parse::Item::Picture { path, .. } = item
+                && edu_tools::web::is_url(path)
+                && let Some(file) = local(path)
+            {
+                *path = file;
+            }
+        }
+    }
+}
+
+fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &Options) -> deckcraft_engine::Result<Value> {
     deckcraft_engine::file_access::check_read(&lesson.to_string_lossy()).map_err(|e| bad(cmd, e))?;
     let size = std::fs::metadata(lesson).map_err(|e| bad(cmd, format!("{}: {e}", lesson.display())))?.len();
     if size > MAX_BYTES {
@@ -182,8 +256,12 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, given: &
         return Err(bad(cmd, format!("{} exists already: choose another target", target.display())));
     }
     let lesson_dir = absolute(lesson.parent().unwrap_or(Path::new(".")));
-    let src = pre::expand(&absolute(lesson), &text, &configured(&lesson_dir, given));
-    let doc = parse::parse(&src.text);
+    let src = pre::expand(&absolute(lesson), &text, &configured(&lesson_dir, &opts.given));
+    let mut doc = parse::parse(&src.text);
+    let mut unloaded = Vec::new();
+    if opts.download {
+        download_pictures(&mut doc, &mut unloaded);
+    }
     let (look, theme_file) = look_of(&src, &lesson_dir);
     let deck_dir = absolute(target.parent().unwrap_or(Path::new(".")));
     std::fs::create_dir_all(&deck_dir).map_err(|e| bad(cmd, format!("{}: {e}", deck_dir.display())))?;
@@ -194,6 +272,7 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, given: &
     let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir, images }, &look);
     s.execute("file.save", &json!({}))?;
     report.missing.extend(src.missing);
+    report.missing.extend(unloaded);
     let skipped: Vec<Value> = doc.skipped.iter().map(|k| json!({"line": k.line, "what": k.what})).collect();
     Ok(json!({
         "path": target.to_string_lossy(),
@@ -214,7 +293,7 @@ fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let lesson = path_param(IMPORT, p, "path")?.ok_or_else(|| bad(IMPORT, "`path` (an .adoc lesson) is required"))?;
     let target = path_param(IMPORT, p, "target")?.unwrap_or_else(|| lesson.with_extension("deckcraft"));
-    import_one(s, IMPORT, &lesson, &target, &attributes(IMPORT, p)?)
+    import_one(s, IMPORT, &lesson, &target, &Options::of(IMPORT, p)?)
 }
 
 /// Whether a file under the source folder is a lesson (not a style file, readme or checkpoint).
@@ -254,7 +333,7 @@ fn folder(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     let source = path_param(FOLDER, p, "source")?.ok_or_else(|| bad(FOLDER, "`source` (a folder of lessons) is required"))?;
     let target = path_param(FOLDER, p, "target")?.ok_or_else(|| bad(FOLDER, "`target` (a folder for the decks) is required"))?;
-    let given = attributes(FOLDER, p)?;
+    let opts = Options::of(FOLDER, p)?;
     deckcraft_engine::file_access::check_read(&source.to_string_lossy()).map_err(|e| bad(FOLDER, e))?;
     if !source.is_dir() {
         return Err(bad(FOLDER, format!("{} is not a folder", source.display())));
@@ -268,7 +347,7 @@ fn folder(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
             existing.push(json!(deck.to_string_lossy()));
             continue;
         }
-        match import_one(s, FOLDER, &source.join(&rel), &deck, &given) {
+        match import_one(s, FOLDER, &source.join(&rel), &deck, &opts) {
             Ok(r) => {
                 decks.push(json!({
                     "lesson": rel.to_string_lossy(), "path": r["path"], "slides": r["slides"],

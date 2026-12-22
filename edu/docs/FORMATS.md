@@ -218,7 +218,9 @@ docsets, online and installed renderers).
   interpreter), `activate` (optional, off by default: `"conda"` adds the env's `Library/bin` etc. to
   `PATH` — not supported yet, refused with a hint, D-052 — or a command prefix such as
   `["mamba", "run", "-n", "X"]`, put before the runner's command), `env_vars{}`. For a Windows
-  tool started from WSL the runner passes `env_vars` through `WSLENV` (D-026).
+  tool started from WSL the runner passes `env_vars` through `WSLENV` (D-026). `default = true`:
+  Python files run on this environment when no runner lists `py` (D-086); without any such runner
+  or mark, the first Python environment of the app's own platform is used.
 - `[runners.<name>]`: `label`, `platform` (`"linux"` default | `"windows"`), `cmd` (may be
   `"{python}"` = the selected env's interpreter), `args[]`, `env_vars{}`, `cwd`, `extensions[]`,
   `timeout_s`, `stdin` (bool), `default_env`, `repl[]` (arguments that start it interactively

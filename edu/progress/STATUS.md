@@ -125,6 +125,10 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
+**2026-12-22, latest:** L0c (D-086): built-in Python runner on an environment, web pictures
+downloaded on import; whole course in `~/edu-preview/library/all-lessons`. Waiting for the
+author's judgement; then e. UX32, f. P6.3, L1–L3.
+
 **2026-12-22, newest:** L0b style-aware AsciiDoc import done (D-085); previews in `~/edu-preview` at 87fafcc2. Sample decks for the author
 to judge in `~/edu-preview/adoc-demo/` (1.03, 2.04, 2.05 beside the lesson copies, reveal.js
 screenshots and renders in `compare/`). Wait for the author's judgement on fidelity; then e. UX32,

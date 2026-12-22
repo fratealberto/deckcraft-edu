@@ -307,7 +307,7 @@ impl Builder<'_> {
         let what = st.title.as_str();
         let mut notes = st.notes.trim().to_string();
         if let Some(bg) = &st.background {
-            // A picture behind the slide: this slide's background (nothing is downloaded).
+            // A picture behind the slide: this slide's background (a web one only once downloaded).
             let bytes = self.place.find(bg, true).filter(|_| !bg.contains("://")).and_then(|(full, _)| std::fs::read(full).ok());
             match bytes {
                 Some(b) => {
@@ -451,7 +451,7 @@ impl Builder<'_> {
                 }
             },
             Item::Picture { path, .. } if path.starts_with("http://") || path.starts_with("https://") => {
-                // Nothing is downloaded while importing: the address stays, as a link.
+                // Not downloaded (turned off, or it failed): the address stays, as a link.
                 let name = path.rsplit('/').find(|p| !p.is_empty()).unwrap_or(path);
                 self.markdown(format!("*Picture on the web:* [{name}]({path})"), r, size, color, None, what).map(|_| "markdown")
             }

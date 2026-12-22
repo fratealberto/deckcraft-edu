@@ -293,11 +293,12 @@ pub fn plan_for(tools: &Tools, deck_dir: Option<&Path>, data: &LaunchData, code:
         }
     };
     let ext_refs: Vec<&str> = exts.iter().map(String::as_str).collect();
+    let hint = data.env.clone().or_else(|| code.map(|c| c.env.clone()).filter(|e| !e.is_empty()));
     let runner = match &wanted {
         Some(name) => tools.runner(name).map_err(|e| e.to_string())?.clone(),
-        None => tools.runner_for(&ext_refs).map(|(_, r)| r.clone()).ok_or_else(|| {
+        None => tools.runner_or_python(&ext_refs, hint.as_deref(), &platform::host()).map(|(_, r)| r).ok_or_else(|| {
             let ext = ext_refs.first().copied().unwrap_or("?");
-            format!("no runner in tools.toml runs `.{ext}` files: add one whose `extensions` list `{ext}`, or pick a runner")
+            format!("no runner in tools.toml runs `.{ext}` files: add one whose `extensions` list `{ext}`, or pick a runner (Python files only need a Python environment)")
         })?,
     };
     // A block shown in part, or edited, runs from a copy of its code, in the deck's folder.

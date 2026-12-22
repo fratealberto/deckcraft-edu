@@ -1158,3 +1158,21 @@ sizes are only nominal; fixed-size pictures are scaled by real size / nominal si
 - Markdown elements gain `align` (left/center/right/justify) and `color`, used for the roles.
 **Not reproduced.** `%step` fragments (shown at once), the theme's footer, overflow (shrunk instead),
 fonts not installed (League Gothic → main font), web pictures (a link), docs macros (placeholders).
+
+## D-086 — Python without a runner; pictures on the web downloaded on import (author 2026-12-22)
+**Context.** The author's Windows `tools.toml` had environments but no runner, so Run and launch
+buttons of the imported lessons said no runner runs `.py` files. Imported lessons showed pictures
+on the web as links (D-083).
+**Decision.**
+- `Tools::runner_or_python`: when no runner lists the file's extensions and they are Python's,
+  a built-in runner (`python (built in)`: `{python} -u {file}`, console input, figures,
+  `-i -q -u` for the show's console) runs on the environment chosen for the block or button, else
+  the one marked `default = true` (Tools pane: "Run Python files here when no runner is set for
+  them"), else the first Python environment of the app's platform, else any it can start. A
+  runner the user defines always wins; a runner *named* but missing is still an error. C5 holds:
+  the interpreter comes from the user's own environments.
+- `edu.importAsciidoc(Folder)` download pictures (and slide backgrounds) on the web by default
+  (`download_pictures: false` keeps links): `edu_tools::web::get` (shared with Kroki: OS
+  certificate checks, 20 s, 20 MB), only `http(s)`, only real pictures (a page in their place is
+  refused); each address once, into `$TMP/deckcraft-edu-web`, then copied into the deck like a
+  local picture. A failure keeps the link and is listed in `missing` with the reason.

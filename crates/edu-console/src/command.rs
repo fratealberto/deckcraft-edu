@@ -261,22 +261,22 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         exts.push(code.language.clone());
     }
     let ext_refs: Vec<&str> = exts.iter().map(String::as_str).collect();
+    let block_env = Some(code.env.clone()).filter(|e| !e.is_empty());
+    let hint = string(RUN, p, "env")?.or_else(|| block_env.clone()).or_else(|| console.as_ref().and_then(|(_, d)| d.env.clone()));
     let (runner_name, runner) = match &wanted {
         Some(name) => (name.clone(), tools.runner(name).map_err(|e| bad(RUN, e))?.clone()),
-        None => tools.runner_for(&ext_refs).map(|(n, r)| (n.to_string(), r.clone())).ok_or_else(|| {
+        None => tools.runner_or_python(&ext_refs, hint.as_deref(), &edu_tools::platform::host()).ok_or_else(|| {
             bad(
                 RUN,
                 format!(
-                    "no runner in tools.toml runs `{}` code: add one whose `extensions` list `{}`",
+                    "no runner in tools.toml runs `{}` code: add one whose `extensions` list `{}` (Python code only needs a Python environment)",
                     if code.language.is_empty() { "plain" } else { &code.language },
                     ext_refs.first().copied().unwrap_or("?")
                 ),
             )
         })?,
     };
-    let block_env = Some(code.env.clone()).filter(|e| !e.is_empty());
-    let env_name =
-        string(RUN, p, "env")?.or(block_env).or_else(|| console.as_ref().and_then(|(_, d)| d.env.clone())).or_else(|| runner.default_env.clone());
+    let env_name = hint.or_else(|| runner.default_env.clone());
     let env = env_name.as_deref().map(|n| tools.env(n).cloned()).transpose().map_err(|e| bad(RUN, e))?;
     // The file to run: the block's own file when it shows all of it unchanged, else a copy.
     let whole = code.source.as_ref().is_some_and(|src| src.select == edu_code::source::Select::default());

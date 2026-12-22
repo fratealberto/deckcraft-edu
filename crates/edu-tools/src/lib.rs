@@ -27,6 +27,7 @@ pub mod plan;
 pub mod platform;
 pub mod render;
 pub mod run;
+pub mod web;
 
 /// What can go wrong reading the tools or rendering.
 #[derive(Debug, thiserror::Error)]

@@ -60,6 +60,8 @@ struct Draft {
     stdin: bool,
     /// Pictures the program makes (matplotlib) go to the slide (F5g).
     figures: bool,
+    /// An environment that runs Python when no runner lists `py`.
+    python_default: bool,
     default_env: String,
     env_vars: String,
     /// A renderer's Kroki URLs (one per line) and diagram options (NAME=value per line).
@@ -112,6 +114,7 @@ impl Draft {
             timeout: e.get("timeout_s").and_then(Value::as_u64).map(|t| t.to_string()).unwrap_or_default(),
             stdin: e.get("stdin").and_then(Value::as_bool).unwrap_or(false),
             figures: e.get("figures").and_then(Value::as_bool).unwrap_or(false),
+            python_default: e.get("default").and_then(Value::as_bool).unwrap_or(false),
             default_env: text(e, "default_env"),
             env_vars: vars,
             urls: list(e, "urls").join("\n"),
@@ -152,6 +155,9 @@ impl Draft {
         if self.section == "envs" {
             e["python"] = json!(self.python.trim());
             e["activate"] = json!(split_args(&self.activate));
+            if self.python_default {
+                e["default"] = json!(true);
+            }
         } else {
             e["cmd"] = json!(self.cmd.trim());
             e["args"] = json!(split_args(&self.args));
@@ -309,6 +315,14 @@ fn user_tools(app: &mut SlideApp, ui: &mut Ui, draft: &mut Draft, tools: &Value)
     } else if draft.section == "envs" {
         path_field(ui, tl!("Interpreter"), &mut draft.python, crate::browse::Pick::File);
         field(ui, tl!("Command prefix (activation)"), &mut draft.activate, true);
+        if let Some(on) = Checkbox::new(Bind::given(draft.python_default))
+            .label(Word::plain(tl!("Run Python files here when no runner is set for them")))
+            .show(ui)
+            .events
+            .committed()
+        {
+            draft.python_default = *on;
+        }
     } else if draft.section == "docs.providers" {
         field(ui, tl!("Program"), &mut draft.cmd, true);
         field(ui, tl!("Arguments"), &mut draft.args, true);

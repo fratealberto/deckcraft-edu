@@ -1180,3 +1180,16 @@ Entry format:
   close to the page; a scrolling fixed-height box keeps its listing readable (2.04 slide 22).
   Shrunk: 1.03 one slide (73 %), 2.04 three (≥ 96 %), 2.05 five (≥ 91 %).
 - Not reproduced: `%step`, footer, League Gothic (not installed), overflow. Refs: F11c, D-083, D-085.
+
+## 2026-12-22 — Python without a runner, web pictures on import (L0c)
+- Author: imported decks said no tool runs `.py` files even after loading the tools file and
+  enabling an environment; pictures on the web stayed links. Cause of the first: the author's
+  `tools.toml` holds environments only, no runner.
+- `edu-tools`: `Tools::runner_or_python` (built-in Python runner on the chosen, marked `default`,
+  or first own-platform environment), used by `edu.run`, `edu.launch` and the show's console;
+  env `default` key and a Tools pane checkbox; `web` module (agent shared with Kroki, `get`).
+- `edu-adoc`: `download_pictures` (default on) downloads web pictures and backgrounds into a
+  temporary folder before layout. On 2.05: 2 of 4 downloaded; a dead link (redirects to an HTML
+  page) and a ResearchGate 403 stay links and are listed.
+- Whole course imported for the author: `PerceptionML/Lessons` (read only) →
+  `~/edu-preview/library/all-lessons` with `mystyle`. Refs: F4, F11c, D-086.

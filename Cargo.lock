@@ -2962,6 +2962,7 @@ dependencies = [
  "deckcraft-fonts",
  "edu-code",
  "edu-markdown",
+ "edu-tools",
  "image",
  "serde_json",
  "svgtypes",

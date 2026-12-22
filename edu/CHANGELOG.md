@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Changed
+- **Python runs with just an environment**: when your tools have no runner for `.py` files,
+  code blocks, launch buttons and the show's console use a built-in Python runner on the chosen
+  environment, else the one marked **Run Python files here when no runner is set for them**
+  (Tools pane, Environments), else the first one for this computer.
+- AsciiDoc import: **pictures on the web are downloaded** and put in the presentation; one that
+  can't be downloaded stays a link and is listed.
 - **AsciiDoc import follows the lesson's styles**: included style files, attributes and
   `ifdef`s are expanded like Asciidoctor; the reveal.js theme gives the slide size, colours,
   fonts and background; box roles (widths, heights, side-by-side boxes, floats, borders,

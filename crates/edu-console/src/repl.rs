@@ -92,8 +92,10 @@ fn choose(tools: &Tools, wanted: Option<&str>, languages: &[String]) -> Result<(
     let found = by_language
         .or_else(|| tools.runners.iter().find(|(_, r)| !r.repl.is_empty()).map(|(n, r)| (n.as_str(), r)))
         .or_else(|| tools.runners.iter().find(|(_, r)| is_python(r)).map(|(n, r)| (n.as_str(), r)));
+    // No runner at all: Python on a Python environment.
     found
         .map(|(n, r)| (n.to_string(), r.clone()))
+        .or_else(|| tools.runner_or_python(&["py"], None, &edu_tools::platform::host()))
         .ok_or_else(|| "no runner in tools.toml can be interactive: give one `repl` arguments (Python: [\"-i\", \"-q\", \"-u\"])".into())
 }
 

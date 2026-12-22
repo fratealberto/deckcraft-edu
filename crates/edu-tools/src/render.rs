@@ -97,14 +97,7 @@ mod imp {
         if !(url.starts_with("http://") || url.starts_with("https://")) {
             return Err("not an http(s) URL".into());
         }
-        let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-        let agent = ureq::Agent::config_builder()
-            .tls_config(tls)
-            .timeout_global(Some(timeout))
-            .http_status_as_error(false)
-            .user_agent("DeckCraft-Edu")
-            .build()
-            .new_agent();
+        let agent = crate::web::agent(timeout);
         let mut request = agent.post(format!("{}/{language}/svg", url.trim_end_matches('/'))).header("Content-Type", "text/plain");
         let mut options = renderer.options.clone();
         if language == "mermaid" {

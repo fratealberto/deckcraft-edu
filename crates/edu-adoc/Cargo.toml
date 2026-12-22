@@ -13,6 +13,8 @@ deckcraft-engine = { workspace = true }
 deckcraft-fonts = { workspace = true }
 edu-code = { workspace = true }
 edu-markdown = { path = "../edu-markdown" }
+# Downloads of pictures on the web (desktop; the web build refuses them).
+edu-tools = { path = "../edu-tools" }
 image = { workspace = true }
 serde_json = { workspace = true }
 svgtypes = "0.16"
