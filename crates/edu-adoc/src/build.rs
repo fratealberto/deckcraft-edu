@@ -463,8 +463,10 @@ impl Builder<'_> {
                     self.markdown(format!("*Picture not found:* `{path}`"), r, size, color, None, what).map(|_| "markdown")
                 }
             },
-            Item::Launch { path, caption } => match place.find(path, false) {
-                Some((_, rel)) => self.run("edu.insertLaunch", json!({"file": rel, "label": caption, "rect": r}), what).map(|_| "launch"),
+            Item::Launch { path, caption, args } => match place.find(path, false) {
+                Some((_, rel)) => {
+                    self.run("edu.insertLaunch", json!({"file": rel, "label": caption, "args": args, "rect": r}), what).map(|_| "launch")
+                }
                 None => {
                     self.report.missing.push(path.clone());
                     self.markdown(format!("*Program not found:* `{path}` ({caption})"), r, size, color, None, what).map(|_| "markdown")

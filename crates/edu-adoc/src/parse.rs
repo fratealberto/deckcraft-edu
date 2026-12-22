@@ -43,10 +43,11 @@ pub enum Item {
         width: Option<Len>,
         height: Option<Len>,
     },
-    /// A program the slide starts (`pyexe::`).
+    /// A program the slide starts (`pyexe::file.py?a&b`: `a` and `b` are its arguments).
     Launch {
         path: String,
         caption: String,
+        args: Vec<String>,
     },
     Diagram {
         language: String,
@@ -143,7 +144,7 @@ impl Attrs {
         for (k, part) in split_attrs(inner).into_iter().enumerate() {
             let part = part.trim();
             if let Some((key, value)) = part.split_once('=') {
-                a.named.insert(key.trim().to_string(), value.trim().trim_matches('"').to_string());
+                a.named.insert(key.trim().to_string(), unquote(value).to_string());
                 continue;
             }
             if k == 0 {
@@ -194,16 +195,21 @@ impl Attrs {
     }
 }
 
-/// `a, b="x, y", c` split at the commas outside quotes.
+/// `a, b="x, y", c='z'` split at the commas outside quotes (a quote opens only at a value's start,
+/// so `title=Don't` keeps its apostrophe).
 fn split_attrs(s: &str) -> Vec<String> {
-    let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
+    let (mut out, mut cur, mut quote) = (Vec::new(), String::new(), None::<char>);
     for c in s.chars() {
-        match c {
-            '"' => {
-                quoted = !quoted;
+        match (c, quote) {
+            (_, Some(q)) if c == q => {
+                quote = None;
                 cur.push(c);
             }
-            ',' if !quoted => out.push(std::mem::take(&mut cur)),
+            ('"' | '\'', None) if cur.trim().is_empty() || cur.trim_end().ends_with('=') => {
+                quote = Some(c);
+                cur.push(c);
+            }
+            (',', None) => out.push(std::mem::take(&mut cur)),
             _ => cur.push(c),
         }
     }
@@ -211,6 +217,12 @@ fn split_attrs(s: &str) -> Vec<String> {
         out.push(cur);
     }
     out
+}
+
+/// `value` without the quotes around it.
+fn unquote(value: &str) -> &str {
+    let v = value.trim();
+    ['"', '\''].iter().find_map(|q| v.strip_prefix(*q).and_then(|r| r.strip_suffix(*q))).unwrap_or(v)
 }
 
 /// `[…]` holding block attributes (`[source,python]`, `[.sN2]`, `[%step]`), not text in brackets.
@@ -744,9 +756,10 @@ impl Parser<'_> {
             }
             "pyexe" => {
                 let caption = label(&attrs).unwrap_or_else(|| "Run".to_string());
-                // `file.py?args` keeps only the file.
-                let path = target.split('?').next().unwrap_or(target).to_string();
-                self.push(Item::Launch { path, caption }, roles);
+                // `file.py?a&b=1`: the course's demo server starts the file with the names `a b`.
+                let (path, query) = target.split_once('?').unwrap_or((target, ""));
+                let args = query.split('&').map(|a| a.split('=').next().unwrap_or(a)).filter(|a| !a.is_empty()).map(str::to_string).collect();
+                self.push(Item::Launch { path: path.to_string(), caption, args }, roles);
             }
             "cvhelp" => self.push(Item::Docs { source: "cvhelp".into(), symbol: target.to_string() }, roles),
             "pydoc" => self.push(Item::Docs { source: "pydoc".into(), symbol: target.to_string() }, roles),
@@ -801,7 +814,7 @@ img = cv2.imread('a.png')
 include::cvhelp://cv2.filter2D[]
 --
 
-pyexe::Demo/blur.py[title="Run Blur", class="button1"]
+pyexe::Demo/blur.py?small&fast=1[title='Run Blur', class="button1"]
 
 pycode::Demo/blur.py[fname=main]
 
@@ -834,7 +847,9 @@ video::clip.mp4[]
         let code: Vec<&Item> = d.slides[2].items().collect();
         assert!(matches!(code[0], Item::Code { language, text } if language == "python" && text.contains("imread")));
         assert!(matches!(code[1], Item::Docs { symbol, .. } if symbol == "cv2.filter2D"));
-        assert!(matches!(code[2], Item::Launch { path, caption } if path == "Demo/blur.py" && caption == "Run Blur"));
+        assert!(
+            matches!(code[2], Item::Launch { path, caption, args } if path == "Demo/blur.py" && caption == "Run Blur" && args == &["small", "fast"])
+        );
         assert!(matches!(code[3], Item::CodeFile { symbol: Some(f), .. } if f == "main"));
         assert!(matches!(code[4], Item::Diagram { language, source } if language == "graphviz" && source.contains("a -> b")));
         assert!(matches!(code[5], Item::Code { text, .. } if text == "$ python blur.py\ndone"));

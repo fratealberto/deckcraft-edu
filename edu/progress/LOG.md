@@ -1193,3 +1193,7 @@ Entry format:
   page) and a ResearchGate 403 stay links and are listed.
 - Whole course imported for the author: `PerceptionML/Lessons` (read only) →
   `~/edu-preview/library/all-lessons` with `mystyle`. Refs: F4, F11c, D-086.
+- Found by importing the whole course: `pyexe::file.py?a&b` lost its arguments (the course's
+  demo server starts the file with `a b`), and single-quoted attribute values (`fname='mailer'`)
+  kept their quotes, so `pycode` found no function (20 failed steps). Both fixed (parse test
+  extended); launch buttons now carry the arguments.
