@@ -1020,3 +1020,35 @@ Date: 2026-12-22 · Refs: F10, P6.2, D-079 · decided while building (author awa
   A short inline script adds **Copy** buttons (F10 allows script in exported output); without it the
   page is complete. No run buttons yet: the page says code runs in the desktop app (P4.7 adds them).
 - Markdown and documentation elements are collapsible (`<details>`), open on print.
+
+## D-081 — `edu-runner` (P4.7): proposal for the author (not decided)
+Date: 2026-12-22 · Refs: F5c, D-014, D-060, C5 · **proposed while the author was away; needs approval**
+D-060 fixed the shape (the user starts it, 127.0.0.1 only, the user's `tools.toml` runners only,
+token, Origin check, the web build also works without it). Proposed details:
+- **Crate** `edu-runner`, a desktop binary (`edu-runner [--port N] [--web DIR]`), over `edu-tools`
+  (plans, runs, output records exist already). HTTP/1.1 on `std::net` with a small own request
+  reader (localhost, bounded headers and bodies, one thread per connection), so no server
+  dependency; output by **polling** (`GET …?from=n`, every 100 ms, as the console repaints)
+  instead of WebSocket (no handshake code, no extra crate). The web build's files are served from
+  `--web DIR` (default: the `web/` folder beside the binary).
+- **Token**: 128 random bits from the OS (`getrandom`, already in the lock file through other
+  crates, MIT/Apache) printed in the start URL as a **fragment** (`http://127.0.0.1:N/#token=…`):
+  fragments are not sent to servers, kept out of logs and Referer. The page keeps it in memory and
+  sends `Authorization: Bearer …` on every API call; static files need no token (they hold no
+  secret). Checks on every API call: token (constant-time compare), `Host` is `127.0.0.1:N` or
+  `localhost:N` (DNS rebinding), `Origin` absent or the same origin.
+- **API** (JSON): `GET /api/tools` → runner and env names (never their commands);
+  `POST /api/run {language, code, runner?, env?}` → `{run}`; `GET /api/runs/{id}?from=n` →
+  `{lines, dropped, state, stdin, prompt}`; `POST /api/runs/{id}/stdin {line}`;
+  `POST /api/runs/{id}/stop`. A run is planned exactly as in the app (same `tools.toml`, same
+  temporary file, same time limits); the page sends code, never a command line.
+- **Deck tools over the web**: refused at first (the page can't show the trust bar's guarantees
+  to the server); the user's own `tools.toml` only. *Author to decide* whether to allow them with a
+  confirmation typed in the runner's terminal.
+- **Web client**: `edu-tools::run` gets a wasm backend calling the API with `web-sys` `fetch`
+  (Rust, no handwritten JavaScript; rule 11), enabled only when the page was opened from
+  `edu-runner` (same origin and a token in the URL); otherwise Run stays disabled and says why.
+- **Exported lesson page** (P6.2): the same detection turns its "needs the desktop app" notes
+  into Run buttons when served by `edu-runner --web <lesson folder>`.
+- Open for the author: (1) polling vs WebSocket, (2) deck tools over the web, (3) whether
+  `edu-runner` also serves exported lesson pages (one tool for both) — proposed yes.

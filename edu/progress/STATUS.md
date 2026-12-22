@@ -128,6 +128,8 @@ Since then (not in a preview): P6.1 lesson folder, P6.2 lesson web page.
    (options in D-079). P6.2 first part done (see 1b); the original plan was (static site from the lesson model:
    slides as SVG/PNG via upstream export, notes as text, code blocks as highlighted HTML with copy
    buttons; run buttons only with P4.7). UX13 (kroki choice) needs the author.
+2b. **P4.7 `edu-runner`: design proposal D-081 waits for the author** (polling vs WebSocket, deck
+   tools over the web, serving lesson pages). Don't start coding it before the answer.
 3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.
 4. Open follow-ups: upstream report texts (kept for the final to-do list, not filed: author
    2026-12-21); presenter-window buttons bypass interactive highlights (D-040); docs providers not
