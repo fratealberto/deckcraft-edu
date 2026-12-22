@@ -81,6 +81,20 @@ pub struct MarkdownStyle {
 pub struct View {
     pub width_pt: f64,
     pub height_pt: f64,
+    /// How far the text is scrolled up in the window, in points (UX24).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub scroll_pt: f64,
+}
+
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
+}
+
+impl View {
+    /// A window of `w` × `h` points scrolled to the top.
+    pub fn new(w: f64, h: f64) -> Self {
+        View { width_pt: w, height_pt: h, scroll_pt: 0.0 }
+    }
 }
 
 impl MarkdownStyle {
@@ -171,9 +185,10 @@ pub fn fallback(data: &MarkdownData, cx: &Context) -> Result<(Fallback, Notes), 
     parse::mark(&mut doc, &data.highlight);
     let look = look(&data.style, cx);
     let width = data.view.map(|v| v.width_pt);
-    let drawing = layout::draw(&doc, &look, width, data.view.map(|v| v.height_pt));
+    let scroll = data.view.map_or(0.0, |v| v.scroll_pt);
+    let drawing = layout::draw(&doc, &look, width, data.view.map(|v| v.height_pt + scroll));
     let content = drawing.height_pt;
-    let (svg, w, h) = drawing.svg(data.view.map(|v| v.height_pt));
+    let (svg, w, h) = drawing.svg(data.view.map(|v| v.height_pt), scroll);
     let png = fallback::png(svg.as_bytes(), w.max(h))?;
     Ok((Fallback { svg: svg.into_bytes(), png, width_pt: w, height_pt: h }, Notes { formulas: doc.formulas, content_height_pt: content }))
 }
@@ -208,7 +223,8 @@ impl ExtensionKind for MarkdownKind {
         {
             return Ok(envelope);
         }
-        data.view = Some(View { width_pt: w, height_pt: h });
+        let scroll = data.view.map_or(0.0, |v| v.scroll_pt);
+        data.view = Some(View { scroll_pt: scroll, ..View::new(w, h) });
         envelope.data = serde_json::to_value(&data)?;
         Ok(envelope)
     }
@@ -230,9 +246,9 @@ mod tests {
     fn a_narrower_window_reflows_the_text_into_more_lines() {
         let text = "A paragraph with enough words to need several lines in a narrow window.";
         let mut d = data(text);
-        d.view = Some(View { width_pt: 600.0, height_pt: 100.0 });
+        d.view = Some(View::new(600.0, 100.0));
         let (_, wide) = fallback(&d, &Context::default()).unwrap();
-        d.view = Some(View { width_pt: 200.0, height_pt: 100.0 });
+        d.view = Some(View::new(200.0, 100.0));
         let (pic, narrow) = fallback(&d, &Context::default()).unwrap();
         assert!(narrow.content_height_pt > wide.content_height_pt, "{narrow:?} vs {wide:?}");
         assert_eq!((pic.width_pt, pic.height_pt), (200.0, 100.0), "the picture is the window, not the content");
@@ -291,7 +307,7 @@ mod tests {
             "\u{0}\u{FFFF}\u{202E}".repeat(100),
         ] {
             let mut d = data(&text);
-            d.view = Some(View { width_pt: 300.0, height_pt: 200.0 });
+            d.view = Some(View::new(300.0, 200.0));
             let r = fallback(&d, &Context::default());
             assert!(r.is_ok(), "{}: {:?}", &text[..8], r.err());
         }

@@ -855,6 +855,17 @@ Date: 2026-12-22 · Refs: F5i, F7b, UX23, UX24, P5.5
   do, D-040); the next show starts at the saved position.
 - The bar is drawn only when the content is longer than the window, on the element's right edge,
   in theme colours over the editor and in the show's dark-bar look in the show.
+- As built (UX24): no `edu.scrollElement`. `edu.updateCode {first_line}` (at most the last line)
+  and `edu.updateMarkdown {scroll_pt}` (kept within the text; the answer gives `scroll_pt` and
+  `content_pt`) do it, one undo step each, so automation scrolls with the commands it already
+  has. The bar stops when the last line reaches the window's bottom. The show does what UX22
+  does for edited code: it scrolls the editor's copy and puts the saved positions back when the
+  show ends, instead of painting its own window. Editor: the bar is a widget in the canvas's own
+  layer after the canvas (a foreground `Area` let the canvas move the shape under a drag); the
+  wheel scrolls over the bar only, so the wheel elsewhere still scrolls the view. Show: the wheel
+  over a long element, or ↑/↓/PgUp/PgDn/Home/End while its bar or its "Edit code" button has the
+  focus, scrolls it; `show_step` puts the show back where it was. The show takes line notches out
+  of egui's `events`, so the wheel is read from `InputState::raw`.
 
 ## D-073 — Run lifetime: show end by default, a per-block timeout
 Date: 2026-12-22 · Refs: F5j, F5d, UX25

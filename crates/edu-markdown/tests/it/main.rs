@@ -104,3 +104,19 @@ fn a_documentation_page_keeps_its_kind_and_origin_through_an_update() {
     assert_eq!(envelope.data["highlight"], json!(["x"]));
     assert!(s.execute("edu.insertMarkdown", &json!({"text": "x", "origin": origin})).is_err(), "plain text has no origin");
 }
+
+#[test]
+fn a_long_text_scrolls_in_its_window_and_never_past_its_end() {
+    let mut s = session();
+    let text: String = (1..=60).map(|i| format!("Paragraph {i} of a long text.\n\n")).collect();
+    let id = s.execute("edu.insertMarkdown", &json!({"text": text, "rect": [40, 40, 300, 120]})).unwrap()["id"].clone();
+    let top = s.execute("edu.updateMarkdown", &json!({"id": id})).unwrap();
+    let content = top["content_pt"].as_f64().unwrap();
+    assert!(content > 120.0 && top["scroll_pt"] == 0.0, "{top}");
+    let end = s.execute("edu.updateMarkdown", &json!({"id": id, "scroll_pt": 1e6})).unwrap();
+    let scrolled = end["scroll_pt"].as_f64().unwrap();
+    assert!(scrolled > 0.0 && scrolled <= content - 120.0 + 0.5, "the last line stops at the window's bottom: {end}");
+    assert_eq!(data(&shape(&s, &id)).view.map(|v| v.scroll_pt), Some(scrolled), "the position is saved");
+    let back = s.execute("edu.updateMarkdown", &json!({"id": id, "scroll_pt": -5})).unwrap();
+    assert_eq!(back["scroll_pt"], 0.0);
+}

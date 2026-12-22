@@ -87,7 +87,8 @@ lines inside are kept, trailing blank lines are dropped. Dotted names select met
     "size_pt": 20,           // body size; headings 1.8× … 1.0×, code 0.85×
     "theme": "deck"          // highlighter theme of fenced code
   },
-  "view": { "width_pt": 430, "height_pt": 380 }   // the window: text column width, picture height
+  "view": { "width_pt": 430, "height_pt": 380,   // the window: text column width, picture height
+            "scroll_pt": 120 }                    // optional (UX24): points scrolled; absent = 0
 }
 ```
 Text reflows at the window's width and is cut at its height (never stretched). Formulas

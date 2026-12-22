@@ -983,3 +983,22 @@ Entry format:
 - Checked in the app: 0-limit block stopped on slide change; Programs (2) → list → Stop ends the
   process; show.end stops the other; pane shows 0. Test
   `a_blocks_time_limit_replaces_the_runners_and_clears_with_null`. Refs: F5j, D-073, UX25.
+
+## 2026-12-22 — UX24 scroll bars (moved ahead of UX26)
+- The author found no scroll bars in the preview; UX24 was planned after UX26, so it went first.
+- Engine: `edu.updateMarkdown` takes `scroll_pt` (clamped to the text; answer gives `scroll_pt`,
+  `content_pt`), `View.scroll_pt` drawn as the SVG viewBox offset; `edu.updateCode` keeps
+  `first_line` at most the last line (`first_line` in the answer); `edu_code::kind::lines`.
+  Tests: `a_long_text_scrolls_in_its_window_and_never_past_its_end`,
+  `a_long_listing_scrolls_by_lines_and_never_past_its_end`. Two existing tests caught a first
+  clamp that also hid the deliberate `first_line` beyond the fit and turned 0 into 1; the engine
+  clamp is now the upper bound only, the bar stops at the bottom.
+- UI `edu-ui/src/scroll.rs`: bar (track + thumb, drag, page click, wheel), editor on the selected
+  element (saves throttled to 80 ms, last position on release), show on each long element
+  (queued moves applied on the editor copy, originals restored at the show's end), keys after
+  Tab, `show_step` keeps the page. Fixes during the GUI check: an `Area` bar let the canvas move
+  the shape (now a widget in the canvas layer); the show removes line notches from `events`
+  (read `raw`); a notch is 3 lines of code or 1/8 of a text window; one focus target per bar.
+- Checked in the app: editor wheel/drag on code and Markdown, show wheel on both without turning
+  the page, Tab → Edit code / bar → arrows and PgDn scroll, show end restores. Refs: F7b, D-072,
+  UX24, P5.5.

@@ -114,7 +114,7 @@
 
 ## Preview feedback 4 (author, 2026-12-22)
 - [x] UX23 (2026-12-22; `show_code::run_badge`, `overlay::run_button`) Run buttons: ▶ on a code block in the show, Run beside the editor's on-slide field, ▶ run again on a console in the show (F5i, D-072)
-- [ ] UX24 (= P5.5, extended to code blocks) Scroll bars: `edu.scrollElement` (code by lines, Markdown/docs by `view.scroll_pt`); editor bar + wheel (saved); show bar + wheel + keys after Tab (not saved) (F7b, D-072)
+- [x] UX24 (2026-12-22; `edu-ui/src/scroll.rs`; as built: no `edu.scrollElement`, the update commands take the position, the show scrolls the editor copy and puts it back at its end, D-072) Scroll bars: `edu.scrollElement` (code by lines, Markdown/docs by `view.scroll_pt`); editor bar + wheel (saved); show bar + wheel + keys after Tab (not saved) (F7b, D-072)
 
 ## Preview feedback 5 (author, 2026-12-22)
 - [x] UX25 Run lifetime and Programs menu: runs stop at the show's end; code block `timeout_s` (0 = stop when the slide is left, N = at most N s); show bar **Programs** list with Stop per program (F5j, D-073)
@@ -131,7 +131,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] P5.2 Normalisers in Rust (`edu-docs`): numpydoc/RST, Google, Doxygen (legacy `cvhelp` rules + OpenCV macro table), man/plain text → sectioned page; formulas LaTeX → Typst/AsciiMath where possible, else `$…$` kept; images → placeholder; tests from the legacy `cvhelp.py`/`pyhelp.py` behaviour
 - [x] P5.3 (a, b, c done 2026-12-21; c = `[docs.providers]` commands + `normalize::man`, D-064) Sources and `edu.docsLookup {source, symbol}`: (a) Python introspection (small dumper script run with a `tools.toml` env; normalised in Rust); (b) Dash/Zeal docsets (both index schemas, `Documents/` or `tarix.tgz` with a page cache; HTML → Markdown: generic anchor block + Doxygen, Sphinx, cppreference rules); (c) command with `{symbol}` (man sections). Bundle read/check, search and excerpts already done (D-058)
 - [x] P5.4 (2026-12-21: kind, highlight, `edu.insertDocs`, `edu.importDocs`, `edu.docsReimport`, Documentation pane import + reimport, Edu tab button, context menu; docset symbols suggested while typing; Python needs the exact name, D-063) `edu.docs` element (reuses `edu-markdown`): payload `text`/`origin`/`highlight`/`view`; `edu.docsInsert`, `edu.docsReimport` (diff + confirm); **Import Documentation** action (Edu tab + element context menu): choose source, search with completion, preview, sections to keep, words to highlight
-- [ ] P5.5 (→ UX24, with code blocks) Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
+- [x] P5.5 (done as UX24, with code blocks) Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
 - [x] P5.6 (done as UX20) Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)
 - [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
 

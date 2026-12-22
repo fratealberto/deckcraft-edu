@@ -85,7 +85,7 @@ fn params_doc(cmd: &str) -> &'static str {
     } else if cmd == INSERT {
         "{text: Markdown (CommonMark, GitHub tables, task lists; $…$ formulas are shown as source for now), font?: family (default: the theme's fonts), size?: pt (default 20), theme?: code highlighter theme (light|dark|deck…), preset?: deck style preset (empty clears), highlight?: [word] (marked wherever they appear), rect?: [x,y,w,h] (w is the text column; default: the text's width, at most 80 % of the slide, and its height)} → {id, formulas, warning?}"
     } else {
-        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did)} → {id, formulas, warning?}"
+        "{id: shape id (edu.markdown or edu.docs), text?: Markdown, highlight?: [word] ([] clears), origin?: object (edu.docs), font?: family, size?: pt, theme?: code highlighter theme, preset?: deck style preset (empty clears), rect?: [x,y,w,h] (default: the shape's size; the height follows the text when it did), scroll_pt?: points the text is scrolled up in its window (kept within the text)} → {id, formulas, scroll_pt, content_pt, warning?}"
     }
 }
 
@@ -186,15 +186,15 @@ fn insert_as(s: &mut Session, p: &Value, cmd: &'static str, element: &'static st
     let slide = s.doc()?.doc.slide_size;
     let xfrm = match rect(cmd, p)? {
         Some(r) => {
-            data.view = Some(View { width_pt: r.w, height_pt: r.h });
+            data.view = Some(View::new(r.w, r.h));
             r
         }
         None => {
             let (natural, _) = measure(cmd, &cx, &data)?;
             let w = natural.min(slide.width * MAX_SHARE).max(1.0);
-            data.view = Some(View { width_pt: w, height_pt: 1.0 });
+            data.view = Some(View::new(w, 1.0));
             let h = measure(cmd, &cx, &data)?.1.clamp(1.0, slide.height.max(1.0));
-            data.view = Some(View { width_pt: w, height_pt: h });
+            data.view = Some(View::new(w, h));
             Xfrm::new((slide.width - w) / 2.0, (slide.height - h) / 2.0, w, h)
         }
     };
@@ -222,20 +222,27 @@ fn update(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let mut data: MarkdownData = serde_json::from_value(envelope.data).map_err(|e| bad(UPDATE, e))?;
     let cx = context(s, UPDATE)?;
     let mut xfrm = shape.xfrm.unwrap_or_default();
+    let mut scroll = data.view.map_or(0.0, |v| v.scroll_pt);
+    if let Some(v) = p.get("scroll_pt").filter(|v| !v.is_null()) {
+        scroll = v.as_f64().filter(|x| x.is_finite()).ok_or_else(|| bad(UPDATE, "`scroll_pt` must be a number"))?;
+    }
     // Did the height follow the text before this change?
-    data.view = Some(View { width_pt: xfrm.w, height_pt: xfrm.h });
+    data.view = Some(View::new(xfrm.w, xfrm.h));
     let follows = measure(UPDATE, &cx, &data).map(|(_, h)| (h - xfrm.h).abs() <= FOLLOW_PT).unwrap_or(false);
     apply(UPDATE, p, &mut data)?;
     if let Some(r) = rect(UPDATE, p)? {
         (xfrm.x, xfrm.y, xfrm.w, xfrm.h) = (r.x, r.y, r.w, r.h);
     } else if follows {
-        data.view = Some(View { width_pt: xfrm.w, height_pt: 1.0 });
+        data.view = Some(View::new(xfrm.w, 1.0));
         xfrm.h = measure(UPDATE, &cx, &data)?.1.clamp(1.0, 10_000.0);
     }
     if !kind::VIEW_RANGE.contains(&xfrm.w) || !kind::VIEW_RANGE.contains(&xfrm.h) {
         return Err(bad(UPDATE, "the shape's size is outside 1–10000 pt; give a `rect`"));
     }
-    data.view = Some(View { width_pt: xfrm.w, height_pt: xfrm.h });
+    // The text can't scroll past its end: the last line stays at the window's bottom.
+    data.view = Some(View::new(xfrm.w, 1.0));
+    let content = measure(UPDATE, &cx, &data)?.1;
+    data.view = Some(View { scroll_pt: scroll.clamp(0.0, (content - xfrm.h).max(0.0)), ..View::new(xfrm.w, xfrm.h) });
     let (pictures, notes) = draw(UPDATE, &cx, &data)?;
     s.edit(|doc, sel| {
         let list = deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(UPDATE, "no slide"))?;
@@ -248,5 +255,8 @@ fn update(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         }
         Ok(())
     })?;
-    Ok(answer(id, notes))
+    let mut out = answer(id, notes);
+    out["scroll_pt"] = json!(data.view.map_or(0.0, |v| v.scroll_pt));
+    out["content_pt"] = json!(content);
+    Ok(out)
 }

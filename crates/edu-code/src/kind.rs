@@ -231,6 +231,32 @@ pub fn line_band(data: &CodeData, cx: &Context, line: usize) -> Option<(f64, f64
     fits.then_some((top, pitch))
 }
 
+/// Where a code block's window is in its text, in lines (UX24).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lines {
+    /// The first line shown, from 1.
+    pub first: usize,
+    /// How many lines the window holds.
+    pub visible: usize,
+    pub total: usize,
+}
+
+impl Lines {
+    /// The last first line that still fills the window.
+    pub fn last_first(&self) -> usize {
+        (self.total + 1).saturating_sub(self.visible).max(1)
+    }
+}
+
+/// The window of `data` on its lines (wrapped rows count as their line).
+pub fn lines(data: &CodeData, cx: &Context) -> Lines {
+    let size_pt = data.style.resolve(&cx.settings).ok().and_then(|s| s.size_pt).unwrap_or(DEFAULT_SIZE_PT);
+    let (pitch, pad) = (size_pt * 1.25, size_pt * 0.6);
+    let total = data.text.lines().count().max(1);
+    let visible = data.view.map_or(total, |v| (((v.height_pt - 2.0 * pad) / pitch).floor().max(1.0)) as usize);
+    Lines { first: data.view.map_or(1, |v| v.first_line), visible, total }
+}
+
 /// The `edu.code` kind for the `edu-core` registry.
 pub struct Code;
 

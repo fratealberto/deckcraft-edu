@@ -397,3 +397,21 @@ fn reindent_rewrites_the_code_in_one_undo_step_and_reports_no_change_when_clean(
     assert_eq!(text_of(&s, &id), messy);
     assert!(s.execute("edu.reindentCode", &json!({"id": id, "width": 0})).is_err());
 }
+
+#[test]
+fn a_long_listing_scrolls_by_lines_and_never_past_its_end() {
+    let mut s = session();
+    let text: String = (1..=80).map(|i| format!("line_{i} = {i}\n")).collect();
+    let id = s.execute("edu.insertCode", &json!({"text": text, "language": "python", "rect": [40, 40, 300, 150]})).unwrap()["id"].clone();
+    let r = s.execute("edu.updateCode", &json!({"id": id, "first_line": 10_000})).unwrap();
+    let first = r["first_line"].as_u64().unwrap() as usize;
+    let cx = edu_core::settings::Context::of(&s.doc().unwrap().doc).unwrap();
+    let window = kind::lines(&code(&shape(&s, &id)), &cx);
+    assert_eq!(first, 80, "the window starts at the last line at most: {r}");
+    assert!(
+        window.last_first() > 1 && window.last_first() + window.visible - 1 == 80,
+        "a scroll bar's end puts the last line at the bottom: {window:?}"
+    );
+    let r = s.execute("edu.updateCode", &json!({"id": id, "first_line": 5})).unwrap();
+    assert_eq!(r["first_line"], 5);
+}

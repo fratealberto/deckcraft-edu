@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   in the panes). Tab now moves to the next control in these fields.
 
 ### Added
+- **Scroll bars** on code blocks, Markdown text and documentation pages longer than their window:
+  drag, click or wheel in the editor (saved), wheel, drag or keys after Tab in the slide show
+  (undone at the show's end). `edu.updateMarkdown` takes `scroll_pt`.
 - **Programs in the show**: **Programs (n)** in the slide show's control bar lists the running
   programs with a **Stop** button each. Programs started from code blocks stop when the show
   ends; a code block's **Time limit (s)** stops them when the slide is left (0) or after N seconds.

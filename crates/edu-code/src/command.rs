@@ -63,7 +63,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Update Code Block",
             menu: &[],
             shortcut: None,
-            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), runner?, env? (empty clears), timeout_s?: seconds a run may live (0: until its slide is left in the show; null clears), highlight?: [line|[first,last]] ([] clears), first_line?: n, rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax}",
+            params: "{id: shape id, text?: string, path?: file (relative to the deck), select?: {region}|{symbol}|{lines: [first,last]}|{}, language?: name or file extension, font?: family, size?: pt, theme?: light|dark, preset?: deck style preset (empty clears), line_numbers?: bool, wrap?: bool, interactive?: bool (step through the highlight ranges in the show), runner?, env? (empty clears), timeout_s?: seconds a run may live (0: until its slide is left in the show; null clears), highlight?: [line|[first,last]] ([] clears), first_line?: n (the window's first line, at most the last line), rect?: [x,y,w,h] (default: the shape's current size)} → {id, syntax, first_line}",
             enabled: has_slide,
             run: update_code,
             journal: true,
@@ -261,6 +261,11 @@ fn load(s: &Session, cmd: &str, data: &mut CodeData) -> Result<(), EngineError> 
 fn draw_at(cmd: &str, cx: &Context, data: &mut CodeData, w: f64, h: f64) -> Result<(Fallback, String), EngineError> {
     let first_line = data.view.map_or(1, |v| v.first_line);
     data.view = Some(View { width_pt: w, height_pt: h, first_line });
+    // The window can't start past the last line (0 stays, for `check` to refuse).
+    let total = kind::lines(data, cx).total;
+    if let Some(v) = data.view.as_mut() {
+        v.first_line = first_line.min(total);
+    }
     kind::fallback(data, cx).map_err(|e| bad(cmd, e))
 }
 
@@ -369,5 +374,5 @@ fn update_code(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         }
         Ok(())
     })?;
-    Ok(json!({"id": id, "syntax": syntax}))
+    Ok(json!({"id": id, "syntax": syntax, "first_line": data.view.map_or(1, |v| v.first_line)}))
 }

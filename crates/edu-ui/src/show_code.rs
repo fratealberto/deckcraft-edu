@@ -105,6 +105,11 @@ fn code_of(shape: &Shape) -> Option<CodeData> {
     (e.kind == kind::KIND).then(|| serde_json::from_value(e.data).ok()).flatten()
 }
 
+/// The focus target of code block `id` in the show (its "Edit code" button).
+pub(crate) fn target_id(uid: u64, id: u32) -> egui::Id {
+    egui::Id::unique("edu.show.code").with((uid, id))
+}
+
 fn screen_rect(view: &CanvasView, x: deckcraft_engine::model::Xfrm) -> Rect {
     let a = x.affine();
     let corners = [(0.0, 0.0), (x.w, 0.0), (0.0, x.h), (x.w, x.h)].map(|(px, py)| view.to_screen(a * Point::new(px, py)));
@@ -167,7 +172,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
                 s.edit = Some(e);
             }
         } else {
-            let response = ui.interact(rect, egui::Id::unique("edu.show.code").with((f.doc_uid, id)), egui::Sense::click());
+            let response = ui.interact(rect, target_id(f.doc_uid, id), egui::Sense::click());
             let name = format!("{} {label}", tl!("Edit code"));
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
             let enter = response.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));

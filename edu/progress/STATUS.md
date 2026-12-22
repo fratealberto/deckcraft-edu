@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21–UX23, UX25 done; previews at 209871de; next UX26 math engine) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-22 (UX21–UX25 done; next UX26 math engine, then UX27/UX28) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -125,10 +125,11 @@ keeps the deck's entries the user lacks). Next: **UX22**.
 **Now (author 2026-12-22): UX23 run buttons, then UX24 scroll bars** (F5i, F7b, D-072). Sub-steps:
 a. [x] UX23: ▶ on blocks in the show (`show_code.rs`, queued run), Run beside the editor field
    (`overlay.rs`, applies the text then `edu.run`), ▶ on consoles in the show (`edu.run` on the console id).
-b. [ ] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scrollElement` (code:
+(UX24 done 2026-12-22, moved ahead at the author's report: no bars in the preview.)
+b. [x] UX24 engine: `view.scroll_pt` in `edu-markdown` (layout offset), `edu.scrollElement` (code:
    first_line; markdown/docs: scroll_pt; clamp), tests.
-c. [ ] UX24 editor: bar on the right edge + wheel over the selected element (canvas hook).
-d. [ ] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
+c. [x] UX24 editor: bar on the right edge + wheel over the selected element (canvas hook).
+d. [x] UX24 show: per-element offset in the overlay, painted window, wheel/bar/keys after Tab.
 e. [ ] GUI check, docs, previews (rm the old exe before copying).
 Then (author 2026-12-22, order: UX25 first, it fixes programs left running): **UX25** done
 (run lifetime + **Programs** in the show bar, F5j, D-073); next **UX26** math engine

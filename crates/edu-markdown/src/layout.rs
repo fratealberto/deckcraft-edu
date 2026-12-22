@@ -107,11 +107,12 @@ pub struct Drawing {
 }
 
 impl Drawing {
-    /// The SVG picture, `height` points tall when given (a window on the top of the text).
-    pub fn svg(&self, height: Option<f64>) -> (String, f64, f64) {
+    /// The SVG picture, `height` points tall when given: a window on the text, `scroll` points
+    /// below its top.
+    pub fn svg(&self, height: Option<f64>, scroll: f64) -> (String, f64, f64) {
         let (w, h) = (self.width_pt, height.unwrap_or(self.height_pt));
         let svg = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.2}pt\" height=\"{h:.2}pt\" viewBox=\"0 0 {w:.2} {h:.2}\">{}</svg>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.2}pt\" height=\"{h:.2}pt\" viewBox=\"0 {scroll:.2} {w:.2} {h:.2}\">{}</svg>",
             self.body
         );
         (svg, w, h)
