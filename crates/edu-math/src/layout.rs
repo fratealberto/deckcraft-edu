@@ -24,7 +24,7 @@ use std::sync::Arc;
 use deckcraft_fonts::{FontDb, FontFace};
 use kurbo::{Affine, BezPath, Cap, Join, Rect, Shape, Stroke, StrokeOpts};
 
-use crate::ast::{Class, Mark, Node, Style};
+use crate::ast::{Align, Class, Mark, Node, Style};
 
 /// The baseline-relative box of a laid-out part, in points; the path is y-down, baseline at 0.
 #[derive(Clone, Debug, Default)]
@@ -217,7 +217,8 @@ impl Layout {
                 let b = self.node(body, env);
                 self.delimit(b, *open, *close, env, false)
             }
-            Node::Matrix { rows, open, close, left } => self.matrix(rows, *open, *close, *left, env),
+            Node::Matrix { rows, open, close, align } => self.matrix(rows, *open, *close, *align, env),
+            Node::AlignPoint => Bx::default(),
             Node::Space(em) => Bx::space(em * env.sz()),
             Node::Styled { style, body } => self.node(body, Env { style: *style, ..env }),
             Node::Lines(lines) => self.lines(lines, env),
@@ -538,8 +539,16 @@ impl Layout {
         bx
     }
 
-    fn matrix(&mut self, rows: &[Vec<Node>], open: Option<char>, close: Option<char>, left: bool, env: Env) -> Bx {
+    fn matrix(&mut self, rows: &[Vec<Node>], open: Option<char>, close: Option<char>, align: Align, env: Env) -> Bx {
         let inner = if env.level == Level::Display { env.at(Level::Text) } else { env };
+        if align == Align::Relations {
+            // Aligned equations, centred on the axis.
+            let b = self.lines(rows, inner);
+            let mut grid = Bx { w: b.w, ..Bx::default() };
+            grid.put(&b, 0.0, env.axis() - (b.asc - b.desc) / 2.0);
+            return self.delimit(grid, open, close, env, true);
+        }
+        let left = align == Align::Left;
         let cells: Vec<Vec<Bx>> = rows.iter().map(|r| r.iter().map(|c| self.node(c, inner)).collect()).collect();
         let sz = env.sz();
         let cols = cells.iter().map(Vec::len).max().unwrap_or(0);
@@ -572,6 +581,13 @@ impl Layout {
     fn lines(&mut self, lines: &[Vec<Node>], env: Env) -> Bx {
         let laid: Vec<Vec<Bx>> = lines.iter().map(|l| l.iter().map(|c| self.node(c, env)).collect()).collect();
         let cols = laid.iter().map(Vec::len).max().unwrap_or(0);
+        // A right-hand column starting with a relation (`&= 1`) keeps the space before it.
+        let leads: Vec<f64> = (0..cols)
+            .map(|k| {
+                let rel = k % 2 == 1 && lines.iter().any(|l| l.get(k).is_some_and(|c| c.lead() == Class::Rel));
+                if rel { gap(Class::Ord, Class::Rel, env) } else { 0.0 }
+            })
+            .collect();
         let widths: Vec<f64> = (0..cols).map(|k| laid.iter().filter_map(|r| r.get(k)).map(|c| c.w).fold(0.0, f64::max)).collect();
         let sz = env.sz();
         let mut bx = Bx::default();
@@ -585,12 +601,12 @@ impl Layout {
             let mut x = 0.0;
             for (k, cell) in line.iter().enumerate() {
                 let off = if k % 2 == 0 && cols > 1 { widths[k] - cell.w } else { 0.0 };
-                bx.put(cell, x + off, up);
-                x += widths[k] + if k % 2 == 1 { 0.8 * sz } else { 0.0 };
+                bx.put(cell, x + off + leads[k], up);
+                x += widths[k] + leads[k] + if k % 2 == 1 { 0.8 * sz } else { 0.0 };
             }
             up -= desc;
         }
-        bx.w = widths.iter().sum::<f64>() + 0.8 * sz * (cols / 2) as f64;
+        bx.w = widths.iter().sum::<f64>() + leads.iter().sum::<f64>() + 0.8 * sz * (cols.saturating_sub(1) / 2) as f64;
         bx
     }
 }

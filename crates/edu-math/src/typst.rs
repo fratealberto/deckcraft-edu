@@ -14,7 +14,7 @@
 //! - `matches!(x, a | b)` tests a value against patterns without a full `match`.
 
 use crate::Error;
-use crate::ast::{Class, Mark, Node, Style};
+use crate::ast::{Align, Class, Mark, Node, Style};
 use crate::symbols;
 
 /// Parse `src` (Typst math, without the `$`).
@@ -86,6 +86,32 @@ fn unparen(node: Node) -> Node {
     }
 }
 
+/// A cases row split at its alignment points into cells.
+fn columns(cell: Node) -> Vec<Node> {
+    let Node::Row(items) = cell else { return vec![cell] };
+    let mut out = vec![Vec::new()];
+    for item in items {
+        match item {
+            Node::AlignPoint => out.push(Vec::new()),
+            n => {
+                if let Some(last) = out.last_mut() {
+                    last.push(n);
+                }
+            }
+        }
+    }
+    out.into_iter().map(row_or_one).collect()
+}
+
+/// The delimiter `node` is when it opens (or closes) an `lr` group.
+fn edge(node: &Node, open: bool) -> Option<char> {
+    let Node::Sym { text, .. } = node else { return None };
+    let mut chars = text.chars();
+    let c = chars.next()?;
+    let fits = if open { symbols::is_open(c) } else { symbols::is_close(c) };
+    (chars.next().is_none() && (fits || matches!(c, '|' | '‖'))).then_some(c)
+}
+
 fn row_or_one(mut nodes: Vec<Node>) -> Node {
     if nodes.len() == 1 { nodes.remove(0) } else { Node::Row(nodes) }
 }
@@ -144,10 +170,10 @@ impl Parser {
                     self.i += 1;
                     return Ok((out, End::Amp));
                 }
-                // In a function's arguments (cases, mat) `&` only separates value and condition.
+                // In a function's arguments (cases) `&` is an alignment point.
                 '&' => {
                     self.i += 1;
-                    out.push(Node::Space(1.0));
+                    out.push(Node::AlignPoint);
                 }
                 '\\' if self.at(1).is_none_or(char::is_whitespace) => {
                     self.i += 1;
@@ -529,21 +555,49 @@ impl Parser {
             "root" => Node::Root { index: Some(b(arg(0)?)), body: b(arg(1)?) },
             "vec" => {
                 let (open, close) = delim((Some('('), Some(')')))?;
-                Node::Matrix { rows: flat.into_iter().map(|c| vec![c]).collect(), open, close, left: false }
+                Node::Matrix { rows: flat.into_iter().map(|c| vec![c]).collect(), open, close, align: Align::Center }
             }
             "mat" => {
                 let (open, close) = delim((Some('('), Some(')')))?;
-                Node::Matrix { rows, open, close, left: false }
+                Node::Matrix { rows, open, close, align: Align::Center }
             }
             "cases" => {
                 let (open, _) = delim((Some('{'), None))?;
-                Node::Matrix { rows: flat.into_iter().map(|c| vec![c]).collect(), open, close: None, left: true }
+                let rows: Vec<Vec<Node>> = flat.into_iter().map(columns).collect();
+                // A system of equations (`a + b &= 1`) aligns on its relations.
+                let equations = rows.iter().all(|r| r.len() >= 2 && r[1..].iter().step_by(2).all(|c| c.lead() == Class::Rel));
+                Node::Matrix { rows, open, close: None, align: if equations { Align::Relations } else { Align::Left } }
+            }
+            "lr" => {
+                // `lr(⟨a, b⟩)`: commas inside are text; the first and last atoms are the delimiters.
+                let mut items: Vec<Node> = Vec::new();
+                for (k, part) in flat.into_iter().enumerate() {
+                    if k > 0 {
+                        items.push(Node::sym(",", Class::Punct));
+                    }
+                    match part {
+                        Node::Row(r) => items.extend(r),
+                        n => items.push(n),
+                    }
+                }
+                if let [Node::Delim { .. }] = items.as_slice() {
+                    return Ok(items.pop());
+                }
+                let open = items.first().and_then(|n| edge(n, true));
+                if open.is_some() {
+                    items.remove(0);
+                }
+                let close = items.last().and_then(|n| edge(n, false));
+                if close.is_some() {
+                    items.pop();
+                }
+                Node::Delim { open, close, body: b(row_or_one(items)) }
             }
             "abs" => Node::Delim { open: Some('|'), close: Some('|'), body: b(arg(0)?) },
             "norm" => Node::Delim { open: Some('‖'), close: Some('‖'), body: b(arg(0)?) },
             "floor" => Node::Delim { open: Some('⌊'), close: Some('⌋'), body: b(arg(0)?) },
             "ceil" => Node::Delim { open: Some('⌈'), close: Some('⌉'), body: b(arg(0)?) },
-            "lr" | "limits" | "scripts" | "display" | "inline" | "script" | "sscript" => arg(0)?,
+            "limits" | "scripts" | "display" | "inline" | "script" | "sscript" => arg(0)?,
             "attach" => {
                 let get = |k: &str| named.iter().find(|(n, _)| n == k).map(|(_, v)| b(v.clone()));
                 let base = b(arg(0)?);
@@ -611,8 +665,13 @@ mod tests {
     fn matrices_cases_and_bars_parse_and_mistakes_are_reported() {
         let Node::Matrix { rows, open: Some('['), .. } = parse("mat(delim: \"[\", a, b; c, d)").unwrap() else { panic!() };
         assert_eq!((rows.len(), rows[0].len()), (2, 2));
-        let Node::Matrix { rows, left: true, close: None, .. } = parse("cases(x & \"if\" x > 0, 0 & \"otherwise\")").unwrap() else { panic!() };
-        assert_eq!(rows.len(), 2);
+        let Node::Matrix { rows, align: Align::Left, close: None, .. } = parse("cases(x & \"if\" x > 0, 0 & \"otherwise\")").unwrap() else {
+            panic!()
+        };
+        assert_eq!((rows.len(), rows[0].len()), (2, 2));
+        let Node::Matrix { align: Align::Relations, .. } = parse("cases(a + b &= 1, 2a - b &= 5)").unwrap() else { panic!("a system aligns on =") };
+        let Node::Delim { open: Some('['), close: Some(']'), .. } = parse("lr(\\[ frac(a, b) \\])").unwrap() else { panic!("lr makes a group") };
+        let Node::Delim { open: Some('⟨'), close: Some('⟩'), .. } = parse("lr(angle.l u, v angle.r)").unwrap() else { panic!("lr keeps commas") };
         assert!(
             matches!(parse("|x| + ||v||").unwrap(), Node::Row(r) if matches!(r[0], Node::Delim { open: Some('|'), .. }) && matches!(r[2], Node::Delim { open: Some('‖'), .. }))
         );

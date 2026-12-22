@@ -1058,3 +1058,15 @@ Entry format:
   (the font box was already Home's). Draft + Apply as every pane field (D-050).
 - Code pane checkbox renamed "Animate highlights" (author's request).
 - Checked in the app: 14 → 16 → 18 with A↑, Apply redraws the block larger. Refs: F1d, D-075, UX28.
+
+## 2026-12-22 — Math: systems of equations and \left…\right sizing
+- Author asked whether matrices and braces for systems of equations work. Checked headless: cases,
+  pmatrix/bmatrix/vmatrix/Bmatrix, Typst `mat` with dots and `\left\| … \right\|` were right;
+  three defects fixed: `\left\{ aligned \right.` (a system) did not align on `=` (`&` was a fixed
+  space), `\left[ … \right]` and `\left\langle … \right\rangle` did not grow.
+- `&` inside function arguments is now an alignment point (`Node::AlignPoint`); `cases` splits rows
+  at it and, when every right-hand column starts with a relation, aligns like equations
+  (`ast::Align::Relations`), else keeps value/condition columns. Aligned lines keep the space
+  before a leading relation. The LaTeX converter wraps `\left … \right` in `lr(…)`, which takes
+  its first and last atoms as growing delimiters (commas inside kept). Tests in `typst.rs`.
+  Refs: F7d, D-077, UX26.

@@ -504,7 +504,12 @@ impl Parser {
             return Ok(format!("{f}({})", self.arg()?));
         }
         if matches!(name, "left" | "right" | "bigl" | "bigr" | "Bigl" | "Bigr" | "big" | "Big" | "bigg" | "Bigg" | "biggl" | "biggr" | "middle") {
-            return self.delimiter(name == "left");
+            let kind = match name {
+                "left" => Some(true),
+                "right" => Some(false),
+                _ => None,
+            };
+            return self.delimiter(kind);
         }
         if IGNORED.contains(&name) {
             return Ok(String::new());
@@ -571,7 +576,9 @@ impl Parser {
     }
 
     /// The delimiter after `\left`, `\right`, `\big`…; `\left\{ … \right.` around an array becomes `cases`.
-    fn delimiter(&mut self, left: bool) -> Result<String, Unknown> {
+    /// A delimiter after `\left` (`kind` true), `\right` (false) or a `\big…` size (`None`).
+    fn delimiter(&mut self, name_kind: Option<bool>) -> Result<String, Unknown> {
+        let left = name_kind == Some(true);
         self.skip_ws();
         let Some(c) = self.peek() else { return Err(Unknown) };
         self.i += 1;
@@ -596,7 +603,7 @@ impl Parser {
                             return Ok(format!("cases({})", rows.join(", ")));
                         }
                         self.i = at;
-                        return Ok(format!("\\{{ {}", matrix("#none", &rows)));
+                        return Ok(format!("lr(\\{{ {}", matrix("#none", &rows)));
                     }
                 }
                 self.i = save;
@@ -612,7 +619,12 @@ impl Parser {
                 c => c.to_string(),
             }
         };
-        Ok(d)
+        // `\left … \right` sizes its delimiters to what they enclose: Typst's `lr`.
+        Ok(match name_kind {
+            Some(true) => format!("lr({d} "),
+            Some(false) => format!(" {d})"),
+            None => d,
+        })
     }
 
     /// A text argument: words as a Typst string, with `\(…\)` or `$…$` inside converted as math.

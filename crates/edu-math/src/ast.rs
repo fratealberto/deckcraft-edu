@@ -107,13 +107,15 @@ pub enum Node {
         close: Option<char>,
         body: Box<Node>,
     },
-    /// Rows of cells; `left` aligns cells left (cases) instead of centring them.
+    /// Rows of cells, aligned by `align`.
     Matrix {
         rows: Vec<Vec<Node>>,
         open: Option<char>,
         close: Option<char>,
-        left: bool,
+        align: Align,
     },
+    /// An alignment point (`&` inside a function's arguments): splits a cases row into columns.
+    AlignPoint,
     /// Horizontal space in ems.
     Space(f64),
     Styled {
@@ -122,6 +124,18 @@ pub enum Node {
     },
     /// Lines of a display formula; `&` splits each into alignment columns.
     Lines(Vec<Vec<Node>>),
+}
+
+/// How a matrix aligns its cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Align {
+    /// Centred in their columns (matrices, vectors).
+    Center,
+    /// Left, with a gap between columns (cases: value, condition).
+    Left,
+    /// On their relations, as aligned equations: columns alternate right and left, no gap
+    /// (a system of equations in cases, `a + b &= 1`).
+    Relations,
 }
 
 impl Node {
@@ -137,6 +151,14 @@ impl Node {
             Node::Scripts { base, .. } => base.class(),
             Node::Styled { body, .. } => body.class(),
             _ => Class::Ord,
+        }
+    }
+
+    /// The class of the node's first atom, for the space before it.
+    pub(crate) fn lead(&self) -> Class {
+        match self {
+            Node::Row(items) => items.iter().find(|n| !matches!(n, Node::AlignPoint)).map_or(Class::Ord, Node::lead),
+            n => n.class(),
         }
     }
 }
