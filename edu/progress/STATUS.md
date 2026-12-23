@@ -136,10 +136,16 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (overnight, autonomous):** fields cap, Default Python over deck runners + activated
-PATH, SVG text/photos, cvhelp import, 16:9 import, lesson library (L2, L3) committed. Next: re-import
-the sample libraries, rebuild previews (worktree recipe, `/tmp/educheck/rebuild-all.sh`), update
-`~/edu-preview/demo/README.txt`; then e. UX32, f. P6.3, docs page scrolling, L1 `library.toml`.
+**2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
+fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,
+16:9 import, lesson library L1–L3 (Lessons pane, show panel Ctrl+L, launch → `.deckcraft`,
+`library.toml`), UX32 figures, P6.3 book PDF (first version), links in the show. Previews rebuilt
+at 2b6ece20 (`~/edu-preview`, README "New in this build"); libraries re-imported
+(`all-lessons`, `all-lessons-16x9`, `lib-out`, `adoc-demo`) with docs from the Windows devel env.
+Next (author to choose): P4d live frames (cv2.imshow in the slide; needs a transport decision),
+L4 start page, P4.7, UX13; book PDF follow-ups (figure numbers, bookmark per heading via a seam).
+Ask the author: if cv2 is still missing with winmambadevel ticked, the console's first line
+(`$ …python.exe …`).
 
 **2026-12-22, latest (previews at d9e52cb6):** L0c (D-086): built-in Python runner on an environment, web pictures
 downloaded on import; whole course in `~/edu-preview/library/all-lessons`. Waiting for the

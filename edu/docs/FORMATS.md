@@ -348,3 +348,55 @@ decks = ["Ch2.Vision/2.01.LightAndImaging.deckcraft"]
 Groups and presentations show in the file's order. A path that is absolute, climbs out of the
 folder (`..`) or names a missing file is left out and reported; a file that can't be read lists
 the folders instead and says why. Presentations not named in the file are not listed.
+
+## 8. Book notes (F15, D-092)
+Speaker notes are Markdown (D-080) with these additions, read by every book export:
+
+```markdown
+# Images and colours              ← level-1 heading (chapter); ## and ### for levels 2 and 3
+The sensor sends RAW data, see @fig#1 and @code#1.   ← references: "Figure 2.1", "Listing 2.1"
+
+![Typical acquisition pipeline](@fig#1)              ← the element labelled fig#1, numbered, captioned
+![The whole slide](@slide)                           ← the slide picture
+![Bayer planes](imgs/BayerPlanes.svg)                ← a picture file of the lesson folder
+
+::: it
+Testo solo per l'esportazione in italiano.
+:::
+::: en
+Text exported only in English.
+:::
+::: speaker
+Said in class, never exported.
+:::
+```
+
+- A placement is a paragraph made only of `![…](@label)` or `![…](path)`. Labels are the
+  element names of F14c (`code#1`, `fig#2`, `fig#2.2`, `md#1`, `doc#1`, `diag#1`, `con#1`, `run#1`)
+  and `slide`.
+- Numbering restarts at each level-1 heading: `Figure <chapter>.<n>`; kinds: code → Listing;
+  pictures, figures, diagrams, slide → Figure; a Markdown element that is only a table → Table;
+  other Markdown, docs and consoles → Box. Words follow the export language (`it`: Figura,
+  Listato, Tabella, Riquadro).
+- A referenced element never placed is placed after the first paragraph citing it. Without
+  headings and placements, D-082 applies (slide title headings; bare labels; slide picture first).
+- Divs open with `::: name` and close with `:::` on their own lines; they do not nest.
+
+## 9. `course.toml` — building a library from course sources (F11d, D-094)
+```toml
+version = 1
+title = "Elementi di Computer Vision e Analisi di Segnale"
+styles = "/home/…/Documents/styles"      # optional: where `include::../styles/…` resolve
+aspect = "16:9"                          # optional, as edu.importAsciidoc
+
+[[lesson]]
+out      = "02.Vision/CV_3.ImageAndColors"         # folder in the library; the deck is <folder>/<name>.deckcraft
+slides   = "/home/…/chapters/CV_3.ImageAndColors/pres.adoc"
+chapters = [{ path = "/home/…/chapters/CV_3.ImageAndColors/ita.adoc", lang = "it" }]
+assets   = ["imgs", "demo"]                         # folders beside `slides` copied into `out`
+env      = "opencv"                                 # logical environment of its programs (D-095)
+replaces = ["Ch2.Vision/2.02.ImageAndColorRepresentation.adoc"]   # informative
+```
+Paths are absolute or relative to the manifest. `edu.importCourse` writes `library.toml` in the
+order of the `[[lesson]]` entries and never writes into the source folders.
+

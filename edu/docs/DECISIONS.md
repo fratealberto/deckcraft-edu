@@ -1257,3 +1257,71 @@ written by `edu.librarySaveTree` from the current list (never over an existing f
 its order); bad entries are left out and reported, an unreadable file falls back to the folders
 with a warning (rule 15: the pane shows it). TOML, like `tools.toml`, so the author edits one
 syntax.
+
+## D-092 — Book syntax in speaker notes (F15; author 2026-12-23, syntax chosen while building)
+The author wants the slides' notes to carry the documented text, with pictures, code, tables,
+Markdown and documentation cited in it "as LaTeX does for figures", so one lesson exports as a
+book. Notes stay Markdown (D-080); the book syntax adds (FORMATS §8):
+- **Headings** `#`, `##`, `###` → book levels 1–3. A slide whose notes have a heading gets no
+  automatic title heading; otherwise D-082 holds (section-header slide → 1, other slides → 2).
+- **Placement** `![Caption](@label)` alone in a paragraph: the element with that label (F14c:
+  `code#1`, `fig#2`, `md#1`, `doc#1`, `diag#1`, `con#1`, `run#1`; `fig#3.2` for a run's second
+  figure) is placed there as a numbered float with the caption. `@slide` is the slide picture.
+  A relative path (`imgs/x.png`) is a picture file of the lesson folder.
+- **Reference** `@label` in running text → "Figure 2.3" / "Listing 2.1" / "Table 2.2" (numbered
+  per level-1 chapter, words in the export language); a link in HTML and DOCX. A referenced
+  element never placed is placed after the first paragraph that cites it (the LaTeX float rule).
+  A bare label without `@` keeps the D-082 behaviour.
+- **Fenced divs**: `::: it` / `::: en` (any language code) hold one language; text outside a
+  language div is common. `::: speaker` holds what is said but never exported.
+- Kinds → captions: code → Listing; pictures, figures, diagrams, slide → Figure; a Markdown
+  element made only of a table → Table; Markdown, docs, consoles → Box.
+Why: Markdown image syntax and pandoc-style `@` references are what an author already knows;
+the notes stay readable as plain text and the slide show shows them unchanged.
+
+## D-093 — One book model, three writers (F15, P6.2/P6.3 extended)
+- `edu-export::notes` parses the notes into a document model (`book::Doc`: headings, paragraphs
+  of Markdown inlines, floats with number and caption, language filter applied); `edu.exportBook
+  {path, format?, lang?, scope: "deck"|"library", paper?}` (format from the extension:
+  `.html`, `.docx`, `.pdf`). The library scope follows `library.toml` (D-091): one chapter per deck.
+- **PDF**: the P6.3 page layout, fed from the model (numbered captions; bookmarks per heading).
+- **HTML**: one `index.html` + `media/` (pictures as files, formulas as inline SVG as in D-080,
+  code highlighted with Copy).
+- **Word**: `craft-docx` on `craft-wordmodel` (storytold/craft-libs, same `rev`; rule 9: reuse
+  the shared codec instead of writing OOXML here): headings as Heading 1–3 styles, paragraphs,
+  pictures as inline images, code as monospace paragraphs with the highlight colours, formulas as
+  PNG pictures (native Word equations later), captions with their numbers.
+
+## D-094 — Integrated course library from both course folders (F11d; author 2026-12-23)
+Sources: the newer `Classroom25_30/Documents/chapters` (lessons `CV_*`, `DL_*`, `OS_1`,
+`LVM*`, `Extra_DL`, `Drones`: `pres.adoc` slides in English + `ita.adoc`/`eng.adoc` chapters)
+and the older `PerceptionML/Lessons` (`Ch1`–`Ch6`, `CorsiSpeciali`, `PhDHealthPYIntro`). Both are
+read only. A newer lesson replaces the older one it covers (matched by shared pictures and
+titles: e.g. `CV_3` ↔ `2.02`, `CV_9` ↔ `2.09`+`2.10`, `DL_2/SKL1` ↔ `3.04`); older lessons not
+covered are kept. The mapping is written once into a **`course.toml`** (FORMATS §9) at the root
+of the new library, which the author can edit and re-import: `edu.importCourse {manifest,
+target}` imports each entry (slides + chapters + assets), copies `imgs/`, `demo/` and the
+scripts that `pyexe` names (also from the older tree), and writes `library.toml`. A lesson with a
+chapter and no slides gets slides from the chapter.
+
+## D-095 — Logical environments for the lessons' programs (F11d, F4b)
+Lessons name a logical environment (`opencv`, `keras`, `torch`), set per lesson in `course.toml`.
+`tools.toml` gains `[aliases]`: `opencv = ["winmambadevel", "wsl_med"]` — the first candidate that
+can start on this computer wins (Windows app: a Windows env, else a `platform = "linux"` env run
+through `wsl.exe`; Linux app: a Linux env, else a Windows env through interop). An env name that
+is not an alias keeps its meaning; an unknown one falls back to the Default Python (D-087) with a
+note in the console. Nothing runs on import (C5).
+
+## D-096 — Wheel and touchpad never turn slides in the show (F7e; author 2026-12-23)
+In the show, the frame's slide move is undone by the Edu `show_step` hook when the frame's only
+input was a wheel or touchpad scroll (no key, no click), so no seam is needed; scrollable
+elements keep the wheel (UX24). Setting `show_wheel_turns` (default false) restores upstream's
+behaviour. Documentation and Markdown elements get A−/A+ (one point per step, 6–72 pt) in the
+Documentation pane and, in the show, Ctrl+− / Ctrl+= on the focused or hovered element (not
+saved, like the show's scroll positions).
+
+## D-097 — AsciiMath: LaTeX-style backslashes (F7a; author 2026-12-23)
+Lessons write `stem:[\theta]`, `\sum`, `\mu m`, `\]`: MathJax's AsciiMath reads `\name` as the
+symbol, and `\]`/`\[` are AsciiDoc's escaped brackets. Our translator drew the backslash. Now a
+`\` before a symbol name of the AsciiMath table is dropped (`\hbar`, `\mathbf` get table entries),
+`\[`/`\]`/`\{`/`\}` are the bracket, `\ ` is a space; a lone `\` before anything else stays visible.
