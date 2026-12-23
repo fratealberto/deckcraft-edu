@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-23 (feedback of 12-23 and lesson library L2–L3 done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-23 (Phase 6c started: integrated course + book export) · **Phase:** 6c (author's request 2026-12-23) · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -9,6 +9,20 @@ Windows cross-build verified (D-023). WSL → Windows runner rules recorded (D-0
 user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL) and 2 runners.
 
 ## In progress
+**Phase 6c (author 2026-12-23: "procedi riducendo le decisioni interattive")** — D-092–D-097,
+ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didattica/Classroom25_30/Documents/chapters`
+(newer) and `/mnt/wsl/homes/carlo/Didattica/PerceptionML/Lessons` (older); macros in
+`…/Classroom25_30/Documents/macro/*.rb`, styles in `…/Documents/styles`. Output library:
+`~/edu-preview/library/classroom` (old outputs `all-lessons*` stay).
+- [x] B1 backslashes in AsciiMath · [x] B2 wheel never turns slides · [x] B3 text size
+- [ ] B4 notes parser → `edu-export::notes` + `book::Doc` model (headings, placements, refs, numbering, divs)
+- [ ] B5 PDF writer on the model · [ ] B6 HTML writer · [ ] B7 Word writer (`craft-docx`)
+- [ ] B8 `edu.exportBook` + menus
+- [ ] B9 newer macros (arrow, clsstyle, smartspan, wstyle, pycode) · [ ] B10 chapters → notes
+- [ ] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
+- [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
+Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
+
 **Feedback 2026-12-23 (author)**, one checkpoint each:
 - [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
 - [x] Default Python wins over a deck's Python runner; activated PATH (41325d84)
@@ -136,6 +150,10 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
+**2026-12-23 (Phase 6c):** next is B4 — `crates/edu-export/src/notes.rs`: parse a slide's notes
+(FORMATS §8) into blocks; then a `book::Doc` model built from `lesson.rs`'s outline, which
+`book.rs` (PDF) consumes instead of its own notes walk. Then B6/B7 writers on the same model.
+
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,
 16:9 import, lesson library L1–L3 (Lessons pane, show panel Ctrl+L, launch → `.deckcraft`,

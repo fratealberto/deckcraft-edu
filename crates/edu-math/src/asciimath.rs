@@ -123,6 +123,7 @@ const TABLE: &[(&str, Kind, &str)] = &[
     ("=", Sym, "="),
     ("!=", Sym, "eq.not"),
     ("ne", Sym, "eq.not"),
+    ("neq", Sym, "eq.not"),
     ("<", Sym, "<"),
     ("lt", Sym, "<"),
     (">", Sym, ">"),
@@ -230,6 +231,7 @@ const TABLE: &[(&str, Kind, &str)] = &[
     ("RR", Sym, "RR"),
     ("ZZ", Sym, "ZZ"),
     ("hbar", Sym, "planck.reduce"),
+    ("hslash", Sym, "planck.reduce"),
     ("ell", Sym, "ell"),
     ("deg", Sym, "deg"),
     (",", Sym, ","),
@@ -323,6 +325,7 @@ const TABLE: &[(&str, Kind, &str)] = &[
     ("mathbf", Unary, "bold"),
     ("bbb", Unary, "bb"),
     ("mathbb", Unary, "bb"),
+    ("mathrm", Unary, "upright"),
     ("cc", Unary, "cal"),
     ("mathcal", Unary, "cal"),
     ("tt", Unary, "mono"),
@@ -379,6 +382,12 @@ fn tokenize(src: &str) -> Result<Vec<Tok>, Error> {
     while i < s.len() {
         let c = s[i];
         if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        // LaTeX habits in AsciiMath (D-097): `\theta` is `theta`, and `\]` is AsciiDoc's escaped
+        // bracket inside `stem:[…]`. MathJax reads both so; the backslash is not drawn.
+        if c == '\\' && s.get(i + 1).is_some_and(|n| n.is_ascii_alphabetic() || "[](){}|".contains(*n)) {
             i += 1;
             continue;
         }
@@ -738,6 +747,14 @@ mod tests {
             let f = lays_out(src);
             assert!(f.width > 0.0 && f.missing.is_empty(), "{src}: {:?}", f.missing);
         }
+    }
+
+    #[test]
+    fn latex_backslashes_and_escaped_brackets_are_not_drawn() {
+        for (with, without) in [("\\theta + \\mu m", "theta + mu m"), ("[[1, 0\\], [0, 1\\]]", "[[1, 0], [0, 1]]"), ("\\mathbf{K}", "bb{K}")] {
+            assert_eq!(to_typst(with).ok(), to_typst(without).ok(), "{with}");
+        }
+        assert!(to_typst("a \\ b").is_ok_and(|t| t.contains("space")), "`\\ ` stays a space");
     }
 
     #[test]

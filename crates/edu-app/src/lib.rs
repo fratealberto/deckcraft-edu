@@ -29,6 +29,7 @@
 mod convert;
 mod export;
 mod import_docs;
+mod text_size;
 
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
 use deckcraft_engine::model::ShapeId;
@@ -120,6 +121,7 @@ fn specs() -> Vec<CommandSpec> {
         },
         convert::spec(),
         export::spec(),
+        text_size::spec(),
         CommandSpec {
             id: LABEL,
             label: "Label Edu Elements",

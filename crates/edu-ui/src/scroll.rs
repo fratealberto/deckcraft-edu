@@ -8,7 +8,10 @@
 //!   `edu.updateMarkdown {scroll_pt}`), one undo step per move.
 //! - **Slide show**: on every visible long element; the wheel over the element, the bar, and
 //!   ↑/↓/PgUp/PgDn/Home/End once it has the focus (Tab) scroll it instead of turning the page. The
-//!   positions go back to the saved ones when the show ends.
+//!   positions go back to the saved ones when the show ends. Elsewhere the wheel and touchpad turn
+//!   no slide unless the user asks for it (Settings ▸ Wheel Turns Slides in the Show, D-096).
+//!   Ctrl+[ / Ctrl+] make the text under the pointer a point smaller or larger (`edu.textSize`,
+//!   kept after the show, one undo step each).
 //!
 //! Code scrolls by lines, text by points; both are "units", and a pixel of the element's height is
 //! `window / height` units, so the same code drives both.
@@ -74,6 +77,8 @@ struct State {
     shown: Vec<(u32, Rect, [egui::Id; 2])>,
     /// The show's egui context, so the step hook can read the frame's input.
     ctx: Option<egui::Context>,
+    /// Text size steps asked in the show: (document, shape, points), run as `edu.textSize`.
+    sizes: Vec<(u64, u32, f64)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -273,8 +278,31 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     let Ok(cx) = Context::of(f.doc) else { return };
     let timeline = deckcraft_anim::ShowState::timeline(f.doc, f.state.slide);
     let (plays, stamps) = (f.state.trigger_plays(), f.state.trigger_stamps());
+    let step = ui.input(|i| match (i.modifiers.command, i.key_pressed(egui::Key::OpenBracket), i.key_pressed(egui::Key::CloseBracket)) {
+        (true, true, _) => -1.0,
+        (true, _, true) => 1.0,
+        _ => 0.0,
+    });
+    let pointer = ui.ctx().pointer_hover_pos();
     let mut shown = Vec::new();
     for shape in &slide.shapes {
+        // Ctrl+[ / Ctrl+]: the text under the pointer gets a point smaller or larger (D-096).
+        if step != 0.0
+            && let (Some(p), Some(x)) = (pointer, shape.xfrm)
+            && element::read(shape)
+                .ok()
+                .flatten()
+                .is_some_and(|e| [edu_code::kind::KIND, edu_markdown::kind::KIND, edu_markdown::kind::DOCS_KIND].contains(&e.kind.as_str()))
+        {
+            let xa = x.affine();
+            let corners =
+                [(0.0, 0.0), (x.w, 0.0), (0.0, x.h), (x.w, x.h)].map(|(px, py)| view.to_screen(xa * craft::behavior::kurbo::Point::new(px, py)));
+            if Rect::from_points(&corners).contains(p) {
+                let id = shape.id.0;
+                with(|s| s.sizes.push((f.doc_uid, id, step)));
+                ui.ctx().request_repaint();
+            }
+        }
         let a = timeline.state_ordered(shape.id, None, f.state.step, 0.0, &plays, &stamps);
         let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0) else { continue };
         let Some(mut e) = extent(f.doc, &cx, shape) else { continue };
@@ -347,10 +375,22 @@ pub(crate) fn show_step(step: &mut ShowStep<'_>) {
     });
     let wheel = dy != 0.0 && pointer.is_some_and(|p| shown.iter().any(|(_, r, _)| r.contains(p)));
     let key = keys && shown.iter().any(|(_, _, focus)| ctx.memory(|m| focus.iter().any(|f| m.has_focus(*f))));
-    if wheel || key {
+    if wheel || key || (scrolled_only(&ctx) && !crate::look::current().wheel_turns) {
         *step.state = step.before.clone();
         step.actions.clear();
     }
+}
+
+/// The frame had a wheel or touchpad scroll and no key or button press (raw input: the show takes
+/// wheel notches out of `events`): only keys and clicks
+/// turn slides then (D-096).
+fn scrolled_only(ctx: &egui::Context) -> bool {
+    ctx.input(|i| {
+        let wheel = i.raw.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { .. }));
+        let pressed =
+            i.raw.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. } | egui::Event::PointerButton { pressed: true, .. }));
+        wheel && !pressed
+    })
 }
 
 /// Save the show's moves on the editor's copy, and put the saved positions back when it ends.
@@ -373,6 +413,13 @@ pub(crate) fn frame(app: &mut SlideApp) {
         };
         (std::mem::take(&mut s.queue), ended)
     });
+    for (uid, id, by) in with(|s| std::mem::take(&mut s.sizes)) {
+        if app.session.active().is_some_and(|d| d.uid == uid)
+            && let Err(e) = app.session.execute("edu.textSize", &json!({"id": id, "by": by}))
+        {
+            app.set_status(e.to_string());
+        }
+    }
     for m in queue {
         let Some(d) = app.session.active().filter(|d| d.uid == m.uid) else { continue };
         let Ok(cx) = Context::of(&d.doc) else { continue };

@@ -23,6 +23,8 @@ fn closing(chars: &[char], open: usize) -> Option<usize> {
     let mut depth = 0usize;
     for (k, c) in chars.iter().enumerate().skip(open) {
         match c {
+            // `\]` is an escaped bracket, inside the macro's text.
+            _ if k > open && chars[k - 1] == '\\' => {}
             '[' => depth += 1,
             ']' => {
                 depth = depth.saturating_sub(1);
@@ -33,7 +35,8 @@ fn closing(chars: &[char], open: usize) -> Option<usize> {
             _ => {}
         }
     }
-    None
+    // Unbalanced, as `stem:[ [[1, t_x\], [0, t_y\] \] ]`: the first `]` not escaped, as Asciidoctor.
+    (open + 1..chars.len()).find(|&k| chars[k] == ']' && chars[k - 1] != '\\')
 }
 
 fn starts(chars: &[char], at: usize, s: &str) -> bool {
@@ -207,6 +210,7 @@ mod tests {
         assert_eq!(md("xref:./a.html[Course Objectives]"), "Course Objectives");
         assert_eq!(md("<<intro,the start>>"), "the start");
         assert_eq!(md("stem:[a_i * b_i]"), "stem:[a_i * b_i]");
+        assert_eq!(md("stem:[ [[1, t\\], [0, 1\\] \\] ] *b*"), "stem:[ [[1, t\\], [0, 1\\] \\] ] **b**");
         assert_eq!(md("in {course}"), "in Vision");
         assert_eq!(md("[.red]#alert#"), "alert");
         assert_eq!(md("press kbd:[Ctrl+C]"), "press `Ctrl+C`");

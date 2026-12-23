@@ -1316,9 +1316,12 @@ note in the console. Nothing runs on import (C5).
 In the show, the frame's slide move is undone by the Edu `show_step` hook when the frame's only
 input was a wheel or touchpad scroll (no key, no click), so no seam is needed; scrollable
 elements keep the wheel (UX24). Setting `show_wheel_turns` (default false) restores upstream's
-behaviour. Documentation and Markdown elements get A−/A+ (one point per step, 6–72 pt) in the
-Documentation pane and, in the show, Ctrl+− / Ctrl+= on the focused or hovered element (not
-saved, like the show's scroll positions).
+behaviour (Edu ▸ Settings ▸ Wheel Turns Slides in the Show, kept in `look.json`).
+Text size: `edu.textSize {id, by}` (code, Markdown, docs; from the size shown, 6–72 pt, one undo
+step). The Documentation pane shows the selected page's size with Smaller/Larger and gets a
+"Text size" for new pages (14 pt, not the slide text's 20 pt); in the show Ctrl+[ / Ctrl+] (the
+font shrink/grow keys of office apps) act on the element under the pointer. Unlike scroll
+positions the size is kept after the show: a size that is too big stays wrong next time.
 
 ## D-097 — AsciiMath: LaTeX-style backslashes (F7a; author 2026-12-23)
 Lessons write `stem:[\theta]`, `\sum`, `\mu m`, `\]`: MathJax's AsciiMath reads `\name` as the

@@ -161,9 +161,9 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [ ] L5 Example code and data folders (images, datasets) per lesson, used by code blocks and launch buttons with paths relative to the library
 
 ## Phase 6c — Integrated course and book export (F15, F11d, F7e; author 2026-12-23, D-092–D-097)
-- [ ] B1 AsciiMath `\name` and `\]` (D-097): `edu-math` translator; test
-- [ ] B2 Show: wheel/touchpad scroll never turns slides (D-096), setting `show_wheel_turns`
-- [ ] B3 Text size A−/A+ for documentation and Markdown (pane + show, D-096)
+- [x] B1 AsciiMath `\name` and `\]` (D-097): `edu-math` translator; test
+- [x] B2 Show: wheel/touchpad scroll never turns slides (D-096), setting `show_wheel_turns`
+- [x] B3 Text size A−/A+ for documentation and Markdown (pane + show, D-096)
 - [ ] B4 Book notes parser → `book::Doc` model (D-092): headings, placements, references, numbering, `::: lang`/`::: speaker`
 - [ ] B5 PDF writer on the model (numbered captions, a bookmark per heading)
 - [ ] B6 HTML writer on the model (`index.html` + `media/`)

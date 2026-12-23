@@ -199,13 +199,18 @@ fn markers_in_line(line: &str) -> String {
             let open = i + name.len() + 1;
             let mut depth = 0usize;
             let close = (open..s.len()).find(|&k| {
+                // `\]` is AsciiDoc's escaped bracket: part of the formula (D-097).
                 match s[k] {
+                    _ if k > open && s[k - 1] == '\\' => {}
                     '[' => depth += 1,
                     ']' => depth -= 1,
                     _ => {}
                 }
                 depth == 0
             });
+            // Unbalanced, as AsciiDoc writes `stem:[ [[1, t_x\], [0, t_y\] \] ]`: the first `]`
+            // that is not escaped closes it, as in Asciidoctor.
+            let close = close.or_else(|| (open + 1..s.len()).find(|&k| s[k] == ']' && s[k - 1] != '\\'));
             if let Some(close) = close {
                 let source: String = s[open + 1..close].iter().collect();
                 let source = source.trim();
@@ -609,6 +614,15 @@ mod tests {
         assert!(runs.iter().any(|r| r.style.code && r.text == "stem:[x]"), "a code span keeps its marker");
         assert!(matches!(&doc.blocks[1], Block::Para(r) if r[0].style.display && r[0].style.notation == Some(Notation::AsciiMath)));
         assert!(matches!(&doc.blocks[2], Block::Code { text, .. } if text.contains("stem:[y]")), "a fenced block keeps its marker");
+    }
+
+    #[test]
+    fn escaped_brackets_stay_inside_an_asciidoc_formula() {
+        let doc = parse("T stem:[ [[1, t_x\\], [0, t_y\\] \\] ] after\n");
+        let Block::Para(runs) = &doc.blocks[0] else { panic!() };
+        let math: Vec<&str> = runs.iter().filter(|r| r.style.math).map(|r| r.text.as_str()).collect();
+        assert_eq!(math, ["[[1, t_x\\], [0, t_y\\] \\]"]);
+        assert!(runs.last().is_some_and(|r| r.text.ends_with("after")));
     }
 
     #[test]

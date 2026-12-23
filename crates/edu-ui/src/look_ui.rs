@@ -1,4 +1,5 @@
-//! # look_ui — the interface theme and density, as submenus of the Edu tab's Settings (UX18, UX27)
+//! # look_ui — the interface theme and density, as submenus of the Edu tab's Settings (UX18, UX27),
+//! and whether the wheel turns slides in the show (D-096)
 //!
 //! Two submenus with a radio mark on the current choice: the interface theme
 //! ([`crate::look::themes`]) and the density. A change applies on the next frame and is saved in
@@ -29,6 +30,9 @@ pub(crate) fn submenus(app: &mut SlideApp, ui: &mut Ui) {
             }
         }
     });
+    if MenuItem::new(Word::plain(tl!("Wheel Turns Slides in the Show"))).check(now.wheel_turns).show(ui).response.clicked() {
+        next.wheel_turns = !now.wheel_turns;
+    }
     if next != now
         && let Err(e) = look::set(next)
     {

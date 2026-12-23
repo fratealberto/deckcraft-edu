@@ -57,7 +57,13 @@ pub(crate) struct Draft {
     /// Docset names matching the typed symbol, and the (docset, text) they were found for.
     suggest_for: (String, String),
     suggestions: Vec<String>,
+    /// Text size of the pages inserted (0: not chosen yet, [`PAGE_PT`]).
+    size: f64,
 }
+
+/// A documentation page's text size until the user picks one: smaller than a slide's text, so a
+/// page shows more of itself (D-096).
+const PAGE_PT: f64 = 14.0;
 
 /// Lines the page field grows to before it scrolls.
 const PAGE_LINES: usize = 18;
@@ -214,6 +220,10 @@ fn import(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
             .clicked();
         undo = Button::new(tl!("Undo Edits")).tooltip(tl!("Put the page back as it was looked up")).enabled(edited).show(ui).clicked();
     });
+    if d.size <= 0.0 {
+        d.size = PAGE_PT;
+    }
+    crate::fields::size(ui, tl!("Text size (pt)"), &mut d.size);
     Field::new(Word::plain(tl!("Highlight"))).show(ui, |ui, _| {
         TextField::new(Word::plain(tl!("Highlight")), Bind::bound(&mut d.highlight))
             .placeholder(tl!("words to mark, e.g. ksize sigmaX"))
@@ -243,7 +253,7 @@ fn import(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
     if insert {
         let key = source_key(&d.source);
         let sections: Vec<String> = if edited || chosen.len() == d.ticks.len() { vec![] } else { chosen };
-        let mut p = json!({"source": d.source, "symbol": d.symbol.trim(), "sections": sections, "highlight": words(&d.highlight)});
+        let mut p = json!({"source": d.source, "symbol": d.symbol.trim(), "sections": sections, "highlight": words(&d.highlight), "size": d.size});
         p[key] = json!(d.tool);
         if edited {
             p["text"] = json!(d.edited);
@@ -302,6 +312,7 @@ fn reimport(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
         d.reimport = None;
         return;
     };
+    text_size(app, ui, id);
     if Button::new(tl!("Check the Source")).tooltip(tl!("Look the page up again and list what changed")).show(ui).clicked() {
         d.reimport = Some((id, app.run("edu.docsReimport", json!({"id": id})).map_err(|e| e.to_string())));
     }
@@ -327,6 +338,21 @@ fn reimport(app: &mut SlideApp, ui: &mut Ui, d: &mut Draft) {
                 d.reimport = None;
             }
         }
+    }
+}
+
+/// The selected page's text size: the number shown, and Smaller / Larger by one point
+/// (`edu.textSize`, one undo step each).
+fn text_size(app: &mut SlideApp, ui: &mut Ui, id: u32) {
+    let shown = crate::md_pane::selected(app)
+        .map(|(_, data)| data.style.size_pt.unwrap_or(edu_markdown::kind::DEFAULT_SIZE_PT))
+        .unwrap_or(edu_markdown::kind::DEFAULT_SIZE_PT);
+    let mut size = shown;
+    crate::fields::size(ui, tl!("Text size (pt)"), &mut size);
+    if (size - shown).abs() > f64::EPSILON
+        && let Err(e) = app.run("edu.textSize", json!({"id": id, "by": size - shown}))
+    {
+        app.set_status(e);
     }
 }
 

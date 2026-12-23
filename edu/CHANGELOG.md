@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **The wheel and the touchpad no longer turn slides in the show**: they scroll code, Markdown
+  and documentation only; keys and clicks move between slides. Edu ▸ Settings ▸ **Wheel Turns
+  Slides in the Show** brings the old behaviour back.
+- **Text size of documentation pages**: the Documentation pane shows the selected page's size with
+  Smaller/Larger buttons, and new pages get a **Text size** (14 pt to start). In the slide show,
+  **Ctrl+[** / **Ctrl+]** make the code, Markdown or documentation under the pointer a point
+  smaller or larger (one undo step each). Automation: `edu.textSize {id, by}`.
 - **Lessons** pane (Edu tab ▸ Course ▸ Lessons, or Panes ▸ Lessons Pane): choose the course
   folder once, then see every presentation under it by folder, open one, expand it to its slides
   and jump to any of them; **Search Slides** finds lessons and slide titles by words.
@@ -26,6 +33,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   Tab to it and press Enter) to open the web page or mail address in your browser. Only
   `http`, `https` and `mailto` links are active.
 ### Changed
+- **Formulas imported from AsciiDoc lose the stray backslash**: `stem:[\theta]`, `\sum`, `\mu m`
+  draw the symbol, and escaped brackets (`\]`) inside `stem:[…]` close matrices as in Asciidoctor.
 - **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the
   background across, as reveal.js shows a lesson there.
 - AsciiDoc import: **`cvhelp`/`pyhelp`/`pydoc` blocks become documentation pages**, looked up

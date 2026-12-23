@@ -1274,3 +1274,20 @@ Entry format:
   library.toml", warnings shown. Unit test: saved tree equals the scan; hand edit reorders,
   renames, drops missing and `..` entries with a warning; a broken file falls back.
   Refs: F11b, L1, D-091.
+
+## 2026-12-23 — Phase 6c proposed; B1–B3 (backslashes in formulas, wheel in the show, text size)
+- Author's request: integrated library from `Classroom25_30/Documents/chapters` (newer: `pres.adoc`
+  slides + `ita.adoc`/`eng.adoc` chapters, new extensions) and `PerceptionML/Lessons`; book syntax
+  in notes; HTML/Word/PDF export from the notes; wheel never turns slides; docs text size; envs
+  per platform (WSL from Windows). Proposal recorded: F15, F11d, F7e; D-092–D-097; Phase 6c B1–B14.
+  Survey: new lessons map onto old ones by shared pictures (CV_3 ↔ 2.02, CV_9 ↔ 2.09/2.10,
+  DL_2/SKL1–4 ↔ 3.04–3.07…); 20 of 90 `pyexe` scripts live only in the older tree.
+- B1 (D-097): `edu-math` AsciiMath drops `\` before letters and brackets (`neq`, `hslash`, `mathrm`
+  added); `edu-markdown` and `edu-adoc` close `stem:[…]` at the first unescaped `]` when brackets
+  don't balance (Asciidoctor's rule). Tests in all three crates.
+- B2 (D-096): `edu-ui::scroll::show_step` undoes a slide move caused only by wheel/touchpad input
+  (raw events, no key or button press); `look.json` `show_wheel_turns`, Settings menu check item.
+- B3: `edu.textSize {id, by}` (edu-app, test: other slide, range, one undo); Documentation pane:
+  selected page size + new page size (14 pt); show Ctrl+[ / Ctrl+] over an element.
+  GUI check of B2/B3 pending (batched with B14). Refs: F7e, F7a, D-096, D-097.
+

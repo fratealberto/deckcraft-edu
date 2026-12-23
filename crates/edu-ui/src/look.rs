@@ -1,4 +1,4 @@
-//! # look — the interface theme and density (F8b, UX18, D-067)
+//! # look — the interface theme, density and show wheel (F8b, UX18, D-067, D-096)
 //!
 //! ## What it does
 //! DeckCraft draws its window from Craft theme tokens but offers only Light and Dark. Edu adds a
@@ -43,6 +43,8 @@ static EDU_THEMES: LazyLock<Vec<Arc<ThemeDef>>> =
 pub(crate) struct Look {
     pub theme: String,
     pub roomy: Option<bool>,
+    /// The wheel and touchpad turn slides in the show (upstream's way); off by default (D-096).
+    pub wheel_turns: bool,
 }
 
 /// The choice, read from `look.json` on first use.
@@ -55,7 +57,11 @@ fn file() -> Option<std::path::PathBuf> {
 fn load() -> Look {
     let Some(text) = file().and_then(|f| std::fs::read_to_string(f).ok()) else { return Look::default() };
     let v: Value = serde_json::from_str(&text).unwrap_or_default();
-    Look { theme: v["theme"].as_str().unwrap_or_default().to_string(), roomy: v["roomy"].as_bool() }
+    Look {
+        theme: v["theme"].as_str().unwrap_or_default().to_string(),
+        roomy: v["roomy"].as_bool(),
+        wheel_turns: v["show_wheel_turns"].as_bool().unwrap_or(false),
+    }
 }
 
 /// The current choice.
@@ -67,7 +73,7 @@ pub(crate) fn current() -> Look {
 pub(crate) fn set(look: Look) -> Result<(), String> {
     *LOOK.lock().unwrap_or_else(PoisonError::into_inner) = look.clone();
     let Some(path) = file() else { return Ok(()) };
-    let text = json!({"theme": look.theme, "roomy": look.roomy}).to_string();
+    let text = json!({"theme": look.theme, "roomy": look.roomy, "show_wheel_turns": look.wheel_turns}).to_string();
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }

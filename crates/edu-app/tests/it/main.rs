@@ -159,6 +159,23 @@ fn a_deck_themed_block_takes_the_new_theme_colours_when_redrawn() {
 }
 
 #[test]
+fn text_size_steps_from_the_shown_size_on_another_slide_and_stays_in_range() {
+    let mut s = session();
+    let md = s.execute("edu.insertMarkdown", &json!({"text": "Some *text*", "rect": [40, 40, 300, 100]})).unwrap()["id"].clone();
+    let code = insert(&mut s, "x = 1");
+    s.execute("slide.go", &json!({"index": 1})).unwrap();
+    let smaller = s.execute("edu.textSize", &json!({"id": md, "by": -2})).unwrap()["size"].as_f64().unwrap();
+    assert!(smaller < edu_markdown::kind::DEFAULT_SIZE_PT, "smaller than the default it showed");
+    assert_eq!(s.doc().unwrap().selection.slide, 1, "the user stays on their slide");
+    let tiny = s.execute("edu.textSize", &json!({"id": code, "by": -100})).unwrap()["size"].as_f64().unwrap();
+    assert!(tiny > 0.0 && tiny < edu_code::kind::DEFAULT_SIZE_PT, "kept inside the range");
+    s.execute("edit.undo", &json!({})).unwrap();
+    s.execute("slide.go", &json!({"index": 0})).unwrap();
+    let data: CodeData = serde_json::from_value(element::read(&shape(&s, &code)).unwrap().unwrap().data).unwrap();
+    assert_eq!(data.style.size_pt, None, "one undo step brings the code block back");
+}
+
+#[test]
 fn a_text_box_becomes_a_code_block_in_its_place_and_one_undo_brings_it_back() {
     let mut s = session();
     let made = s.execute("insert.textBox", &json!({"text": "x = 1\nprint(x)", "rect": [60, 80, 300, 90]})).unwrap();
