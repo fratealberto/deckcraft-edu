@@ -1245,3 +1245,10 @@ Entry format:
   show went on there. Tests: edu-library (scan + it), edu-console (launch to a deck).
   Not done: L1 `library.toml` order, Edu elements in the contents, L4 start page.
   Refs: F11b, L1, L2, L3, D-091.
+
+## 2026-12-23 — UX32 several figures per run, Insert Figure (D-084)
+- `edu-console/src/figure.rs`: every PNG of a run, in order, to `fig#n`, `fig#n.2`… (tag
+  `EDU_FIGURE_N` in `edu-core::element`), new ones after the previous; `edu.insertFigure`
+  (placeholder picture); `edu.runOutput`/`edu.run` answer `figures`. UI: Edu tab ▸ Run ▸ Figure
+  and the code block's context menu. Tests: placement unit test, edu-console it (two figures, the
+  first in the inserted placeholder). Refs: F5g, UX32, D-084.

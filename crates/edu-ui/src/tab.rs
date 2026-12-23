@@ -75,6 +75,10 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         if big_button(ui, Icon::Stop, tl!("Stop"), tl!("Stop"), can_stop) {
             if crate::launch::selected(app).is_some() { crate::launch::stop_selected(app) } else { crate::console::stop_selected(app) }
         }
+        let has_block = crate::console::selected_block(app).is_some();
+        if big_button(ui, Icon::Picture, tl!("Figure"), tl!("Insert Figure: an empty picture the selected code block's next run fills"), has_block) {
+            crate::console::insert_figure(app);
+        }
     });
     row.group(RibbonGroup::new("edu.panes", "Panes", Icon::SelectionPane.id().into()), |ui| {
         let opener = Button::new(tl!("Panes"))

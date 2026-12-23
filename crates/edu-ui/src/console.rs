@@ -77,6 +77,20 @@ pub(crate) fn can_stop(app: &SlideApp) -> bool {
     selected_run(app).is_some()
 }
 
+/// The selected code block, alone.
+pub(crate) fn selected_block(app: &SlideApp) -> Option<u32> {
+    selected_runnable(app).filter(|(_, is_console)| !is_console).map(|(id, _)| id)
+}
+
+/// Add an empty figure for the selected code block (its next run fills it).
+pub(crate) fn insert_figure(app: &mut SlideApp) {
+    if let Some(id) = selected_block(app)
+        && let Err(e) = app.run("edu.insertFigure", json!({"id": id}))
+    {
+        app.set_status(e);
+    }
+}
+
 pub(crate) fn run_selected(app: &mut SlideApp) {
     if let Some((id, _)) = selected_runnable(app)
         && let Err(e) = app.run("edu.run", json!({"id": id}))
@@ -100,6 +114,10 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut Ui) {
     }
     if can_stop(app) && MenuItem::new(Word::plain(tl!("Stop Run"))).show(ui).response.clicked() {
         stop_selected(app);
+        ui.close();
+    }
+    if selected_block(app).is_some() && MenuItem::new(Word::plain(tl!("Insert Figure"))).show(ui).response.clicked() {
+        insert_figure(app);
         ui.close();
     }
 }

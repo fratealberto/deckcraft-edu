@@ -43,6 +43,7 @@ const OUTPUT: &str = "edu.runOutput";
 const STOP: &str = "edu.stopRun";
 const INPUT: &str = "edu.sendInput";
 const UPDATE: &str = "edu.updateConsole";
+const FIGURE: &str = "edu.insertFigure";
 /// Longest `wait`, in seconds.
 const MAX_WAIT_S: f64 = 600.0;
 /// Gap between a code block and its new console, in points.
@@ -120,11 +121,20 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             OUTPUT,
             "Run Output",
-            "{id: console id, store?: bool (put a finished run's output in the console, and a figure it made on the slide)} → {run?, state, status, lines: [{s, t}], dropped, figure?: picture id}",
+            "{id: console id, store?: bool (put a finished run's output in the console, and the figures it made on the slide)} → {run?, state, status, lines: [{s, t}], dropped, figure?: first picture id, figures?: [picture ids, in the run's order]}",
             has_doc,
             output,
             true,
             false,
+        ),
+        spec(
+            FIGURE,
+            "Insert Figure",
+            "{id: code block id (current slide)} → {id, label}: an empty picture the block's next run fills (its first figure, then the second…), placed after the block's other figures",
+            has_slide,
+            insert_figure,
+            true,
+            true,
         ),
         spec(STOP, "Stop Run", "{id: console id} → {stopped: bool}", always, stop, false, false),
         spec(INPUT, "Send Input", "{id: console id, text} → {}", always, input, false, false),
@@ -357,6 +367,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             answer["status"] = out["status"].clone();
             answer["lines"] = out["lines"].clone();
             answer["figure"] = out.get("figure").cloned().unwrap_or(Value::Null);
+            answer["figures"] = out.get("figures").cloned().unwrap_or(json!([]));
         }
     }
     Ok(answer)
@@ -461,13 +472,19 @@ fn output(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         store(s, OUTPUT, id, &data, None)?;
         live().remove(&(uid, id));
         if let Some((dir, block)) = &l.figures {
-            let figure = crate::figure::place(s, OUTPUT, *block, dir)?;
+            let figures = crate::figure::place(s, OUTPUT, *block, dir)?;
             return Ok(
-                json!({"run": l.run, "state": state_name(&snap.state), "status": status, "lines": lines, "dropped": snap.dropped, "stdin": snap.stdin, "figure": figure}),
+                json!({"run": l.run, "state": state_name(&snap.state), "status": status, "lines": lines, "dropped": snap.dropped, "stdin": snap.stdin, "figure": figures.first(), "figures": figures}),
             );
         }
     }
     Ok(json!({"run": l.run, "state": state_name(&snap.state), "status": status, "lines": lines, "dropped": snap.dropped, "stdin": snap.stdin}))
+}
+
+fn insert_figure(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let block = id_param(FIGURE, p)?;
+    let (id, label) = crate::figure::insert(s, FIGURE, block)?;
+    Ok(json!({"id": id, "label": label}))
 }
 
 fn stop(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {

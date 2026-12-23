@@ -436,6 +436,27 @@ fn a_figure_the_run_writes_goes_beside_its_block_and_the_next_run_replaces_it() 
 }
 
 #[test]
+fn every_figure_of_a_run_fills_the_blocks_figures_in_order_starting_with_the_empty_one_inserted() {
+    let mut s = session();
+    let script = format!("for n in 1 2; do echo {PNG_B64} | base64 -d > \"$EDU_FIGURES/figure-00$n.png\"; done\n");
+    let id = block(&mut s, &script);
+    let empty = s.execute("edu.insertFigure", &json!({"id": id})).unwrap();
+    let placed = shapes_of(&s).into_iter().find(|x| Some(u64::from(x.id.0)) == empty["id"].as_u64()).unwrap().xfrm.unwrap();
+    let r = s.execute("edu.run", &json!({"id": id, "runner": "figsh", "wait": 10})).unwrap();
+    let figs: Vec<u64> = r["figures"].as_array().unwrap().iter().filter_map(Value::as_u64).collect();
+    assert_eq!(figs.len(), 2, "{r}");
+    assert_eq!(Some(figs[0]), empty["id"].as_u64(), "the first figure goes in the picture inserted for it");
+    let shapes = shapes_of(&s);
+    let of = |id: u64| shapes.iter().find(|x| u64::from(x.id.0) == id).unwrap();
+    assert_eq!(of(figs[0]).xfrm.unwrap().x, placed.x, "where the author put it");
+    let (first, second) = (of(figs[0]), of(figs[1]));
+    assert!(second.name.starts_with(&first.name) && second.name != first.name, "{} after {}", second.name, first.name);
+    let (a, b) = (first.xfrm.unwrap(), second.xfrm.unwrap());
+    assert!(b.x >= a.x + a.w || b.y >= a.y + a.h, "the second does not cover the first");
+    assert!(s.execute("edu.insertFigure", &json!({"id": figs[0]})).is_err(), "only a code block has figures");
+}
+
+#[test]
 fn a_blocks_time_limit_replaces_the_runners_and_clears_with_null() {
     let mut s = session();
     let id = block(&mut s, "sleep 30\n");

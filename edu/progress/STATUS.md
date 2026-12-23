@@ -28,7 +28,7 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
   `edu.importAsciidocFolder`, menu entry; try on `/mnt/wsl/homes/carlo/Didattica/PerceptionML/Lessons`
   (read only, the author's material; output to `/tmp/educheck/adoc-out`)
 - [x] d2. L0b style-aware import (D-085): pre/css/flow, code `fit`, Markdown `align`/`color`
-- [ ] e. UX32 figures: every PNG of a run, Insert Figure
+- [x] e. UX32 figures: every PNG of a run, Insert Figure (2026-12-23)
 - [ ] f. P6.3 PDF chapters (D-082)
 Nothing half-done. Previews at 78ee3ee8 in `~/edu-preview` (see Next action); the preview recipe:
 - [x] a. `check.sh --full` passed (8 steps); linux, windows (`build-windows.sh`), web (trunk) copied

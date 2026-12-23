@@ -67,6 +67,23 @@ pub fn set_figure_of(shape: &mut Shape, block: u32) {
     set_tag(shape, TAG_FIGURE, block.to_string());
 }
 
+/// Tag of a figure's order among its block's figures (UX32, D-084): `2` for the run's second
+/// figure. A figure without it is the first.
+pub const TAG_FIGURE_N: &str = "EDU_FIGURE_N";
+
+/// Which of its block's figures `shape` shows (1 for the first).
+pub fn figure_n(shape: &Shape) -> u32 {
+    tag(shape, TAG_FIGURE_N).and_then(|v| v.parse().ok()).unwrap_or(1)
+}
+
+/// Make `shape` its block's figure number `n` (1 removes the tag).
+pub fn set_figure_n(shape: &mut Shape, n: u32) {
+    shape.tags.retain(|(name, _)| name != TAG_FIGURE_N);
+    if n > 1 {
+        shape.tags.push((TAG_FIGURE_N.to_string(), n.to_string()));
+    }
+}
+
 /// Is `shape` an Edu element: a picture with an `EDU_KIND` tag?
 pub fn is_element(shape: &Shape) -> bool {
     matches!(shape.kind, ShapeKind::Picture { .. }) && tag(shape, TAG_KIND).is_some()

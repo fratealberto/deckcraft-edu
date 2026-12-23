@@ -12,6 +12,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   picking a slide of another lesson opens it and the show goes on from there. Esc closes it.
 - A **launch button whose program is a `.deckcraft` file** opens that presentation (in the show,
   it is shown from its first slide), so a lesson can link to the next one.
+- **Several figures per run**: every matplotlib figure (or PNG in `EDU_FIGURES`) of a run goes
+  on the slide, in order: `fig#1`, then `fig#1.2`, `fig#1.3`… beside each other; the next run
+  replaces them in place. **Figure** (Edu tab ▸ Run, or right-click a code block ▸ Insert Figure)
+  adds an empty figure first, to place and size it before running.
 ### Changed
 - **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the
   background across, as reveal.js shows a lesson there.

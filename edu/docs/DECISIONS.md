@@ -1233,3 +1233,10 @@ Esc closes). Choosing a slide of another deck during a show opens that deck and 
 show there, because a show is bound to one document. A launch button whose program is a
 `.deckcraft` file (no code block) opens it instead of running anything (C5 unaffected: no
 program starts). Nothing is written to the course folder.
+
+**D-084 amendment · 2026-12-23 · UX32 as built.** `place` fills figure `k` (tag `EDU_FIGURE_N`,
+absent = 1) with the run's `k`-th PNG; a missing one is created after figure `k-1` (right of it,
+else below, else offset, always on the slide) and labelled `<first label>.k`. Figures beyond the
+run's count keep their last picture (deleting would lose the author's placement). `edu.insertFigure
+{id}` adds the block's next figure as a dashed placeholder (SVG + PNG) until a run fills it.
+`edu.runOutput` answers `figures` (all ids) beside `figure` (the first).

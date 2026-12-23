@@ -128,7 +128,7 @@
 - [x] UX29 (2026-12-22; `edu-ui/src/show_console.rs`; strip above the console, Close on its left) Show console created by a run (block without console): a strip to **move** it (drag, or arrows when focused), a grip to **resize** it (drag, or Shift+arrows), **Close** (hides it for the show); all put back at the show's end, like code edits (D-071, D-084)
 - [x] UX30 (2026-12-22; `import_docs.rs`, `text` of `edu.importDocs`; field grows to 18 lines then scrolls; Undo Edits) Documentation pane import preview: **maximum height** with a scroll bar, **controls on top** (source, symbol, Import), and the imported page **editable before inserting** so the author cuts it where wanted (D-084)
 - [x] UX31 (2026-12-22; `edu-diagram/src/templates.rs`, `edu.diagramTemplates`; 28 examples in 13 languages; not rendered here: no local renderer) Diagram pane: **Templates** select under the source, two levels (language ▸ example), our own example diagrams as a guide; choosing one replaces the source after a confirmation when it was edited (D-084)
-- [ ] UX32 Figures (matplotlib): **Insert Figure for this block** (editor: a `fig#n` placeholder picture linked to the selected block) and **several plots** — every figure of a run, in order, to the block's linked pictures (`fig#n`, `fig#n.2`, …), new ones beside the first (D-068 amended, D-084)
+- [x] UX32 (2026-12-23) Figures (matplotlib): **Insert Figure for this block** (editor: a `fig#n` placeholder picture linked to the selected block) and **several plots** — every figure of a run, in order, to the block's linked pictures (`fig#n`, `fig#n.2`, …), new ones beside the first (D-068 amended, D-084)
 - [x] Copy button stays in the exported page (author, 2026-12-22)
 
 ## Phase 5 — Library documentation (F6)
