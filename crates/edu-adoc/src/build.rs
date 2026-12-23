@@ -101,13 +101,24 @@ pub struct Place {
     pub images: Option<PathBuf>,
     /// The Python environment documentation blocks are looked up with (`None`: a note instead).
     pub docs: Option<String>,
+    /// The lesson's folders were copied into the deck's folder: files are looked for there first.
+    pub own: bool,
 }
 
 impl Place {
     /// The file a lesson names, found beside it, in its pictures folder or above it: its full
     /// path, and the path relative to the deck with `/` separators.
     pub fn find(&self, name: &str, picture: bool) -> Option<(PathBuf, String)> {
-        let mut tries = vec![self.lesson_dir.join(name)];
+        let mut tries = Vec::new();
+        if self.own {
+            tries.push(self.deck_dir.join(name));
+            if picture {
+                let sub =
+                    self.images.as_ref().and_then(|i| i.strip_prefix(&self.lesson_dir).ok()).map_or_else(|| PathBuf::from("imgs"), Path::to_path_buf);
+                tries.push(self.deck_dir.join(sub).join(name));
+            }
+        }
+        tries.push(self.lesson_dir.join(name));
         if picture {
             tries.push(self.images.clone().unwrap_or_else(|| self.lesson_dir.join("imgs")).join(name));
         }

@@ -19,7 +19,7 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B5 PDF writer on the model · [x] B6 HTML writer · [x] B7 Word writer (`craft-docx`)
 - [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
 - [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [x] B10 chapters → notes (D-098)
-- [ ] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
+- [x] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
 - [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
 
@@ -150,13 +150,13 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (Phase 6c):** B1–B10 done. Next is B11 — `course.toml` (FORMATS §9) +
-`edu.importCourse {course, target}` (new module in `edu-adoc` or `edu-library`): per `[[lesson]]`
-import `slides` with `chapters`, copy pictures (`imgs/`) and `assets` (pyexe `demo/` scripts) into
-the lesson's output folder so book placements and launch buttons resolve inside it, write
-`library.toml` in order. Tried on CV_3: `/tmp/edux/cv3` (19 headings, 20 figures; 3 chapter-only
-pictures outside the deck folder stayed text lines — B11's copy fixes that). Book title shows the
-deck file stem (`pres`): use the lesson title (`out` name) in B11.
+**2026-12-23 (Phase 6c):** B1–B11 done. Next is B12 — `[aliases]` logical environments in
+`tools.toml` (`edu-tools` config + the resolution used by runners/launch, D-095): `opencv =
+["winmambadevel", "wsl_med"]`, the first that can start here wins (Windows: a Windows env, else a
+`platform = "linux"` env through `wsl.exe`; Linux: a Linux env). Then the deck env per lesson
+from `course.toml` `env` (set after the import in `edu-library::course`). Then B13: write
+`~/edu-preview/library/classroom/course.toml` from the survey mapping (`/tmp/edux/scripts/overlap.py`)
+and run `edu.importCourse`.
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}]} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -187,6 +187,65 @@ struct Options {
     aspect: Option<f64>,
     /// Chapter files merged into the notes: `None` finds them beside the lesson.
     chapters: Option<Vec<(PathBuf, String)>>,
+    /// Folders copied into the deck's folder first (from, relative to the lesson, or absolute;
+    /// to, inside the deck's folder).
+    assets: Vec<(PathBuf, PathBuf)>,
+}
+
+/// Files and bytes an asset copy takes at most.
+const MAX_ASSET_FILES: usize = 20_000;
+const MAX_ASSET_BYTES: u64 = 2 << 30;
+
+/// `assets: ["imgs", {from, to}]`.
+fn assets(cmd: &str, p: &Value) -> deckcraft_engine::Result<Vec<(PathBuf, PathBuf)>> {
+    let Some(list) = p.get("assets").filter(|v| !v.is_null()) else { return Ok(Vec::new()) };
+    let list = list.as_array().ok_or_else(|| bad(cmd, "`assets` must be a list of folders or {from, to}"))?;
+    let inside = |to: &Path| !to.as_os_str().is_empty() && to.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    list.iter()
+        .map(|a| {
+            let (from, to) = match a {
+                Value::String(f) => (PathBuf::from(f), PathBuf::from(f)),
+                Value::Object(_) => match (a.get("from").and_then(Value::as_str), a.get("to").and_then(Value::as_str)) {
+                    (Some(f), Some(t)) => (PathBuf::from(f), PathBuf::from(t)),
+                    _ => return Err(bad(cmd, "an asset {from, to} needs both")),
+                },
+                _ => return Err(bad(cmd, "`assets` must be a list of folders or {from, to}")),
+            };
+            if !inside(&to) {
+                return Err(bad(cmd, format!("asset `{}` must go to a folder inside the deck's folder", to.display())));
+            }
+            Ok((from, to))
+        })
+        .collect()
+}
+
+/// Copy the folder `from` into `to`, keeping files already there; `left` counts down the files
+/// and bytes allowed. Links are not followed.
+fn copy_tree(from: &Path, to: &Path, left: &mut (usize, u64)) -> std::io::Result<usize> {
+    let mut copied = 0;
+    std::fs::create_dir_all(to)?;
+    let mut entries: Vec<_> = std::fs::read_dir(from)?.flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for e in entries {
+        let kind = e.file_type()?;
+        let name = e.file_name();
+        if name.to_string_lossy().starts_with('.') || name == "__pycache__" {
+            continue;
+        }
+        let dest = to.join(&name);
+        if kind.is_dir() {
+            copied += copy_tree(&e.path(), &dest, left)?;
+        } else if kind.is_file() && !dest.exists() {
+            let size = e.metadata()?.len();
+            if left.0 == 0 || size > left.1 {
+                return Err(std::io::Error::other("the assets are larger than an import copies"));
+            }
+            std::fs::copy(e.path(), &dest)?;
+            *left = (left.0 - 1, left.1 - size);
+            copied += 1;
+        }
+    }
+    Ok(copied)
 }
 
 /// Chapter files beside a lesson and their languages (`ita.adoc` → it).
@@ -258,7 +317,7 @@ impl Options {
             ),
             Some(_) => return Err(bad(cmd, "`chapters` must be true, false or a list of {path, lang}")),
         };
-        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect, chapters })
+        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect, chapters, assets: assets(cmd, p)? })
     }
 }
 
@@ -341,10 +400,27 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
     let deck_dir = absolute(target.parent().unwrap_or(Path::new(".")));
     std::fs::create_dir_all(&deck_dir).map_err(|e| bad(cmd, format!("{}: {e}", deck_dir.display())))?;
     let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| lesson_dir.join(d));
+    let mut left = (MAX_ASSET_FILES, MAX_ASSET_BYTES);
+    let mut copied = 0;
+    for (from, to) in &opts.assets {
+        let from = lesson_dir.join(from);
+        deckcraft_engine::file_access::check_read(&from.to_string_lossy()).map_err(|e| bad(cmd, e))?;
+        deckcraft_engine::file_access::check_write(&deck_dir.join(to).to_string_lossy()).map_err(|e| bad(cmd, e))?;
+        if !from.is_dir() {
+            unloaded.push(from.to_string_lossy().into_owned());
+            continue;
+        }
+        copied += copy_tree(&from, &deck_dir.join(to), &mut left).map_err(|e| bad(cmd, format!("{}: {e}", from.display())))?;
+    }
     s.execute("file.new", &json!({}))?;
     // Saved first, so file-backed blocks and launch buttons have a folder to be relative to.
     s.execute("file.saveAs", &json!({"path": target.to_string_lossy()}))?;
-    let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir: deck_dir.clone(), images, docs: opts.docs.clone() }, &look);
+    let mut report = build::build(
+        s,
+        &doc,
+        &Place { lesson_dir, deck_dir: deck_dir.clone(), images, docs: opts.docs.clone(), own: !opts.assets.is_empty() },
+        &look,
+    );
     let files = opts.chapters.clone().unwrap_or_else(|| chapters_beside(lesson));
     let merged = merge_chapters(s, cmd, &files, &deck_dir, &opts.given, &mut report)?;
     s.execute("file.save", &json!({}))?;
@@ -362,6 +438,7 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
         "shrunk": report.shrunk,
         "theme": theme_file.map(|f| f.to_string_lossy().to_string()),
         "chapters": merged,
+        "copied": copied,
     }))
 }
 
@@ -386,7 +463,7 @@ fn merge_chapters(
         let src = pre::expand(&absolute(path), &text, &configured(&dir, given));
         let cdoc = parse::parse(&src.text);
         let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| dir.join(d));
-        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: None };
+        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: None, own: true };
         let labels = &report.labels;
         let picture = |p: &str, caption: Option<&str>| {
             let caption = caption.unwrap_or_default();

@@ -6,6 +6,7 @@
 //! - The commands (`command`) open a library (the folder is remembered for the next session),
 //!   give one presentation's contents (its chapters and slide titles, read without opening it),
 //!   search lesson names and slide titles, and go to a slide of any presentation, opening it.
+//! - `course` builds a library from course sources described by a `course.toml` (D-094).
 //!
 //! Nothing is run: presentations are only read.
 //!
@@ -22,6 +23,7 @@
 #![forbid(unsafe_code)]
 
 mod command;
+mod course;
 pub mod scan;
 
 pub use command::{contents_of, decks, library_root, register, search_for};

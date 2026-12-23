@@ -82,7 +82,13 @@ A chapter file beside the lesson (`ita.adoc`, `eng.adoc`; when the lesson is the
 `.adoc` in its folder) is merged into the notes as book text (`::: it`, `::: en`): each section goes
 to the slide showing its pictures (else the one with its title), the slide's pictures are cited
 as `@img#n`, and the slide's own notes are kept as speaker notes. **Lesson as Book…** then exports
-the chapter text with the slides' pictures numbered. `chapters: false` turns this off. `cvhelp`/`pyhelp`/`pydoc` become
+the chapter text with the slides' pictures numbered. `chapters: false` turns this off.
+
+A whole course is built into a library from a `course.toml` (`edu/docs/FORMATS.md` §9) with the
+automation command `edu.importCourse {manifest, target}`: each lesson's slides and chapters are
+imported into its library folder, its `imgs`/`demo` folders copied beside the deck (so launch
+buttons and code files point inside the library), and `library.toml` lists them in the
+manifest's order. Existing decks are kept, so a re-run adds only new lessons. No menu yet. `cvhelp`/`pyhelp`/`pydoc` become
 documentation pages, looked up with the environment ticked **Default Python** in the Tools pane
 (that interpreter imports the module, as the course's `cvhelp.py` does; `docs: false` or no ticked
 environment leaves a box naming the symbol instead). Diagram blocks keep their source (draw them

@@ -535,6 +535,47 @@ fn a_chapter_beside_a_lesson_becomes_book_notes_aligned_by_pictures() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A course manifest builds a library: the lesson's folders copied beside its deck (so its
+/// launch buttons point inside the library), `library.toml` in the manifest's order, a re-run
+/// keeping what exists, and nothing written into the sources.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_course_manifest_builds_a_self_contained_library() {
+    let mut s = session();
+    let root = std::env::temp_dir().join(format!("edu-app-course-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let src = root.join("src/CV_1");
+    std::fs::create_dir_all(src.join("demo")).unwrap();
+    std::fs::write(src.join("demo/run.py"), "print('hi')\n").unwrap();
+    std::fs::write(src.join("pres.adoc"), "= Light\n\n== Demo\npyexe::demo/run.py[title=Run]\n").unwrap();
+    std::fs::write(
+        root.join("src/course.toml"),
+        "version = 1\n[[lesson]]\nout = \"02.Vision/CV_1.Light\"\nslides = \"CV_1/pres.adoc\"\nassets = [\"demo\"]\n",
+    )
+    .unwrap();
+    let before = std::fs::read_dir(&src).unwrap().count();
+    let lib = root.join("lib");
+    let p = json!({"manifest": root.join("src/course.toml").to_string_lossy(), "target": lib.to_string_lossy(), "docs": false});
+    let r = s.execute("edu.importCourse", &p).unwrap();
+    assert_eq!(r["errors"], json!([]), "{r}");
+    assert!(lib.join("02.Vision/CV_1.Light/demo/run.py").is_file() && lib.join("02.Vision/CV_1.Light/CV_1.Light.deckcraft").is_file());
+    let tree = std::fs::read_to_string(lib.join("library.toml")).unwrap();
+    assert!(tree.contains("02.Vision/CV_1.Light/CV_1.Light.deckcraft"), "{tree}");
+    let launch = s
+        .execute("file.open", &json!({"path": lib.join("02.Vision/CV_1.Light/CV_1.Light.deckcraft").to_string_lossy()}))
+        .and_then(|_| {
+            s.doc()
+                .map(|d| d.doc.slides.iter().flat_map(|x| &x.shapes).filter_map(|x| element::read(x).ok().flatten()).find(|e| e.kind == "edu.launch"))
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(launch.data["file"], "demo/run.py", "the button runs the library's copy");
+    assert_eq!(std::fs::read_dir(&src).unwrap().count(), before, "nothing written into the sources");
+    let again = s.execute("edu.importCourse", &p).unwrap();
+    assert_eq!(again["existing"].as_array().map(Vec::len), Some(1));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// A lesson's documentation block becomes a page looked up with the environment marked Default
 /// Python; without one (or with `docs: false`) a note names the symbol instead.
 #[cfg(unix)]

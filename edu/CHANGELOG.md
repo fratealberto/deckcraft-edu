@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- `edu.importCourse {manifest, target}` builds a lesson library from a `course.toml`: slides,
+  chapters and asset folders per lesson, `library.toml` in order, existing decks kept.
+  `edu.importAsciidoc` takes `assets` (folders copied beside the deck first).
 - AsciiDoc import merges a **chapter file** beside the lesson (`ita.adoc`, `eng.adoc`) into the
   speaker notes as book text, section by section on the slides that show its pictures; slide
   pictures get labels (`img#1`…) the text cites. Picture captions (`.Title` above an image) are

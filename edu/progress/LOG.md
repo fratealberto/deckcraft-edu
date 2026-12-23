@@ -1327,3 +1327,13 @@ Entry format:
   slide pictures. Tests: chapter unit test (sections, alignment, merge); edu-app import of
   pres+ita → notes, HTML book with "Figura 1.1", speaker notes left out.
 - Real run: CV_3 → `/tmp/edux/cv3/book.html`, 19 headings, 20 figures. Refs: F15, F11d, D-098.
+
+## 2026-12-23 — Phase 6c B11: course.toml + edu.importCourse (D-094)
+- `edu-adoc`: `assets: [folder | {from, to}]` copied into the deck's folder before the build
+  (limits 20 000 files / 2 GB, links and dot files skipped, existing files kept); `Place.own`
+  looks there first, so code files, launch buttons and book pictures are relative inside it.
+- `edu-library::course`: `edu.importCourse` reads the manifest (serde, untagged asset), runs
+  `edu.importAsciidoc` per lesson into `<target>/<out>/<name>.deckcraft`, keeps existing decks,
+  writes `library.toml` (`scan::tree_text`) in manifest order. Tests: manifest parse (unit);
+  edu-app: self-contained library, launch file `demo/run.py`, sources untouched, re-run keeps.
+  Refs: F11d, D-094.

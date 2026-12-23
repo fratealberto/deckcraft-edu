@@ -112,6 +112,7 @@ fn specs() -> Vec<CommandSpec> {
             journal: false,
             undoable: false,
         },
+        crate::course::spec(),
     ]
 }
 

@@ -391,18 +391,22 @@ Said in class, never exported.
 ## 9. `course.toml` — building a library from course sources (F11d, D-094)
 ```toml
 version = 1
-title = "Elementi di Computer Vision e Analisi di Segnale"
-styles = "/home/…/Documents/styles"      # optional: where `include::../styles/…` resolve
+title = "Elementi di Computer Vision e Analisi di Segnale"   # informative
 aspect = "16:9"                          # optional, as edu.importAsciidoc
 
 [[lesson]]
-out      = "02.Vision/CV_3.ImageAndColors"         # folder in the library; the deck is <folder>/<name>.deckcraft
+out      = "02.Vision/CV_3.ImageAndColors"         # folder in the library; the deck is <out>/<name>.deckcraft
+name     = "CV_3.ImageAndColors"                    # optional: default the last part of `out`
 slides   = "/home/…/chapters/CV_3.ImageAndColors/pres.adoc"
-chapters = [{ path = "/home/…/chapters/CV_3.ImageAndColors/ita.adoc", lang = "it" }]
-assets   = ["imgs", "demo"]                         # folders beside `slides` copied into `out`
+chapters = [{ path = "/home/…/chapters/CV_3.ImageAndColors/ita.adoc", lang = "it" }]  # default: found beside `slides`
+assets   = ["imgs", "demo", { from = "/home/…/Lessons/Ch2.Vision/Demo", to = "demo" }]
 env      = "opencv"                                 # logical environment of its programs (D-095)
 replaces = ["Ch2.Vision/2.02.ImageAndColorRepresentation.adoc"]   # informative
 ```
-Paths are absolute or relative to the manifest. `edu.importCourse` writes `library.toml` in the
-order of the `[[lesson]]` entries and never writes into the source folders.
+Paths are absolute or relative to the manifest. Assets are folders beside `slides` (or `from`
+anywhere) copied into `<out>` (or `<out>/<to>`) before the import; a file already there is kept,
+so the first asset wins. The deck's code files, launch buttons and book pictures then point
+inside `<out>`. `edu.importCourse` keeps decks that exist (a re-run adds only new lessons),
+writes `library.toml` in the order of the `[[lesson]]` entries (a group per parent folder of
+`out`) and never writes into the source folders.
 
