@@ -18,7 +18,7 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B4 notes parser `edu-export::notes` + `model::Book` (headings, placements, refs, numbering, divs)
 - [x] B5 PDF writer on the model · [x] B6 HTML writer · [x] B7 Word writer (`craft-docx`)
 - [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
-- [ ] B9 newer macros (arrow, clsstyle, smartspan, wstyle, pycode) · [ ] B10 chapters → notes
+- [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [ ] B10 chapters → notes
 - [ ] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
 - [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
@@ -150,11 +150,13 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (Phase 6c):** B1–B8 done. Next is B9 — `crates/edu-adoc`: the newer macros of
-`/home/carlo/Didattica/Classroom25_30/Documents/macro/*.rb` (read only): `arrow` → arrow shape,
-`clsstyle` (smartdiv.rb) and `smartspan`/`wstyle` → styled boxes/spans, `pycode`/`runcode` → a
-file-backed code block from the script file. Then B10 (chapters → notes in book syntax). GUI check
-of the book menus pending with B14.
+**2026-12-23 (Phase 6c):** B1–B9 done. Next is B10 — chapters merged into notes:
+for each `chapters/<X>/` with `pres.adoc` + `ita.adoc`/`eng.adoc` (read only), align chapter
+sections to slides by shared pictures (`image::` targets) and titles, write the chapter text into
+the slide's notes in book syntax (`::: it` / `::: en`, `![cap](@img#n)` for pictures also on the
+slide, `![cap](imgs/…)` for others; tables/code/formulas as Markdown). Imported pictures get
+labels `img#n` (F14c). Likely in `edu-adoc` (new module `chapter.rs`) + an `edu.importAsciidoc`
+option `chapters: [{path, lang}]`. GUI check of the book menus pending with B14.
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

@@ -169,7 +169,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B6 HTML writer on the model (`index.html` + `media/`)
 - [x] B7 Word writer on the model (`craft-docx`, D-093)
 - [x] B8 `edu.exportBook {path, format, lang, scope}`; Import/Export ▸ Lesson as Book… / Library as Book…
-- [ ] B9 AsciiDoc import: newer extensions (`arrow`, `clsstyle`, `smartspan`, `wstyle`), `pycode` from the file
+- [x] B9 AsciiDoc import: newer extensions (`arrow`, `clsstyle`, `smartspan`, `wstyle`), `pycode` from the file
 - [ ] B10 AsciiDoc import: chapters merged into the notes in book syntax (alignment by pictures and titles; tables, code, formulas, extra pictures as Markdown)
 - [ ] B11 `course.toml` + `edu.importCourse` (assets and `pyexe` scripts copied, `library.toml` written) (D-094)
 - [ ] B12 `[aliases]` logical environments in `tools.toml` (D-095); deck env per lesson

@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- AsciiDoc import: the course's `arrow::[…]` macro becomes a block arrow (size, rotation, colour)
+  and `clsstyle::name[…]` class rules style the boxes using them.
 - **Lesson as Book…** and **Library as Book…** (Edu ▸ Import/Export) write a PDF, a Word
   document or a web page, by the file type chosen. Speaker notes can now say where things go:
   `#`/`##` headings, `![Caption](@code#1)` places an element (or `@slide`, or a picture file) as a

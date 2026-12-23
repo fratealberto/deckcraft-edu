@@ -76,7 +76,8 @@ presentation saved beside it (same name, `.deckcraft`); **AsciiDoc Lessons in a 
 for every lesson under a folder, so a course tree becomes a tree of presentations. Each `==` and
 `===` title is a slide and each `==` a section; text and lists become Markdown text (formulas
 kept), listings and included source files code blocks (`pycode::file[fname=f]` shows only that
-function), `pyexe::` launch buttons, `[.notes]` speaker notes. `cvhelp`/`pyhelp`/`pydoc` become
+function), `pyexe::` launch buttons, `arrow::[width=…,height=…,rotate=…,color=…]` block arrows,
+`[.notes]` speaker notes; `clsstyle::name[css]` class rules style the boxes that use them. `cvhelp`/`pyhelp`/`pydoc` become
 documentation pages, looked up with the environment ticked **Default Python** in the Tools pane
 (that interpreter imports the module, as the course's `cvhelp.py` does; `docs: false` or no ticked
 environment leaves a box naming the symbol instead). Diagram blocks keep their source (draw them

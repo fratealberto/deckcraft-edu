@@ -483,6 +483,20 @@ impl Builder<'_> {
                     self.markdown(format!("*Program not found:* `{path}` ({caption})"), r, size, color, None, what).map(|_| "markdown")
                 }
             },
+            Item::Arrow { rotate, color, .. } => {
+                // The macro's polygon: a shaft 30 % of the side high, a head 35 % of it long.
+                let id = self
+                    .run("shape.insert", json!({"preset": "rightArrow", "rect": r, "adj": [30_000.0, 35_000.0]}), what)
+                    .as_ref()
+                    .and_then(id_of)?;
+                let fill = color.as_deref().and_then(crate::css::color).unwrap_or([0, 0, 0]);
+                self.run("shape.fill", json!({"id": id, "color": hex(fill)}), what);
+                self.run("shape.line", json!({"ids": [id], "none": true}), what);
+                if rotate.rem_euclid(360.0) != 0.0 {
+                    self.run("shape.rotate", json!({"ids": [id], "deg": rotate.rem_euclid(360.0)}), what);
+                }
+                Some("arrow")
+            }
             Item::Diagram { language, source } => {
                 // Drawing needs a renderer, which runs only on request (C5): the source is kept as code.
                 self.markdown(format!("```{language}\n{source}\n```"), r, size, color, None, what).map(|_| "diagram_source")

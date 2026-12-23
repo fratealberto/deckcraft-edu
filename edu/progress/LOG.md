@@ -1306,3 +1306,12 @@ Entry format:
   Import/Export ▸ Lesson as Book… / Library as Book… (PDF, Word, HTML filters) and Book Language.
   Word deps are desktop only. Tests: model numbering/placement/language, HTML ids and links,
   `.docx` zip, library chapter order. GUI check pending (B14). Refs: F15, D-092, D-093.
+
+## 2026-12-23 — Phase 6c B9: newer Asciidoctor macros
+- Survey of `Classroom25_30/Documents/chapters`: `arrow::` 13 uses, `clsstyle::` 20 (classes
+  `fit`, `centering`), `pyexe::` 162; `smartspan`, `wstyle`, `pycode`, `runcode` unused there
+  (`pycode` and `[runcode]` were already read).
+- `edu-adoc`: `Item::Arrow` → `rightArrow` preset with the macro's proportions (adj 30 %/35 %),
+  square of the smaller side (the SVG keeps its square viewBox), filled, no outline, rotated;
+  `pre.rs` turns `clsstyle::name[decls]` into a `.name { decls }` rule of the sheet. Tests: pre
+  (rule reaches the sheet), edu-app import (square, rotated arrow). Refs: F11c, F11d.

@@ -4,7 +4,8 @@
 //! AsciiDoc files is replaced by their lines (followed to [`MAX_DEPTH`] levels), `ifdef`,
 //! `ifndef` and `ifeval` keep or drop the lines up to their `endif`, and `{name}` attribute
 //! references are replaced by their values outside literal blocks. The CSS of `<style>`
-//! passthrough blocks is collected for [`crate::css`] instead of being passed on. Include lines
+//! passthrough blocks, and the class rules of the course's `clsstyle::name[declarations]`
+//! macro, are collected for [`crate::css`] instead of being passed on. Include lines
 //! of other files (source code) stay, with their target resolved.
 //!
 //! ## Rust concepts used here
@@ -257,6 +258,11 @@ impl Pre {
             if self.attribute(t) {
                 continue;
             }
+            // The course's `clsstyle::fit[width: fit-content;]` writes `.fit { … }` into the page.
+            if let Some((class, decls)) = directive(t, "clsstyle") {
+                self.css.push((format!(".{} {{ {decls} }}", class.trim()), dir.to_path_buf()));
+                continue;
+            }
             if let Some((target, _)) = directive(t, "include") {
                 let target = self.subst(target);
                 if let Some(found) = self.adoc_include(dir, &target) {
@@ -355,6 +361,10 @@ mod tests {
         assert!(src.text.contains("print(f\"{theme}\")"), "code is left as written");
         assert!(src.text.contains("plain") && !src.text.contains("<style>"));
         assert!(src.css.len() == 1 && src.css[0].0.contains(".sN2"));
+        let cls = expand(&lesson, "clsstyle::centering[margin:auto !important; width: 50%;]\ntext\n", &BTreeMap::new());
+        let mut sheet = crate::css::Sheet::default();
+        sheet.add(&cls.css[0].0, &dir);
+        assert!(!cls.text.contains("clsstyle") && sheet.get(".centering", "width").is_some(), "{:?}", cls.css);
         let with = expand(&lesson, "ifndef::mystyle[]\nplain\nendif::[]\n", &[("mystyle".to_string(), String::new())].into());
         assert!(!with.text.contains("plain"), "a given attribute counts as defined");
     }

@@ -465,7 +465,7 @@ fn an_asciidoc_lesson_becomes_a_deck_with_sections_notes_and_file_backed_code_an
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Demo")).unwrap();
     std::fs::write(dir.join("Demo/blur.py"), "import os\n\ndef main():\n    print('blur')\n\ndef other():\n    pass\n").unwrap();
-    let lesson = "= Filters\n:course_title: Vision\n\n== Basics\n\n=== Kernels\nA *kernel* is small.\n\n[.notes]\n--\nExplain kernels.\n--\n\n=== Demo\npycode::Demo/blur.py[fname=main]\n\npyexe::Demo/blur.py[title=\"Run Blur\"]\n\n== Next\nimage::nowhere.png[]\n";
+    let lesson = "= Filters\n:course_title: Vision\n\n== Basics\n\n=== Kernels\nA *kernel* is small.\n\n[.notes]\n--\nExplain kernels.\n--\n\n=== Demo\npycode::Demo/blur.py[fname=main]\n\npyexe::Demo/blur.py[title=\"Run Blur\"]\n\n=== Arrow\narrow::[width=150,height=100,rotate=90,color=green]\n\n== Next\nimage::nowhere.png[]\n";
     std::fs::write(dir.join("lesson.adoc"), lesson).unwrap();
     let path = dir.join("lesson.adoc").to_string_lossy().to_string();
     let r = s.execute("edu.importAsciidoc", &json!({"path": path})).unwrap();
@@ -487,6 +487,14 @@ fn an_asciidoc_lesson_becomes_a_deck_with_sections_notes_and_file_backed_code_an
         .collect();
     assert_eq!(code.len(), 1);
     assert!(code[0].text.contains("def main") && !code[0].text.contains("def other"), "only the function: {}", code[0].text);
+    // The course's arrow macro: a square arrow (its SVG keeps a square viewBox), turned.
+    let arrow = d.doc.slides[4]
+        .shapes
+        .iter()
+        .find(|x| matches!(&x.geom, deckcraft_engine::model::Geom::Preset { name, .. } if name == "rightArrow"))
+        .unwrap();
+    let x = arrow.xfrm.unwrap();
+    assert!((x.w - x.h).abs() < 0.01 && x.rot != 0.0, "{x:?}");
     // A second import never overwrites the deck written by the first.
     let again = s.execute("edu.importAsciidoc", &json!({"path": path})).unwrap_err();
     assert!(again.to_string().contains("exists"), "{again}");

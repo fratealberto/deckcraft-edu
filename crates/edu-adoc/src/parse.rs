@@ -53,6 +53,15 @@ pub enum Item {
         language: String,
         source: String,
     },
+    /// A block arrow (`arrow::[width=150,height=100,rotate=90,color=green]`): drawn, as the
+    /// course's macro does, as a square arrow the size of the smaller side, turned `rotate`
+    /// degrees clockwise; black when the colour is missing or not a CSS colour.
+    Arrow {
+        width: f64,
+        height: f64,
+        rotate: f64,
+        color: Option<String>,
+    },
     /// Documentation to import later (`cvhelp`, `pyhelp`, `pydoc`): nothing runs while importing.
     Docs {
         source: String,
@@ -766,6 +775,12 @@ impl Parser<'_> {
             "pyhelp" => {
                 let symbol = attrs.named.get("text").cloned().or_else(|| label(&attrs)).unwrap_or_else(|| target.to_string());
                 self.push(Item::Docs { source: "pyhelp".into(), symbol }, roles);
+            }
+            "arrow" => {
+                let n = |key: &str, or: f64| attrs.named.get(key).and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(or);
+                let (width, height) = (n("width", 100.0).max(1.0), n("height", 100.0).max(1.0));
+                let color = attrs.named.get("color").map(|c| c.trim().to_string());
+                self.push(Item::Arrow { width, height, rotate: n("rotate", 0.0), color }, roles);
             }
             "toc" => {}
             other => self.skip(format!("{other}::{target}")),

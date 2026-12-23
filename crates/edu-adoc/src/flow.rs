@@ -244,6 +244,19 @@ impl Ctx<'_> {
                 };
                 (h + 2.0 * mv, placed([px, y + mv, w, h], font))
             }
+            Item::Arrow { width, height, .. } => {
+                // The macro's SVG keeps its square viewBox: the arrow is the smaller side's square,
+                // centred in the box it asks for.
+                let k = ((room / width).min(self.canvas_h() * 0.95 / height)).min(1.0);
+                let (w, h) = (width * k, height * k);
+                let side = w.min(h);
+                let left = match style.align.as_deref() {
+                    Some("left") => x,
+                    Some("right") => x + room - w,
+                    _ => x + (room - w) / 2.0,
+                };
+                (h + 2.0 * gap, placed([left + (w - side) / 2.0, y + gap + (h - side) / 2.0, side, side], font))
+            }
             Item::Launch { caption, .. } => {
                 // The lessons' run links are centred buttons.
                 let h = font * 1.9;
