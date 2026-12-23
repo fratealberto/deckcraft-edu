@@ -12,6 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   picking a slide of another lesson opens it and the show goes on from there. Esc closes it.
 - A **launch button whose program is a `.deckcraft` file** opens that presentation (in the show,
   it is shown from its first slide), so a lesson can link to the next one.
+- **Save Library Tree** (Lessons pane) writes the course's order as `library.toml`; edit it to
+  reorder lessons, rename groups or leave lessons out, and the Lessons pane and show panel follow it.
 - **Several figures per run**: every matplotlib figure (or PNG in `EDU_FIGURES`) of a run goes
   on the slide, in order: `fig#1`, then `fig#1.2`, `fig#1.3`… beside each other; the next run
   replaces them in place. **Figure** (Edu tab ▸ Run, or right-click a code block ▸ Insert Figure)

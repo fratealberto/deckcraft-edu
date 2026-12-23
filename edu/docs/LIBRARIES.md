@@ -28,7 +28,7 @@
 | `sha2` 0.10 | Hash of file-backed snapshots (P2.3, D-036) | Already in `Cargo.lock` through craft-automation; MIT OR Apache-2.0; pure Rust, WASM. | ✔ | adopted (P2.3) |
 | `similar` | Diffs for write-back preview (F3) | Simple API, used by `insta` | ✔ | not used: licence not verifiable against the allowlist offline; own LCS line diff in `edu_code::diff` (D-038) |
 | own AsciiDoc reader (`edu-adoc`) | Import of Asciidoctor/reveal.js lessons (F11c) | No crate: a line-based reader for the subset lessons use, plus inline markup → Markdown (D-083). Asciidoctor itself is Ruby. | ✔ (parser; the commands are desktop only) | adopted (L0) |
-| own folder scan (`edu-library`) | Lesson library (F11b, D-091) | No crate: `std::fs` walk (depth 8, 5000 decks), natural sort, a JSON file (`serde_json`) for the remembered root. | ✔ (model; reading files is desktop only) | adopted (L2) |
+| own folder scan (`edu-library`) | Lesson library (F11b, D-091) | No crate: `std::fs` walk (depth 8, 5000 decks), natural sort, a JSON file (`serde_json`) for the remembered root; `toml` (already used by `edu-tools`) for `library.toml`. | ✔ (model; reading files is desktop only) | adopted (L1, L2) |
 | `svgtypes` 0.16 | CSS colours (`#rgb`, `rgb()`, `rgba()`, names) in the AsciiDoc import's style reader (D-085) | Already in `Cargo.lock` through `usvg`; MIT OR Apache-2.0; pure Rust, WASM. | ✔ | adopted (edu-adoc) |
 | `image` (workspace) | Picture sizes and compositing the theme's background picture over its colour (D-085) | Upstream workspace dependency. | ✔ | adopted (edu-adoc) |
 | `notify` | Watch source files for changes | Standard cross-platform watcher | — | proposed (desktop) |

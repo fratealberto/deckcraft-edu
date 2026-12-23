@@ -6,6 +6,8 @@
 //!   file (a changed file is read again).
 //! - `edu.librarySearch {query, limit?}`: presentations whose name, and slides whose title, hold
 //!   every word of `query`.
+//! - `edu.librarySaveTree {replace?}`: write the library's order as `library.toml` in the course
+//!   folder, to edit by hand (it then orders the library).
 //! - `edu.libraryGoTo {path, slide?}`: open the presentation (or bring it forward) and show
 //!   `slide`.
 //!
@@ -27,6 +29,7 @@ const OPEN: &str = "edu.libraryOpen";
 const CONTENTS: &str = "edu.libraryContents";
 const SEARCH: &str = "edu.librarySearch";
 const GO_TO: &str = "edu.libraryGoTo";
+const SAVE: &str = "edu.librarySaveTree";
 /// Search hits answered when the caller gives no `limit`.
 const HITS: usize = 50;
 /// The settings file that remembers the library's folder.
@@ -44,7 +47,7 @@ fn specs() -> Vec<CommandSpec> {
             label: "Open Lesson Library",
             menu: &[],
             shortcut: None,
-            params: "{root?: course folder (remembered; default: the one remembered)} → {root, decks: [{path, folder, name}]} (the .deckcraft files under it, folder by folder in lesson order; desktop only)",
+            params: "{root?: course folder (remembered; default: the one remembered)} → {root, decks: [{path, folder, name}], order: library.toml|folders, warning?} (the presentations library.toml in the folder lists, in its order and groups; without it every .deckcraft under the folder, folder by folder in lesson order; desktop only)",
             enabled: always,
             run: open,
             journal: false,
@@ -70,6 +73,17 @@ fn specs() -> Vec<CommandSpec> {
             enabled: always,
             run: search,
             journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: SAVE,
+            label: "Save Library Tree",
+            menu: &[],
+            shortcut: None,
+            params: "{replace?: bool (default false: an existing library.toml is kept)} → {path, decks} (writes the library as it is listed now to library.toml in the course folder: a group per folder; edit it to reorder, rename groups or leave lessons out)",
+            enabled: always,
+            run: save_tree,
+            journal: true,
             undoable: false,
         },
         CommandSpec {
@@ -151,8 +165,23 @@ fn open(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         }
         None => root(OPEN)?,
     };
-    let decks = scan::scan(&root);
-    Ok(json!({"root": root.to_string_lossy(), "decks": decks}))
+    let mut answer = serde_json::to_value(scan::list(&root)).map_err(|e| bad(OPEN, e))?;
+    answer["root"] = json!(root.to_string_lossy());
+    Ok(answer)
+}
+
+fn save_tree(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let root = root(SAVE)?;
+    let file = root.join(scan::TREE);
+    let replace = p.get("replace").and_then(Value::as_bool).unwrap_or(false);
+    if file.exists() && !replace {
+        return Err(bad(SAVE, format!("{} exists already (edit it, or pass replace: true)", file.display())));
+    }
+    deckcraft_engine::file_access::check_write(&file.to_string_lossy()).map_err(|e| bad(SAVE, e))?;
+    let decks = scan::list(&root).decks;
+    let text = scan::tree_text(&decks).map_err(|e| bad(SAVE, e))?;
+    std::fs::write(&file, text).map_err(|e| bad(SAVE, format!("{}: {e}", file.display())))?;
+    Ok(json!({"path": file.to_string_lossy(), "decks": decks.len()}))
 }
 
 /// Read presentations, by file and its time of change.
@@ -213,7 +242,7 @@ pub fn contents_of(rel: &str) -> Result<Value, String> {
 
 /// The library's presentations (as `edu.libraryOpen` lists them).
 pub fn decks() -> Result<Vec<Deck>, String> {
-    library_root().map(|r| scan::scan(&r))
+    library_root().map(|r| scan::list(&r).decks)
 }
 
 /// What `edu.librarySearch` answers, for a caller outside a command.
@@ -239,7 +268,7 @@ fn search_in(query: &str, limit: usize) -> deckcraft_engine::Result<Value> {
         return Err(bad(SEARCH, "`query` needs a word"));
     }
     let root = root(SEARCH)?;
-    let decks: Vec<Deck> = scan::scan(&root);
+    let decks: Vec<Deck> = scan::list(&root).decks;
     let mut hits: Vec<Value> =
         decks.iter().filter(|d| holds(&d.path, &words)).map(|d| json!({"path": d.path, "name": d.name, "slide": null, "title": d.name})).collect();
     for d in &decks {

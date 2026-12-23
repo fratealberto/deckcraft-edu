@@ -324,3 +324,27 @@ that is gone as `missing`.
 | `.deckcraft` | A picture shape in `presentation.json` with the `EDU_*` entries in `tags`; PNG fallback (`fill.media`) and SVG fallback (`fill.svg`, seam S1) in `media/`. Builds without S1 ignore `svg` and show the PNG. Later (D-024): elements too large for tags use a `ShapeKind::Extension` shape (`"type": "extension"`), which upstream builds cannot open. |
 | `.pptx` | `p:pic`: PNG `a:blip` plus an `asvg:svgBlip` extension (SVG). Payload in shape tags (`p:custDataLst` → `ppt/tags/tagN.xml`): `EDU_KIND`, `EDU_VERSION`, `EDU_PAYLOAD` (compact JSON; no chunking, the reader caps a holder's tags at 64 MiB). Decided in D-022. |
 | PDF/PNG | Fallback (vector in PDF where upstream allows). |
+
+## 7. `library.toml` — a course library's order (L1, D-091)
+
+Optional, in the course folder the Lessons pane opens. Without it every `.deckcraft` under the
+folder is listed, folder by folder in natural order (`2.9` before `2.10`); **Save Library Tree**
+(`edu.librarySaveTree`) writes that list here, and from then on the file is the library:
+
+```toml
+# The lesson library's order (DeckCraft Edu). …
+[[group]]
+name = "Ch1.Introduction"          # the caption shown above its presentations
+decks = [
+    "Ch1.Introduction/1.01.Introduction.deckcraft",   # paths from the course folder, "/" between folders
+    "Ch1.Introduction/1.02.Config.deckcraft",
+]
+
+[[group]]
+name = "Ch2.Vision"
+decks = ["Ch2.Vision/2.01.LightAndImaging.deckcraft"]
+```
+
+Groups and presentations show in the file's order. A path that is absolute, climbs out of the
+folder (`..`) or names a missing file is left out and reported; a file that can't be read lists
+the folders instead and says why. Presentations not named in the file are not listed.

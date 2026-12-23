@@ -1250,3 +1250,10 @@ heading equal to the previous one is not repeated. Each page has a hidden title 
 continues), which upstream turns into the page's bookmark: a bookmark per page, not per heading,
 until a seam lets the export take an outline. Text is drawn as pictures (Edu Markdown), so only
 those words are not searchable in the PDF. Figure numbering per chapter is left for later.
+
+**D-091 amendment · 2026-12-23 · L1 as built.** `library.toml` (FORMATS §7) is groups of paths,
+written by `edu.librarySaveTree` from the current list (never over an existing file unless
+`replace`), then edited by hand. When present it is the whole library (only what it names, in
+its order); bad entries are left out and reported, an unreadable file falls back to the folders
+with a warning (rule 15: the pane shows it). TOML, like `tools.toml`, so the author edits one
+syntax.

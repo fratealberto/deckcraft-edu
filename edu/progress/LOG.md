@@ -1267,3 +1267,10 @@ Entry format:
   tree: one "Link https://…" control, `javascript:` none; focus ring). Also checked: Enter on a
   focused "Edit code" in the show opens the field (the STATUS follow-up was not a bug).
   Test: edu-markdown it (boxes inside the column, one per line, a long link on each line).
+
+## 2026-12-23 — L1 library.toml (D-091)
+- `edu-library::scan::{list, tree_text}`, `edu.librarySaveTree {replace?}`, `edu.libraryOpen`
+  answers `order` and `warning`; Lessons pane: Save Library Tree / "In the order of
+  library.toml", warnings shown. Unit test: saved tree equals the scan; hand edit reorders,
+  renames, drops missing and `..` entries with a warning; a broken file falls back.
+  Refs: F11b, L1, D-091.

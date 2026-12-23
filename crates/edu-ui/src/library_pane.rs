@@ -100,6 +100,22 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
     }
     let shown: Vec<&Value> = decks.iter().filter(|x| words.iter().all(|w| s(x, "path").to_lowercase().contains(w.as_str()))).take(LIST_MAX).collect();
     Text::new(format!("{} {}", shown.len(), tl!("presentations"))).shade(Shade::Muted).show(ui);
+    if let Some(Ok(v)) = &d.library {
+        if let Some(w) = v["warning"].as_str() {
+            Text::new(format!("⚠ {w}")).show(ui);
+        }
+        if v["order"] == "library.toml" {
+            Text::new(tl!("In the order of library.toml in the course folder (edit it to change the order).")).shade(Shade::Muted).show(ui);
+        } else if Button::new(tl!("Save Library Tree")).show(ui).clicked() {
+            match app.run("edu.librarySaveTree", json!({})) {
+                Ok(r) => {
+                    app.set_status(format!("{} {}", tl!("Library tree written; edit it to reorder the lessons:"), s(&r, "path")));
+                    d.library = Some(app.run("edu.libraryOpen", json!({})).map_err(|e| e.to_string()));
+                }
+                Err(e) => app.set_status(e),
+            }
+        }
+    }
     let mut folder = None;
     for deck in shown {
         let f = s(deck, "folder");

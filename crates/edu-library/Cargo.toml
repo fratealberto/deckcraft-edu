@@ -3,7 +3,7 @@ name = "edu-library"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DeckCraft Edu lesson library: a course folder as a tree of presentations, their contents, search and go-to (L1, L2)"
+description = "DeckCraft Edu lesson library: a course folder as a tree of presentations, their contents, search and go-to (L1, L2, L3)"
 
 [lints]
 workspace = true
@@ -14,3 +14,4 @@ edu-export = { path = "../edu-export" }
 edu-tools = { path = "../edu-tools" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+toml = "1"

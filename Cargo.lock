@@ -3143,6 +3143,7 @@ dependencies = [
  "edu-tools",
  "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]
