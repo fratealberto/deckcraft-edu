@@ -33,8 +33,8 @@ Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures
 **Request 2026-12-23c (author)**, in this order, one checkpoint each (ROADMAP B22–B30):
 - [x] B22 matplotlib figures in the show: move, resize and close handles
 - [x] B23 links (WSL symlink / Windows junction) to the course's media and example folders so demos find them (`[[link]]` + `link = true` in the classroom course.toml; re-import added 15 links; still missing in the sources themselves: CV_7 `labels.txt`, `../../imgs/imAnaContours3.png`)
-- [ ] B24 optional current/total slide indicator at the bottom (setting)
-- [ ] B25 setting: maximum open presentations (0 = no limit; oldest closed first, FIFO)
+- [x] B24 optional current/total slide indicator at the bottom (setting)
+- [x] B25 setting: maximum open presentations (0 = no limit; oldest closed first, FIFO)
 - [ ] B26 course slide template among DeckCraft's default templates
 - [ ] B27 feature presentation of DeckCraft Edu
 - [ ] B28 ROADMAP reorganised: open items last, by method and complexity

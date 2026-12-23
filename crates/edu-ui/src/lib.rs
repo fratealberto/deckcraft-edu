@@ -57,6 +57,7 @@ mod look;
 mod look_ui;
 mod md_pane;
 mod news;
+mod open_limit;
 mod overlay;
 mod pane;
 mod programs;
@@ -127,6 +128,7 @@ fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     fit::frame(app);
     import_export::frame(app);
     show_lessons::frame(app);
+    open_limit::frame(app);
 }
 
 /// Make every Edu kind, command and window part known. Call it once, before the app starts.

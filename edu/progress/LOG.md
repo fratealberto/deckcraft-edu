@@ -1428,3 +1428,7 @@ Entry format:
 - Classroom course.toml (backup `/tmp/edux/course.toml.bak`): 6 `[[link]]` media folders, CarData
   for DL_1.*, diabetes.csv for DL_2.*; re-import made 15 links. Two demo files are missing in the
   sources too (CV_7 `6.heatmap/labels.txt`, `findContours.py` → `../../imgs/…`).
+
+## 2026-12-23 — B24/B25: show slide number; most open presentations
+- `edu-ui/src/open_limit.rs`: show overlay "n / N" (setting), frame hook that runs the new
+  `edu.closeOldest {keep}` (edu-library, test) when the open count passes `max_open`. D-106.

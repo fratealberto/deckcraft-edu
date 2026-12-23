@@ -41,6 +41,9 @@ static EDU_THEMES: LazyLock<Vec<Arc<ThemeDef>>> =
 /// The choices of console lines kept.
 pub(crate) const CONSOLE_LINES: [usize; 5] = [100, 200, 500, 1000, 2000];
 
+/// The choices of most presentations open at once (0: no limit).
+pub(crate) const MAX_OPEN: [usize; 6] = [0, 3, 5, 8, 12, 20];
+
 /// The user's choice: a theme id (empty: DeckCraft's own) and a density (`None`: DeckCraft's).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Look {
@@ -50,11 +53,22 @@ pub(crate) struct Look {
     pub wheel_turns: bool,
     /// Output lines a run leaves in its console, to scroll back through.
     pub console_lines: usize,
+    /// The current slide and the number of slides at the bottom of the show (D-106).
+    pub slide_number: bool,
+    /// Most presentations open at once; opening one more closes the oldest (0: no limit, D-106).
+    pub max_open: usize,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { theme: String::new(), roomy: None, wheel_turns: false, console_lines: edu_console::kind::DEFAULT_KEPT }
+        Look {
+            theme: String::new(),
+            roomy: None,
+            wheel_turns: false,
+            console_lines: edu_console::kind::DEFAULT_KEPT,
+            slide_number: false,
+            max_open: 0,
+        }
     }
 }
 
@@ -77,6 +91,8 @@ fn load() -> Look {
         roomy: v["roomy"].as_bool(),
         wheel_turns: v["show_wheel_turns"].as_bool().unwrap_or(false),
         console_lines: v["console_lines"].as_u64().and_then(|n| usize::try_from(n).ok()).unwrap_or(edu_console::kind::DEFAULT_KEPT),
+        slide_number: v["show_slide_number"].as_bool().unwrap_or(false),
+        max_open: v["max_open"].as_u64().and_then(|n| usize::try_from(n).ok()).unwrap_or(0),
     }
 }
 
@@ -90,8 +106,11 @@ pub(crate) fn set(look: Look) -> Result<(), String> {
     *LOOK.lock().unwrap_or_else(PoisonError::into_inner) = look.clone();
     edu_console::kind::set_kept_lines(look.console_lines);
     let Some(path) = file() else { return Ok(()) };
-    let text =
-        json!({"theme": look.theme, "roomy": look.roomy, "show_wheel_turns": look.wheel_turns, "console_lines": look.console_lines}).to_string();
+    let text = json!({
+        "theme": look.theme, "roomy": look.roomy, "show_wheel_turns": look.wheel_turns, "console_lines": look.console_lines,
+        "show_slide_number": look.slide_number, "max_open": look.max_open,
+    })
+    .to_string();
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }

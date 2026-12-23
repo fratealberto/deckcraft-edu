@@ -1423,3 +1423,14 @@ read as the picture's caption (books) instead of bold text before the next parag
 - Limit, said in FORMATS §9: Windows programs cannot follow Linux symlinks (checked: `type` on
   `\\wsl.localhost\…\link\f.txt` fails), so a Windows Python started from WSL needs copies. A
   program run through a link reads and may write the source folder: links are opt-in.
+
+## D-106 — Show slide number; most open presentations (author 2026-12-23c)
+- Edu Settings ▸ **Slide Number in the Show** (off by default): "current / total" at the bottom
+  right of the shown slide, hidden slides not counted; announced as "Slide n of N".
+- Edu Settings ▸ **Most Open Presentations** (No Limit, 3, 5, 8, 12, 20; saved in `look.json`
+  as `max_open`, 0 = no limit). When the count goes above it, the frame hook runs
+  `edu.closeOldest {keep}`: the session's documents are in opening order, so the first ones
+  close first (FIFO). The active presentation and any with unsaved changes are never closed
+  (closing would lose work); the status line says how many were closed and kept. It acts right
+  after the new one opens (the engine has no "before open" hook, and a seam for it is not
+  worth it: the peak lasts one frame).

@@ -133,6 +133,7 @@ pub(crate) fn overlay(ui: &mut egui::Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     crate::show_links::show_overlay(ui, view, f);
     crate::repl::show_overlay(ui, view, f);
     crate::programs::show_overlay(ui, view, f);
+    crate::open_limit::show_overlay(ui, view, f);
     crate::console::paint_bands(ui, view, &crate::console::error_bands(f.doc, f.state.slide));
     let shown =
         AT.lock().unwrap_or_else(PoisonError::into_inner).filter(|a| a.doc_uid == f.doc_uid && a.slide == f.state.slide).map_or(0, |a| a.shown);

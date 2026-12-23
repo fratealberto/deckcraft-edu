@@ -183,6 +183,8 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B20 Rebuild the classroom library and books; previews
 - [x] B22 Show: move/resize/close handles on run figures (D-104)
 - [x] B23 Links (symlink/junction) to course media and example folders (D-105)
+- [x] B24 Optional slide number in the show (D-106)
+- [x] B25 Most open presentations, oldest closed first (D-106)
 - [x] B21 Built-in Python runner runs again from its console; show Lessons panel as the compact tree
 
 ## Phase 7 — Upstream contribution

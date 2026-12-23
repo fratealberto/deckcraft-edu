@@ -14,6 +14,9 @@
 //! - `edu.exportLibraryBook {path, format?, lang?, folder?, title?}`: the library (or one folder of
 //!   it) as one book, a level-1 chapter per presentation in the library's order (F15, D-093).
 //!
+//! - `edu.closeOldest {keep}`: close the presentations opened first until `keep` are open
+//!   (never the active one nor one with unsaved changes).
+//!
 //! Paths are relative to the library's folder; `..` is refused.
 
 use std::collections::HashMap;
@@ -113,6 +116,7 @@ fn specs() -> Vec<CommandSpec> {
             undoable: false,
         },
         crate::course::spec(),
+        crate::open_limit::spec(),
     ]
 }
 

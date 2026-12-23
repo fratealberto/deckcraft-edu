@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 - Slide show: the Lessons panel (Ctrl+L) shows the same compact tree as the Lessons pane.
 
 ### Added (2026-12-23c)
+- Settings ▸ Slide Number in the Show: "current / total" at the bottom of the show.
+- Settings ▸ Most Open Presentations: opening one more closes the oldest saved presentations
+  (never the one in front, never one with unsaved changes); No Limit by default.
 - Slide show: the figures a run draws can be moved, resized (keeping their proportions) and
   closed, like a console; they go back when the show ends.
 - Course import: `link = true` on an asset, `link_assets = true`, and `[[link]]` entries make
