@@ -1393,3 +1393,16 @@ Entry format:
 - GUI-checked (WSLg, port 7991): Home shows the Lessons tree; folders/decks expand; double click
   opened CV_3 at slide 1 and closed Home; show slide 10: env menu listed 6 envs without turning
   the slide, run in wsl_med, console with scroll bar; Close removed the buttons (bar fix after).
+
+## 2026-12-23 — B20: library and books rebuilt, previews; binary size analysis
+- 16 decks whose docs blocks had been left as notes (no Default Python) moved to
+  `/tmp/edux/backup-decks` and imported again with `edu.importCourse`: all docs looked up except
+  3 genuine symbol errors (CV_8 `cv2.AKAZE`, `cv2.BRISK_create`; DL_1.Capitolo
+  `CascadeClassifier.DetectMultiScale`). Books re-exported (CV_3, CV_4, Drones, OS_1 it/en): CV_4
+  matrix drawn (no math-source left), code coloured; one CV_3 formula (`\xrightarrow`) unsupported.
+- Previews at 3c7963a9: linux and web replaced; the Windows exe is at `windows/deckcraft.exe.new`
+  because the author's DeckCraft was running (swap after closing it).
+- Size of the 309 MB Linux binary: ~72 MB symbol table (not DWARF: `debug = 0`; `strip` → 237 MB,
+  xz → 66 MB), `.text` 132 MB (generic UI code: `craft_ui_contract` monomorphised per widget,
+  ~49 MB; Edu crates ~2.3 MB), `.rodata` 77 MB of which ~70 MB embedded fonts (LXGW WenKai
+  13.9, Shippori Mincho 8.7, BIZ UD 15.5, Nanum 2.1…), unwind tables ~19 MB.

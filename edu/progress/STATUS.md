@@ -29,7 +29,7 @@ Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures
 - [x] B17 docs pages: a docs provider without a Default Python falls back to an env that can serve it
 - [x] B18 show console: Play button goes with the console; scrollback (200 lines, setting); Stop and env switch beside Play
 - [x] B19 Lessons: compact tree; Open Lessons on the start screen; double click opens the first slide
-- [ ] B20 rebuild the classroom library and books, previews
+- [x] B20 rebuild the classroom library and books, previews (Windows exe waiting as `deckcraft.exe.new`: swap once the author closes DeckCraft)
 
 **Feedback 2026-12-23 (author)**, one checkpoint each:
 - [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
