@@ -36,8 +36,8 @@ Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures
 - [x] B24 optional current/total slide indicator at the bottom (setting)
 - [x] B25 setting: maximum open presentations (0 = no limit; oldest closed first, FIFO)
 - [x] B26 course slide template among DeckCraft's default templates (user `templates` folders, D-107; `~/.config/deckcraft-edu/templates/Lezione Computer Vision.deckcraft`, source `/tmp/edux/tpl`)
-- [ ] B27 feature presentation of DeckCraft Edu
-- [ ] B28 ROADMAP reorganised: open items last, by method and complexity
+- [x] B27 feature presentation of DeckCraft Edu (`~/edu-preview/demo/DeckCraft Edu - Funzionalità.deckcraft`, 15 slides, Italian; script `feature-deck-build.py` beside it)
+- [x] B28 ROADMAP reorganised: open items last, by method and complexity
 - [ ] B29 previews rebuilt with stripped executables (Windows swap after the author closes DeckCraft)
 - [x] B21 show: a block run again after its console ran it with the built-in Python runner failed ("no runner python (built in)"); the show's Lessons panel uses the pane's compact tree
 

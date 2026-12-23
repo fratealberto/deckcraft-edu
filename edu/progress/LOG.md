@@ -1442,3 +1442,10 @@ Entry format:
   show the template, a click makes Presentation1 with 4 slides; show: figure moved, resized with
   its ratio, closed; slide number "2 / 2"; most-open 3 with 14 recovered unsaved decks kept them
   and said so. A grip drag used to end the show (press reached the show): fixed in `show_step`.
+
+## 2026-12-23 — B27/B28: feature deck; ROADMAP open work
+- Feature presentation (Italian, 15 slides on the course template, live code blocks, formulas,
+  table) built with `deckcraft-cli run` by `~/edu-preview/demo/feature-deck-build.py`.
+- ROADMAP: every open item moved to **Open work** at the end, grouped W1–W9 from polish to
+  upstream relations; L5 ticked (assets copied or linked), L4 split (web part → L4b); new items
+  W1.1–W1.3, W2.1–W2.3, R2 `.deckcraft` unused media.

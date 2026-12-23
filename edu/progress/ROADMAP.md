@@ -23,7 +23,7 @@
 - [x] P1.6b Code window (`view`: size and first line, never stretched, D-033), line numbers, highlighted lines; command `edu.updateCode {id, …}` (re-renders at the given rect or the shape's current size)
 - [x] P1.7 Round trips: `.deckcraft` and PPTX keep the tags and both fallbacks; manual check in PowerPoint (LibreOffice skipped: not installed on the author's machine); open an Edu deck in unmodified upstream DeckCraft
 - [x] P1.8a Repair on request (D-034): `edu-core::repair`, crate `edu-app` with `edu.check` / `edu.refresh {ids?}`, GUI notice with a Repair action (seam S5a); repairs decks saved by upstream DeckCraft (lost SVG) and by PowerPoint (SVG-only pictures DeckCraft can't read)
-- [ ] P1.8c Report upstream (with the author's OK): craft-drawingml `blip_fill` drops a picture whose `a:blip` has only an `asvg:svgBlip` (no raster `r:embed`), as PowerPoint saves it; fix belongs in storytold/craft-libs
+- → P1.8c: moved to **Open work** at the end
 - [x] P1.8 Seam S5 (D-035): Code Block pane (code, language, theme, font, size, line numbers, highlighted lines, first line; Apply/Insert) in crate `edu-ui`; context-menu item; redraw after any resize in the same undo step; slide-show overlay hook located (`show/ui.rs:208-223`). Scrollable overlay deferred to the overlay hooks (F1b/O7, F12)
 - [x] P1.8b Decide O7 and plan code walkthrough steps (F1b): decided (b), implemented as P2.6d (D-040)
 - [x] P1.9 Demo deck in `edu/examples/` (`code-blocks.cmds`, `build-demo.sh` builds .deckcraft/.pptx/PNGs); draft upstream proposal for S1–S5 in `edu/docs/UPSTREAM_PROPOSAL.md` (not sent)
@@ -64,23 +64,23 @@
 - [x] P4.5d Console toggle in the show's control bar (D-059; S5 `show_bar`); console minimisable
 - [x] P4.6 `edu.launch` element (demo programs, args, cwd, single instance, Stop; D-054)
 - [x] P4.6b Launch output and input in the show console: `console` field of `edu.launch` (D-059)
-- [ ] P4.7 `edu-runner` service started by the user: serves the web build and the run API on 127.0.0.1, prints a URL with a token, only `tools.toml` runners (D-060); the web build also runs without it, with the local features disabled and explained
+- → P4.7: moved to **Open work** at the end
 
 ## Phase 4d — Live demos (F12, F5d; D-027) — start only after the first demonstrator (P1.9) is stable and P4.4 exists
-- [ ] P4d.1 Measure the interop pipe: JPEG vs raw frames, throughput and camera-to-slide latency
-- [ ] P4d.2 Python shim (`sitecustomize.py`): `cv2.imshow` → frames, PID message, exit on closed pipe
-- [ ] P4d.3 `edu.live` element: overlay texture in editor and slide show; last frame as fallback
-- [ ] P4d.4 Process registry and `lifetime` (`slide`/`show`/`manual`), grace period, stop escalation; stop all on show end, app exit and crash
+- → P4d.1: moved to **Open work** at the end
+- → P4d.2: moved to **Open work** at the end
+- → P4d.3: moved to **Open work** at the end
+- → P4d.4: moved to **Open work** at the end
 
 ## Phase 4b — Native extension carrier (D-024; before doc bundle import: bundles live in the deck, D-059)
-- [ ] P4b.1 Seam S7: `ShapeKind::Extension` + model tests
-- [ ] P4b.2 Seam S8: media walker, hit test, render of the fallback
-- [ ] P4b.3 Seam S9: PPTX export as tagged picture (+ kept parts), import back; round-trip tests
-- [ ] P4b.4 `edu-core`: one element API over both carriers; rule for choosing the carrier (size/binary data)
+- → P4b.1: moved to **Open work** at the end
+- → P4b.2: moved to **Open work** at the end
+- → P4b.3: moved to **Open work** at the end
+- → P4b.4: moved to **Open work** at the end
 
 ## Phase 4c — Embedded fonts (D-025; only after Phases 1, 2 and 4)
-- [ ] P4c.1 ~~Clone `storytold/craft-fonts` beside the repo~~ (done 2026-12-20, D-025 amendment); check licences (upstream `standards/licences.md`)
-- [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
+- → P4c.1: moved to **Open work** at the end
+- → P4c.2: moved to **Open work** at the end
 
 ## Preview feedback — Windows test build (author, 2026-12-21)
 - [x] UX1 (2026-12-21: craft-libs `keys_of` keeps Tab *or* the arrows; Edu fields no longer set `tab_inserts`; workaround only, see the final to-do list) **Bug:** arrow keys do not move the cursor inside the code editor; same in the Markdown editor (find which layer takes them: canvas nudge keys, ribbon, `Session::key`)
@@ -94,7 +94,7 @@
 - [x] UX10 Launch button: run **a code block of the current slide** (chosen in the Launch pane; its runner/env, its text as the program) besides an external file (F5b)
 - [x] UX11 Launch pane: **Browse…** for the program file (UX3)
 - [x] UX12 Edu tab: large buttons (icon over label) that shrink only when the window is too narrow (author 2026-12-21; supersedes D-059 icon-only)
-- [ ] UX13 Diagram pane: choose where a diagram is drawn — the local renderer of `tools.toml` when there is one, or kroki.io beside it (the source is sent online, so the choice is shown) (author 2026-12-21, later)
+- → UX13: moved to **Open work** at the end
 - [x] UX9 Complete `tools.toml` example: Windows and WSL envs, runners, docsets folder, renderers online (Kroki) and installed (Graphviz, PlantUML) → `edu/templates/tools.full.example.toml`
 
 
@@ -140,15 +140,15 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] P5.4 (2026-12-21: kind, highlight, `edu.insertDocs`, `edu.importDocs`, `edu.docsReimport`, Documentation pane import + reimport, Edu tab button, context menu; docset symbols suggested while typing; Python needs the exact name, D-063) `edu.docs` element (reuses `edu-markdown`): payload `text`/`origin`/`highlight`/`view`; `edu.docsInsert`, `edu.docsReimport` (diff + confirm); **Import Documentation** action (Edu tab + element context menu): choose source, search with completion, preview, sections to keep, words to highlight
 - [x] P5.5 (done as UX24, with code blocks) Scroll for `edu.docs` and `edu.markdown`: `view.scroll_pt`, `edu.scrollElement`; editor wheel on the selected element; show: wheel, ↑/↓/PgUp/PgDn after Tab, scroll bar, not saved
 - [x] P5.6 (done as UX20) Simplified WYSIWYG for `edu.docs` and `edu.markdown`: context menu on a selection in the on-slide field → colour (theme colours), font, bold/italic/underline/strike/code/highlight, written as Markdown markup (D-061)
-- [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
+- → P5.7: moved to **Open work** at the end
 
 ## Phase 6 — Lesson export (F10)
 - [x] P6.1 Lesson model (slides + notes → chapters) + lesson-folder packaging (F11): `edu-export`, `edu.lessonModel`, `edu.exportLessonFolder`, Import/Export ▸ Lesson Folder… (D-079)
-- [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run) — **first part done** (D-080): `edu.exportLessonHtml`, one page with contents, slide pictures, notes with formulas, highlighted code with Copy, collapsible element text; still to do: run/launch buttons (needs P4.7); link targets done
+- → P6.2: moved to **Open work** at the end
 - [x] P6.3 (2026-12-23; not yet: per-chapter figure numbering, a bookmark per heading — one per page now) PDF chapters (author's design 2026-12-22, D-082): section-header slide → level 1, slide title → level 2; notes paragraphs citing labels get the cited element at their end; no citation → slide picture then notes; bookmarks, per-chapter figure numbering; own layout written through upstream `pdf` (Typst ruled out, D-046)
-- [ ] P6.4 Slide PDF with vector fallbacks (upstream `pdf`)
-- [ ] P6.5 Viewer-only WebAssembly build (F10b, D-062): show, slide list, Go To, scroll, code steps, copy; no editor, no PPTX/PDF writers; size-optimised (LTO, `opt-level = "z"`, wasm-opt); measure against today's 92 MB editor build
-- [ ] P6.6 **Export as Single-File Viewer** (`.html`): generated glue inline, wasm gzip + base64 inflated with the browser's `DecompressionStream`, deck + used fonts only; opens from `file://` in Firefox, Chrome, Edge (checked by hand); run/launch buttons explain they need the desktop app or the server
+- → P6.4: moved to **Open work** at the end
+- → P6.5: moved to **Open work** at the end
+- → P6.6: moved to **Open work** at the end
 
 ## Phase 6b — Lesson library (F11b; later, after Phase 6; open question O8)
 - [x] L0 (2026-12-22; first version; diagrams kept as source, pictures copied into the deck, docs as placeholders) **AsciiDoc import** (F11c, D-083): `edu-adoc` crate (own subset parser, no dependency), `edu.importAsciidoc {path}` → a new deck; `edu.importAsciidocFolder {source, target}` → a mirrored folder of `.deckcraft` decks; Import/Export ▸ AsciiDoc Lesson…; tried on the author's PerceptionML lessons
@@ -157,8 +157,8 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] L1 (2026-12-23, D-091, FORMATS §7; home page and contents index → L4) Tree (D-062): no `library.toml` → everything under the root; **Save Library Tree** writes the full tree as `library.toml` (then edited by hand, wins when present). Still to decide: home page, contents index
 - [x] L2 (2026-12-23, D-091; `edu.librarySearch` too; Edu elements not listed yet) Library model in a new `edu-library` crate: scan the root (course → topic → lesson order), per-deck contents (slide titles, sections, Edu elements), relative paths only; headless commands (`edu.libraryOpen`, `edu.libraryContents`, `edu.libraryGoTo`)
 - [x] L3 (2026-12-23, D-091: Lessons pane + show panel, Ctrl+L; launch buttons open a `.deckcraft`) **Go To popup** (editor and slide show, keyboard-first): tree of presentations from the root, search, a deck's contents, jump to a slide (opens the other deck when needed)
-- [ ] L4 Library home page (desktop start view; web build start page with P4.7)
-- [ ] L5 Example code and data folders (images, datasets) per lesson, used by code blocks and launch buttons with paths relative to the library
+- [~] L4 Library home page: desktop start view done (Lessons on Home, B19); web build start page → Open work W5 (L4b)
+- [x] L5 (2026-12-23: course assets copied or linked, D-094, D-105) Example code and data folders (images, datasets) per lesson, used by code blocks and launch buttons with paths relative to the library
 
 ## Phase 6c — Integrated course and book export (F15, F11d, F7e; author 2026-12-23, D-092–D-097)
 - [x] B1 AsciiMath `\name` and `\]` (D-097): `edu-math` translator; test
@@ -174,34 +174,94 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B11 `course.toml` + `edu.importCourse` (assets and `pyexe` scripts copied, `library.toml` written) (D-094)
 - [x] B12 `[aliases]` logical environments in `tools.toml` (D-095); deck env per lesson
 - [x] B13 Build `~/edu-preview/library/classroom` from both folders; docs looked up; sample runs on Linux and Windows (WSL envs through `wsl.exe`)
-- [ ] B14 Panes: finish the visual pass (spacing, headings, field widths) across the Edu tabs; screenshots + access tree
+- → B14: moved to **Open work** at the end
 - [x] B15 Formulas: LaTeX in `[stem]` / AsciiMath read as LaTeX; `[stem, latexmath]` import
 - [x] B16 Book code: PDF splits long text and listings across pages; HTML and Word colour code
 - [x] B17 Docs pages: fallback env when no Default Python serves a provider
 - [x] B18 Show console: Play goes with the console; scrollback setting; Stop and env switch beside Play
 - [x] B19 Lessons: compact tree; Open Lessons on the start screen; double click opens the first slide
 - [x] B20 Rebuild the classroom library and books; previews
+- [x] B21 Built-in Python runner runs again from its console; show Lessons panel as the compact tree
 - [x] B22 Show: move/resize/close handles on run figures (D-104)
 - [x] B23 Links (symlink/junction) to course media and example folders (D-105)
 - [x] B24 Optional slide number in the show (D-106)
 - [x] B25 Most open presentations, oldest closed first (D-106)
 - [x] B26 Your Templates: templates folders, New page and Home tiles, course template (D-107)
-- [x] B21 Built-in Python runner runs again from its console; show Lessons panel as the compact tree
+- [x] B27 Feature presentation of DeckCraft Edu (`~/edu-preview/demo/`, Italian)
+- [x] B28 ROADMAP: open work gathered at the end, by method and complexity
 
 ## Phase 7 — Upstream contribution
-- [ ] P7.1 Issue/discussion with PoC demo
-- [ ] P7.2 PR with seams S1–S5, if welcomed
+- → P7.1: moved to **Open work** at the end
+- → P7.2: moved to **Open work** at the end
 
 ## Final to-do list (after the first complete version)
-- [ ] **Upstream reports** (author 2026-12-21: none filed for now; workarounds only, until enough is known). Collect the issue texts, then ask the author:
-  - craft-libs `text_adapter::keys_of`: a multi-line `TextField` with `tab_inserts` keeps Tab but loses the arrow keys (UX1; workaround: no `tab_inserts` in Edu fields)
-  - craft-drawingml `blip_fill`: a picture with only `asvg:svgBlip` is dropped (P1.8c)
-- [ ] **Workaround re-tests** after each upstream sync or craft-libs `rev` move: if a fix landed, drop the workaround and re-test
-  - UX1: try `.tab_inserts(true)` again in `overlay.rs`, `pane.rs`, `md_pane.rs`, `diag_pane.rs`; arrows and Tab must both work (control channel: type, ArrowLeft, type)
-  - overlay Ctrl+Enter (`overlay.rs` module doc): the window's Play shortcut fires before a multi-line field sees the chord
+- → Upstream reports and workaround re-tests: moved to **Open work** (W9: R1, R2)
 - [x] ~~LaTeX math notation (F7c, D-045) via mitex~~ superseded: LaTeX is read by the own engine (D-074, D-077) and named with `latexmath:[…]` / ```` ```latexmath ```` / ```` ```math ```` (D-078)
 
 ## Backlog (not scheduled)
 Optional wishes with a pending decision: HTML views (F13, O6) ·
 Import of legacy AsciiDoc lessons (custom macros → Edu elements) · bilingual decks IT/EN ·
 smart navigation (LSP/tree-sitter) · remote Jupyter kernel runner · debugging (DAP) · nightly CI
+
+## Open work — by method and complexity (B28, 2026-12-23)
+> Everything still to do, gathered here; the phases above keep their history. Groups go from the
+> cheapest, self-contained work to the work that needs new services, seams in the model or the
+> author's decisions. Inside a group, simplest first.
+
+### W1 — Polish and small fixes (Edu crates only, no new design)
+- [ ] B14 Panes: finish the visual pass (spacing, headings, field widths) across the Edu tabs; screenshots + access tree
+- [ ] W1.1 Grown Markdown text (Ctrl+]) overflows its box: grow or shrink the box with the text
+- [ ] W1.2 `edu-math`: `\xrightarrow` and the other extensible arrows (seen in CV_3)
+- [ ] W1.3 Slide number in the show: contrast check against light and dark slides (4.5:1)
+- [ ] UX13 Diagram pane: choose where a diagram is drawn — the local renderer of `tools.toml` when there is one, or kroki.io beside it (the source is sent online, so the choice is shown) (author 2026-12-21, later)
+
+### W2 — Checks on a real Windows machine (no code until something fails)
+- [ ] W2.1 Links on native Windows: `symlink_dir` without Developer Mode falls back to a junction (`mklink /J`); a library on a Windows drive
+- [ ] W2.2 Your Templates beside `deckcraft.exe` in the portable folder
+- [ ] W2.3 Most Open Presentations with the author's usual set of lessons
+
+### W3 — Fonts (licences first, then code)
+- [ ] P4c.1 ~~Clone `storytold/craft-fonts` beside the repo~~ (done 2026-12-20, D-025 amendment); check licences (upstream `standards/licences.md`)
+- [ ] P4c.2 Monospace fonts for code elements from craft-fonts; check WASM size; compare renders with/without
+
+### W4 — Export completion (existing writers, medium)
+- [ ] P6.4 Slide PDF with vector fallbacks (upstream `pdf`)
+- [ ] P6.2 HTML export (highlight, copy, collapse; run/launch through `edu-runner`; optional Pyodide run) — **first part done** (D-080): `edu.exportLessonHtml`, one page with contents, slide pictures, notes with formulas, highlighted code with Copy, collapsible element text; still to do: run/launch buttons (needs P4.7); link targets done
+
+### W5 — Local run service (new process, security review)
+- [ ] P4.7 `edu-runner` service started by the user: serves the web build and the run API on 127.0.0.1, prints a URL with a token, only `tools.toml` runners (D-060); the web build also runs without it, with the local features disabled and explained
+- [ ] L4b Web build start page (library home) on top of P4.7
+
+### W6 — Web viewer (size work, then packaging)
+- [ ] P6.5 Viewer-only WebAssembly build (F10b, D-062): show, slide list, Go To, scroll, code steps, copy; no editor, no PPTX/PDF writers; size-optimised (LTO, `opt-level = "z"`, wasm-opt); measure against today's 92 MB editor build
+- [ ] P6.6 **Export as Single-File Viewer** (`.html`): generated glue inline, wasm gzip + base64 inflated with the browser's `DecompressionStream`, deck + used fonts only; opens from `file://` in Firefox, Chrome, Edge (checked by hand); run/launch buttons explain they need the desktop app or the server
+
+### W7 — Live demos (measure first; processes and pipes)
+- [ ] P4d.1 Measure the interop pipe: JPEG vs raw frames, throughput and camera-to-slide latency
+- [ ] P4d.2 Python shim (`sitecustomize.py`): `cv2.imshow` → frames, PID message, exit on closed pipe
+- [ ] P4d.3 `edu.live` element: overlay texture in editor and slide show; last frame as fallback
+- [ ] P4d.4 Process registry and `lifetime` (`slide`/`show`/`manual`), grace period, stop escalation; stop all on show end, app exit and crash
+
+### W8 — Native extension carrier (seams in the model; the largest change)
+- [ ] P4b.1 Seam S7: `ShapeKind::Extension` + model tests
+- [ ] P4b.2 Seam S8: media walker, hit test, render of the fallback
+- [ ] P4b.3 Seam S9: PPTX export as tagged picture (+ kept parts), import back; round-trip tests
+- [ ] P4b.4 `edu-core`: one element API over both carriers; rule for choosing the carrier (size/binary data)
+- [ ] P5.7 Doc bundles (whole libraries, offline) stored in the deck — after Phase 4b (D-059)
+
+### W9 — Upstream relations (each step needs the author's OK)
+- [ ] R1 **Workaround re-tests** after each upstream sync or craft-libs `rev` move: if a fix landed, drop the workaround and re-test
+  - UX1: try `.tab_inserts(true)` again in `overlay.rs`, `pane.rs`, `md_pane.rs`, `diag_pane.rs`; arrows and Tab must both work (control channel: type, ArrowLeft, type)
+  - overlay Ctrl+Enter (`overlay.rs` module doc): the window's Play shortcut fires before a multi-line field sees the chord
+- [ ] R2 **Upstream reports** (author 2026-12-21: none filed for now; workarounds only, until enough is known). Collect the issue texts, then ask the author:
+  - craft-libs `text_adapter::keys_of`: a multi-line `TextField` with `tab_inserts` keeps Tab but loses the arrow keys (UX1; workaround: no `tab_inserts` in Edu fields)
+  - craft-drawingml `blip_fill`: a picture with only `asvg:svgBlip` is dropped (P1.8c)
+  - `.deckcraft` save keeps the media of deleted slides (a 4-slide deck cut from 43 slides stayed 20 MB; through `.pptx` 0.6 MB)
+- [ ] P1.8c Report upstream (with the author's OK): craft-drawingml `blip_fill` drops a picture whose `a:blip` has only an `asvg:svgBlip` (no raster `r:embed`), as PowerPoint saves it; fix belongs in storytold/craft-libs
+- [ ] P7.1 Issue/discussion with PoC demo
+- [ ] P7.2 PR with seams S1–S5, if welcomed
+
+### Author's material (not code)
+- CV_7 demos name files missing in the sources too: `6.heatmap/labels.txt`, `findContours.py` → `../../imgs/imAnaContours3.png`
+- Docs lookups that fail in the lessons themselves: CV_8 `cv2.AKAZE`, `cv2.BRISK_create`; DL_1.Capitolo `CascadeClassifier.DetectMultiScale`
+
