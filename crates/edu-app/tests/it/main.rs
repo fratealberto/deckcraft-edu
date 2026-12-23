@@ -383,6 +383,40 @@ fn a_lesson_book_puts_a_cited_element_after_its_paragraph_and_a_slide_without_ci
 }
 
 #[test]
+fn a_book_runs_a_long_listing_over_pages_inside_them() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-long-book-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let code: String = (0..150).map(|i| format!("x{i} = {i}\n")).collect();
+    let id = insert(&mut s, &code);
+    let label = shape(&s, &id).name;
+    let notes: String = (0..60).map(|i| format!("{i}. step {i}\n")).collect();
+    s.execute("slide.notes", &json!({"index": 0, "text": format!("Run {label}.\n\n{notes}")})).unwrap();
+    let (pdf, deck) = (dir.join("book.pdf"), dir.join("book.deckcraft"));
+    s.execute("edu.exportLessonPdf", &json!({"path": pdf.to_str().unwrap(), "deck": deck.to_str().unwrap()})).unwrap();
+    let book = deckcraft_engine::cmd::file::read_presentation_file(deck.to_str().unwrap()).unwrap().doc;
+    let height = book.slide_size.height;
+    let mut pieces = Vec::new();
+    let mut all = String::new();
+    for page in &book.slides {
+        for x in page.shapes.iter().filter(|x| x.ph_type().is_none()) {
+            let r = x.xfrm.unwrap();
+            assert!(r.y + r.h <= height, "{} ends inside its page", x.name);
+            let text = edu_core::element::read(x).ok().flatten().and_then(|e| e.data["text"].as_str().map(str::to_string)).unwrap_or_default();
+            if x.name == label {
+                assert!(text.starts_with("```") && text.trim_end().ends_with("```"), "each piece is a whole fence: {text}");
+                pieces.push(text.clone());
+            }
+            all.push_str(&text);
+        }
+    }
+    assert!(pieces.len() > 1, "the listing is split: {pieces:?}");
+    assert!(all.contains("x0 = 0") && all.contains("x149 = 149") && all.contains("step 59"), "nothing is lost");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn book_notes_number_placed_and_cited_elements_and_keep_one_language() {
     use edu_export::model::{Block, FloatKind, Options, build};
     let mut s = session();
@@ -591,7 +625,7 @@ fn a_course_manifest_builds_a_self_contained_library() {
 /// Python; without one (or with `docs: false`) a note names the symbol instead.
 #[cfg(unix)]
 #[test]
-fn an_asciidoc_help_block_is_looked_up_with_the_default_python_or_left_as_a_note() {
+fn an_asciidoc_help_block_is_looked_up_with_a_python_of_the_user_or_left_as_a_note() {
     if std::process::Command::new("python3").arg("--version").output().is_err() {
         return; // no Python on this machine: nothing to check
     }
@@ -618,7 +652,8 @@ fn an_asciidoc_help_block_is_looked_up_with_the_default_python_or_left_as_a_note
         let target = dir.join(target).to_string_lossy().to_string();
         let r = s.execute("edu.importAsciidoc", &json!({"path": path, "target": target, "docs": docs})).unwrap();
         assert_eq!(r["failed"], json!([]), "{r}");
-        let looked_up = marked && docs == json!(true);
+        // Unmarked, the user's only Python serves the lookup too (D-101).
+        let looked_up = docs == json!(true);
         let found = kinds(&s);
         let page = found.iter().find(|(k, _)| k == edu_markdown::kind::DOCS_KIND);
         assert_eq!(page.is_some(), looked_up, "{found:?}");

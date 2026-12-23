@@ -8,6 +8,8 @@
 //! - notes text is read by `edu-markdown`'s parser and written back as plain CommonMark, with each
 //!   formula drawn by `edu-math` as a PNG picture in the line (Word equations later);
 //! - floats become a picture (or the code / Markdown as text) and a caption line;
+//! - code is coloured as on the slides: each line's highlighted spans are kept in order and,
+//!   after reading, laid on the `Code` paragraphs the reader made of the fence, line by line;
 //! - after reading, pictures get their size in points (the reader assumes 96 dpi) and pictures and
 //!   captions are centred.
 //!
@@ -19,11 +21,13 @@
 //! - `Arc::make_mut` changes a block shared by the document only after copying it, so the
 //!   reader's blocks can be adjusted in place.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use craft_wordmodel::{Align, Block as WBlock, InlineObject};
+use craft_wordmodel::para::Run as WRun;
+use craft_wordmodel::{Align, Block as WBlock, InlineObject, Rgb as WRgb, TextColor};
+use edu_core::fallback::Span;
 use edu_markdown::parse::{Block, Run, parse};
 
 use crate::model::{Block as B, Book, Picture};
@@ -31,6 +35,8 @@ use crate::model::{Block as B, Book, Picture};
 /// Formulas are drawn at this size in points (body text), and pictures of them at 3 px per point.
 const MATH_PT: f64 = 11.0;
 const MATH_SCALE: f64 = 3.0;
+/// The paragraph style `craft-markdown` gives code lines.
+const CODE_STYLE: &str = "Code";
 
 /// The Markdown being written and what to fix after reading it.
 #[derive(Default)]
@@ -42,6 +48,8 @@ struct Out {
     centred: Vec<String>,
     /// Formulas left as source, with why.
     unset: Vec<(String, String)>,
+    /// The coloured lines of the code written so far, in order.
+    code: VecDeque<Vec<Span>>,
 }
 
 /// The Word document of `book`, and the formulas left as their source.
@@ -57,8 +65,9 @@ pub fn docx(book: &Book) -> Result<(Vec<u8>, Vec<(String, String)>), String> {
             B::Float(f) => {
                 let _ = writeln!(o.md, "<a id=\"{}\"></a>\n", f.id);
                 if let Some((language, text)) = &f.code {
-                    let fence = if text.contains("```") { "~~~~" } else { "```" };
-                    let _ = writeln!(o.md, "{fence}{language}\n{}\n{fence}\n", text.trim_end_matches('\n'));
+                    let mut s = String::new();
+                    o.fence(language, text, "", &mut s);
+                    o.md.push_str(&s);
                 } else if let Some(md) = &f.markdown {
                     o.markdown(md);
                 } else if let Some(pic) = &f.picture {
@@ -74,6 +83,10 @@ pub fn docx(book: &Book) -> Result<(Vec<u8>, Vec<(String, String)>), String> {
     let mut doc = craft_markdown::import(&o.md);
     for block in &mut doc.body {
         let WBlock::Para(p) = Arc::make_mut(block) else { continue };
+        if p.props.style.as_deref() == Some(CODE_STYLE) {
+            o.colour(p);
+            continue;
+        }
         let mut only_picture = !p.objects.is_empty();
         for obj in &mut p.objects {
             match obj {
@@ -103,6 +116,39 @@ fn inline_text(text: &str) -> String {
 }
 
 impl Out {
+    /// A fenced code block, its lines' colours kept for [`Out::colour`].
+    fn fence(&mut self, language: &str, text: &str, indent: &str, s: &mut String) {
+        let text = text.trim_end_matches('\n');
+        let fence = if text.contains("```") { "~~~~" } else { "```" };
+        let _ = writeln!(s, "{indent}{fence}{language}");
+        for line in text.lines() {
+            let _ = writeln!(s, "{indent}{line}");
+        }
+        let _ = writeln!(s, "{indent}{fence}\n");
+        if let Ok(lit) = edu_code::highlight::highlight(text, language, edu_code::highlight::DEFAULT_THEME) {
+            self.code.extend(lit.lines);
+        }
+    }
+
+    /// Colour code paragraph `p` with the next kept line whose text it is; lines before that one
+    /// (a fence the reader read otherwise) are dropped, and a paragraph matching none stays plain.
+    fn colour(&mut self, p: &mut craft_wordmodel::para::Paragraph) {
+        let text = |l: &Vec<Span>| l.iter().map(|s| s.text.as_str()).collect::<String>();
+        let Some(at) = self.code.iter().position(|l| text(l) == p.text) else { return };
+        self.code.drain(..at);
+        let Some(line) = self.code.pop_front() else { return };
+        let base = p.runs.first().map(|r| r.props.clone()).unwrap_or_default();
+        p.runs = line
+            .iter()
+            .filter(|s| !s.text.is_empty())
+            .map(|s| {
+                let mut props = base.clone();
+                props.color = Some(TextColor::Rgb(WRgb(s.color[0], s.color[1], s.color[2])));
+                WRun { len: s.text.len(), props }
+            })
+            .collect();
+    }
+
     /// A picture as a `data:` address in its own paragraph, sized later by `alt`.
     fn picture(&mut self, alt: &str, pic: &Picture) {
         let (w, h) = (pic.size.0.max(1.0), pic.size.1.max(1.0));
@@ -131,14 +177,7 @@ impl Out {
                     // Headings inside notes sit below the book's own (levels 1–3 are taken).
                     let _ = writeln!(s, "{indent}{} {}\n", "#".repeat(usize::from(*level + 3).min(6)), self.runs(runs, links));
                 }
-                Block::Code { language, text } => {
-                    let fence = if text.contains("```") { "~~~~" } else { "```" };
-                    let _ = writeln!(s, "{indent}{fence}{language}");
-                    for line in text.trim_end_matches('\n').lines() {
-                        let _ = writeln!(s, "{indent}{line}");
-                    }
-                    let _ = writeln!(s, "{indent}{fence}\n");
-                }
+                Block::Code { language, text } => self.fence(language, text, indent, s),
                 Block::Quote(inner) => {
                     let mut q = String::new();
                     self.blocks(inner, links, "", &mut q);
@@ -274,7 +313,7 @@ mod tests {
             lang: Some("it".into()),
             blocks: vec![
                 B::Heading { level: 1, number: "1".into(), text: "Colours".into(), id: "h-1".into() },
-                B::Text("See [Figura 1.1](#figure-1-1): **bold** and $x^2$.\n\n| a | b |\n|---|---|\n| 1 | 2 |".into()),
+                B::Text("See [Figura 1.1](#figure-1-1): **bold** and $x^2$.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```python\n    def f(x):\n        return x\n```".into()),
                 float(FloatKind::Figure, Some(png()), None),
                 float(FloatKind::Listing, None, Some(("python".into(), "print(1)".into()))),
             ],
@@ -287,6 +326,13 @@ mod tests {
         let text: Vec<String> = paras.iter().map(|p| p.text.clone()).collect();
         assert!(text.iter().any(|t| t.contains("1 Colours")), "{text:?}");
         assert!(text.iter().any(|t| t.contains("print(1)")), "the code as text");
+        let colours = |line: &str| {
+            let p = paras.iter().find(|p| p.text == line).unwrap_or_else(|| panic!("{line:?} in {text:?}"));
+            p.runs.iter().filter_map(|r| r.props.color).collect::<std::collections::HashSet<_>>().len()
+        };
+        for line in ["print(1)", "    def f(x):"] {
+            assert!(colours(line) > 1, "{line:?} is coloured as code");
+        }
         assert!(doc.body.iter().any(|b| b.as_table().is_some()), "the table is a table");
         let pictures: Vec<(String, f32, Option<Align>)> = paras
             .iter()

@@ -98,6 +98,11 @@ impl MathEngine for Own {
                 typst_src = latex::to_typst_math(r.source).map_err(|_| Error("a LaTeX command here is not supported".into()))?;
                 typst_src.as_str()
             }
+            // AsciiDoc's `stem` is AsciiMath, but authors often write LaTeX there (D-100).
+            Notation::AsciiMath if asciimath::is_latex(r.source) => {
+                typst_src = latex::to_typst_math(r.source).map_err(|_| Error("a LaTeX command here is not supported".into()))?;
+                typst_src.as_str()
+            }
             Notation::AsciiMath => {
                 typst_src = asciimath::to_typst(r.source)?;
                 typst_src.as_str()
@@ -189,6 +194,17 @@ mod tests {
             assert!(f.width > 0.0, "{src}");
             assert!(f.missing.is_empty(), "{src}: {:?}", f.missing);
         }
+    }
+
+    #[test]
+    fn latex_written_as_asciimath_is_read_as_latex() {
+        let src = r"\alpha \begin{pmatrix} x \\ y \end{pmatrix} = \frac{a}{b}";
+        let as_ascii = lay(src, Notation::AsciiMath, true);
+        let as_latex = lay(src, Notation::Latex, true);
+        assert_eq!(as_ascii.width, as_latex.width);
+        // AsciiMath with a LaTeX habit stays AsciiMath: `(2\pi)/(\lambda)` is a fraction.
+        let ascii = lay(r"(2\pi)/(\lambda)", Notation::AsciiMath, true);
+        assert!(ascii.ascent + ascii.descent > lay("2 pi", Notation::AsciiMath, true).ascent * 2.0);
     }
 
     #[test]

@@ -1364,3 +1364,30 @@ read as the picture's caption (books) instead of bold text before the next parag
   `05.Backends`, `06.Medicine`, `07.Special`; lessons with several slide files and one chapter
   (`DL_1`, `DL_2`, `Extra_DL`) import the chapter as its own lesson (`…Capitolo`).
 - Image captions in notes may hold brackets and links: a placement's target is after the last `](`.
+
+## D-100 — LaTeX written where AsciiMath is expected (F7a; author 2026-12-23b)
+- AsciiDoc's `stem` means AsciiMath, but the course writes LaTeX in `[stem]` blocks too
+  (`\begin{pmatrix}`, `\frac{a}{b}`, `\mathbf{K}`): read as AsciiMath it drew letters
+  (`beg ∈ {±a tr ix}`). The math engine now reads AsciiMath source as LaTeX when it has an
+  environment, `\left`/`\right` or a command with a braced argument; `\pi`, `(2\pi)/(\lambda)` and
+  `\sqrt(x)` stay AsciiMath (D-097). This fixes decks already imported, without re-importing.
+- Import: `[stem, latexmath]` (or `latex`) and `[stem]` under `:stem: latexmath` become
+  ```` ```latexmath ```` fences.
+
+## D-101 — Documentation lookups without a Default Python (F7d; author 2026-12-23b)
+- The import looked documentation up only with the environment marked Default Python and left
+  a note when none was marked. Now it tries the user's environments (tools.toml only, C5): the
+  Default Python first, then those of this computer's platform, then the others it can start,
+  and keeps the first that has the module for the module's later symbols (for the run of the
+  app). Once an environment served a module, a failed symbol is the symbol's fault: no other
+  environment is tried for it.
+
+## D-102 — Book pages and code colours (F15; author 2026-12-23b)
+- PDF: a block that doesn't fit what is left of a page moves to the next page when short
+  (≤ 6 lines); a longer one is split, first at its blank lines, then at its lines, with at least
+  3 lines at a page's bottom. A code listing repeats its fence (and stays coloured), a table its
+  header; formula fences and paragraphs holding a fence are never cut.
+- Listings (floats with code) are set as coloured text in the PDF too, named as the element, so
+  they can run over pages; the slide's picture of a code block is no longer used there.
+- HTML colours the notes' fenced code as the slides do; Word colours every code line (the
+  highlighter's spans become coloured runs on the `Code` paragraphs `craft-markdown` makes).

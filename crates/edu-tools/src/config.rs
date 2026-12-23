@@ -247,6 +247,16 @@ impl Tools {
             .ok_or_else(|| Error::Unknown("environment", name.to_string(), list(self.envs.keys().chain(self.aliases.keys()))))
     }
 
+    /// The Python environments that may read documentation on `host`, best first: the one
+    /// marked Default Python, then those of this computer's own platform, then the others it can
+    /// start (D-101). Documentation is looked up in the first that has the module.
+    pub fn docs_envs(&self, host: &Host) -> Vec<String> {
+        let own = if *host == Host::Windows { Platform::Windows } else { Platform::Linux };
+        let mut envs: Vec<(&String, &Env)> = self.envs.iter().filter(|(_, e)| !e.python.trim().is_empty() && host.runs(e.platform)).collect();
+        envs.sort_by_key(|(_, e)| (!e.default, e.platform != own));
+        envs.into_iter().map(|(n, _)| n.clone()).collect()
+    }
+
     /// Add a presentation's tools to the user's (`self`): only the entries the user lacks, and no
     /// Python runner when the user marked a Python environment `default` and has no Python runner
     /// of their own, since that mark says where the user wants Python to run (author 2026-12-23).
@@ -367,6 +377,16 @@ mod tests {
         assert!(none.run_env(Some("torch"), None).is_err() && none.run_env(None, None).unwrap().is_none());
         let e = none.resolve_env("torch", &Host::Linux).unwrap_err().to_string();
         assert!(e.contains('a') && e.contains('x'), "{e}");
+    }
+
+    #[test]
+    fn documentation_tries_the_default_python_then_this_computers_own_envs() {
+        let tools = parse(
+            "[envs.a_win]\nplatform = \"windows\"\npython = 'C:\\p.exe'\n[envs.b_lin]\nplatform = \"linux\"\npython = \"/p\"\n[envs.c_lin]\nplatform = \"linux\"\npython = \"/q\"\ndefault = true\n[envs.d]\nplatform = \"linux\"",
+        )
+        .unwrap();
+        assert_eq!(tools.docs_envs(&Host::Wsl { distro: "U".into() }), ["c_lin", "b_lin", "a_win"]);
+        assert_eq!(tools.docs_envs(&Host::Linux), ["c_lin", "b_lin"], "no Windows env on Linux, none without an interpreter");
     }
 
     #[test]

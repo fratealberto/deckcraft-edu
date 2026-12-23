@@ -175,6 +175,12 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B12 `[aliases]` logical environments in `tools.toml` (D-095); deck env per lesson
 - [x] B13 Build `~/edu-preview/library/classroom` from both folders; docs looked up; sample runs on Linux and Windows (WSL envs through `wsl.exe`)
 - [ ] B14 Panes: finish the visual pass (spacing, headings, field widths) across the Edu tabs; screenshots + access tree
+- [x] B15 Formulas: LaTeX in `[stem]` / AsciiMath read as LaTeX; `[stem, latexmath]` import
+- [x] B16 Book code: PDF splits long text and listings across pages; HTML and Word colour code
+- [x] B17 Docs pages: fallback env when no Default Python serves a provider
+- [ ] B18 Show console: Play goes with the console; scrollback setting; Stop and env switch beside Play
+- [ ] B19 Lessons: compact tree; Open Lessons on the start screen; double click opens the first slide
+- [ ] B20 Rebuild the classroom library and books; previews
 
 ## Phase 7 — Upstream contribution
 - [ ] P7.1 Issue/discussion with PoC demo

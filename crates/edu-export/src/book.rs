@@ -7,8 +7,11 @@
 //! slide's speaker notes, paragraph by paragraph. A paragraph that names an element of its slide by
 //! label (`code#1`, `fig#2`, `md#1`…) is followed by that element's picture; a slide whose notes
 //! name none shows its own picture first. Text is set by `edu-markdown` (formulas included).
-//! A block that does not fit in what is left of a page starts the next page; each page carries a
-//! hidden title (the heading it continues), which the PDF export turns into its bookmark.
+//! A block that does not fit in what is left of a page starts the next page, unless it is long:
+//! then it is split, at its blank lines first, then at its lines (a code listing keeps its fence
+//! and a table its header on every page; a formula is never split). Each page carries a hidden
+//! title (the heading it continues), which the PDF export turns into its bookmark. Code listings
+//! are set as text, coloured, so they can run over pages.
 //!
 //! ## Rust concepts
 //! - A second `Session`: the book is built with the same commands an agent would use, without
@@ -31,6 +34,13 @@ const BODY_PT: f64 = 11.0;
 const TITLE_PT: f64 = 22.0;
 /// The tallest picture, as a share of the page's text height: two slides with their headings fit a page.
 const TALLEST: f64 = 0.42;
+/// A block of at most this many lines that doesn't fit what is left of a page moves to the next
+/// one whole; a longer one is split there.
+const SHORT: usize = 6;
+/// Fewest lines of a split block put at the bottom of a page.
+const FIRST_LINES: usize = 3;
+/// Fence languages that are formulas: never split.
+const MATH_FENCES: [&str; 5] = ["asciimath", "latexmath", "typstmath", "math", "stem"];
 
 /// What was put in the book.
 #[derive(Debug, Default)]
@@ -56,6 +66,8 @@ struct Flow {
     waiting: Vec<(String, f64, f64)>,
     pages: usize,
     report: Report,
+    /// The name the blocks being put get (a listing's label), instead of a generated one.
+    naming: Option<String>,
 }
 
 /// The command this module works for, in its errors.
@@ -116,6 +128,9 @@ impl Flow {
     /// Markdown `text`, `h` high, here.
     fn put(&mut self, text: &str, size: f64, h: f64) -> Result<(), EngineError> {
         let r = self.s.execute("edu.insertMarkdown", &json!({"text": text, "size": size, "rect": [MARGIN, self.y, self.width(), h]}))?;
+        if let Some(name) = &self.naming {
+            self.s.execute("shape.rename", &json!({"id": r["id"], "name": name}))?;
+        }
         for u in r["unset"].as_array().into_iter().flatten() {
             let field = |k: &str| u[k].as_str().unwrap_or_default().to_string();
             self.report.unset.push((field("source"), field("reason")));
@@ -124,11 +139,71 @@ impl Flow {
         Ok(())
     }
 
-    /// Markdown `text` at `size` points across the text column.
+    /// Room left on the page below the waiting headings.
+    fn left(&self) -> f64 {
+        let waiting: f64 = self.waiting.iter().map(|(.., hh)| hh + SPACE).sum();
+        if self.pages == 0 { 0.0 } else { self.bottom() - self.y - waiting }
+    }
+
+    /// Markdown `text` at `size` points across the text column, split over pages when long.
     fn text(&mut self, text: &str, size: f64) -> Result<(), EngineError> {
+        let text = text.trim_matches('\n');
         let h = self.measure(text, size)?;
-        self.room(h)?;
-        self.put(text, size, h)
+        let chunks = chunks(text);
+        let lines = Lines::of(text);
+        let short = lines.as_ref().map_or(1, |l| l.body.len()) <= SHORT && chunks.len() == 1;
+        if h <= self.left() || (short && h <= self.bottom() - MARGIN) {
+            self.room(h)?;
+            return self.put(text, size, h);
+        }
+        if chunks.len() > 1 {
+            for c in chunks {
+                self.text(c, size)?;
+            }
+            return Ok(());
+        }
+        let Some(lines) = lines else {
+            self.room(h)?;
+            return self.put(text, size, h);
+        };
+        let mut rest = &lines.body[..];
+        while !rest.is_empty() {
+            let first = lines.join(&rest[..rest.len().min(FIRST_LINES)]);
+            let fh = self.measure(&first, size)?;
+            self.room(fh)?;
+            let fits = |s: &Self, k: usize| -> Result<Option<(String, f64)>, EngineError> {
+                let piece = lines.join(&rest[..k]);
+                let ph = s.measure(&piece, size)?;
+                Ok((ph <= s.bottom() - s.y).then_some((piece, ph)))
+            };
+            // The most lines that fit: `lo` fits (one always goes down), `hi` doesn't.
+            let (mut lo, mut hi) = (1, rest.len() + 1);
+            let mut best = None;
+            while lo + 1 < hi {
+                let mid = (lo + hi) / 2;
+                match fits(self, mid)? {
+                    Some(p) => {
+                        lo = mid;
+                        best = Some(p);
+                    }
+                    None => hi = mid,
+                }
+            }
+            let (piece, ph) = match best {
+                Some(p) => p,
+                None => {
+                    let piece = lines.join(&rest[..1]);
+                    let ph = self.measure(&piece, size)?;
+                    (piece, ph)
+                }
+            };
+            self.put(&piece, size, ph)?;
+            rest = &rest[lo..];
+            if !rest.is_empty() {
+                self.page()?;
+            }
+        }
+        Ok(())
     }
 
     /// A heading of `level` (1 to 3), put down with the next block; a title equal to the
@@ -171,10 +246,17 @@ impl Flow {
 
     /// A float: its picture (or its Markdown as text), then its numbered caption.
     fn float(&mut self, f: &Float, lang: Option<&str>) -> Result<(), EngineError> {
-        match (&f.picture, &f.markdown) {
-            (Some(pic), _) => self.picture(pic, &f.name)?,
-            (None, Some(md)) => self.text(md, BODY_PT)?,
-            (None, None) => return Ok(()),
+        match (&f.code, &f.picture, &f.markdown) {
+            (Some((language, code)), ..) => {
+                let fence = if code.contains("```") { "~~~~" } else { "```" };
+                self.naming = Some(f.name.clone());
+                let set = self.text(&format!("{fence}{language}\n{}\n{fence}", code.trim_end_matches('\n')), BODY_PT * 0.85);
+                self.naming = None;
+                set?;
+            }
+            (None, Some(pic), _) => self.picture(pic, &f.name)?,
+            (None, None, Some(md)) => self.text(md, BODY_PT)?,
+            (None, None, None) => return Ok(()),
         }
         let word = f.kind.word(lang);
         let caption = if f.caption.is_empty() { String::new() } else { format!(" — {}", f.caption) };
@@ -189,6 +271,74 @@ impl Flow {
     }
 }
 
+/// `text`'s blocks: the pieces between blank lines that are not inside a fence.
+fn chunks(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut start, mut at, mut fence): (usize, usize, Option<String>) = (0, 0, None);
+    for line in text.split_inclusive('\n') {
+        let t = line.trim();
+        match &fence {
+            Some(open) if t.starts_with(open.as_str()) && t.chars().all(|c| open.starts_with(c)) => fence = None,
+            Some(_) => {}
+            None if fence_of(t).is_some() => fence = fence_of(t).map(|(f, _)| f),
+            None if t.is_empty() => {
+                if !text[start..at].trim().is_empty() {
+                    out.push(text[start..at].trim_matches('\n'));
+                }
+                start = at + line.len();
+            }
+            None => {}
+        }
+        at += line.len();
+    }
+    if !text[start..].trim().is_empty() {
+        out.push(text[start..].trim_matches('\n'));
+    }
+    out
+}
+
+/// A fence line's marks and language (```` ```python ```` → ("```", "python")).
+fn fence_of(line: &str) -> Option<(String, &str)> {
+    let first = line.chars().next().filter(|c| *c == '`' || *c == '~')?;
+    let marks: String = line.chars().take_while(|c| *c == first).collect();
+    (marks.len() >= 3).then(|| (marks.clone(), line[marks.len()..].trim()))
+}
+
+/// One block cut into lines, with what each piece repeats: a fence around code, a table's header.
+struct Lines<'a> {
+    head: Vec<&'a str>,
+    body: Vec<&'a str>,
+    tail: Option<&'a str>,
+}
+
+impl<'a> Lines<'a> {
+    /// `block` as lines, or `None` when it can't be cut (a formula, a paragraph with a fence).
+    fn of(block: &'a str) -> Option<Lines<'a>> {
+        let all: Vec<&str> = block.lines().collect();
+        if let (Some(first), Some(last)) = (all.first(), all.last())
+            && let Some((marks, language)) = fence_of(first.trim())
+        {
+            let closed = all.len() >= 2 && last.trim().starts_with(&marks);
+            if !closed || MATH_FENCES.contains(&language.to_ascii_lowercase().as_str()) {
+                return None;
+            }
+            return Some(Lines { head: vec![first], body: all[1..all.len() - 1].to_vec(), tail: Some(last) });
+        }
+        if all.iter().any(|l| fence_of(l.trim()).is_some()) {
+            return None;
+        }
+        if crate::model::is_table(block) && all.len() > 2 {
+            return Some(Lines { head: all[..2].to_vec(), body: all[2..].to_vec(), tail: None });
+        }
+        Some(Lines { head: Vec::new(), body: all, tail: None })
+    }
+
+    /// `body` lines with the head and tail around them.
+    fn join(&self, body: &[&str]) -> String {
+        self.head.iter().chain(body).chain(self.tail.iter()).copied().collect::<Vec<_>>().join("\n")
+    }
+}
+
 /// `title` with the characters Markdown would read as markup escaped.
 fn escape(title: &str) -> String {
     title.chars().flat_map(|c| if "\\*_`[]#<>$".contains(c) { vec!['\\', c] } else { vec![c] }).collect()
@@ -199,7 +349,7 @@ pub fn book(book: &Book, paper: (f64, f64)) -> Result<(Presentation, Report), En
     let mut s = Session::new();
     s.execute("file.new", &json!({}))?;
     s.execute("design.slideSize", &json!({"w": paper.0, "h": paper.1, "scale": "none"}))?;
-    let mut f = Flow { s, paper, y: MARGIN, heading: String::new(), waiting: Vec::new(), pages: 0, report: Report::default() };
+    let mut f = Flow { s, paper, y: MARGIN, heading: String::new(), waiting: Vec::new(), pages: 0, report: Report::default(), naming: None };
     f.page()?;
     f.s.execute("slide.delete", &json!({"index": 0}))?;
     f.heading.clone_from(&book.title);

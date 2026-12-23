@@ -243,7 +243,8 @@ impl Writer {
                     let _ = writeln!(self.out, "</h{h}>");
                 }
                 Block::Code { language, text } => {
-                    let _ = writeln!(self.out, "<pre><code data-language=\"{}\">{}</code></pre>", esc(language), esc(text));
+                    self.code(&CodeData { language: language.clone(), text: text.clone(), ..CodeData::default() });
+                    self.out.push('\n');
                 }
                 Block::Quote(inner) => {
                     self.out.push_str("<blockquote>");

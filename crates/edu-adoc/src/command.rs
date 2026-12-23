@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder), env?: environment or logical name (tools.toml [aliases]) its code blocks and launch buttons run in, search?: [folder] (a file the lesson names and that is not found beside it is looked for in these folders by its name, and used where it is)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, else the first of the user's environments that has the module, which runs that interpreter; a name picks one environment; false leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder), env?: environment or logical name (tools.toml [aliases]) its code blocks and launch buttons run in, search?: [folder] (a file the lesson names and that is not found beside it is looked for in these folders by its name, and used where it is)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -181,8 +181,8 @@ struct Options {
     given: BTreeMap<String, String>,
     /// Pictures on the web are downloaded into the deck.
     download: bool,
-    /// The Python environment documentation blocks are looked up with.
-    docs: Option<String>,
+    /// The Python environments documentation blocks may be looked up with, best first.
+    docs: Vec<String>,
     /// Width over height of the slides (`None`: the lesson's canvas).
     aspect: Option<f64>,
     /// Chapter files merged into the notes: `None` finds them beside the lesson.
@@ -287,12 +287,13 @@ impl Options {
             Some(Value::Bool(b)) => *b,
             Some(_) => return Err(bad(cmd, "`download_pictures` must be true or false")),
         };
-        // Documentation runs the interpreter the user marked Default Python, never one the lesson
-        // names (D-089); `docs: false` leaves notes, a name picks another environment.
+        // Documentation runs the user's own interpreters, never one the lesson names (D-089): the
+        // Default Python first, then the others until one has the module (D-101); `docs: false`
+        // leaves notes, a name picks one environment.
         let docs = match p.get("docs") {
-            None | Some(Value::Null) | Some(Value::Bool(true)) => default_python(),
-            Some(Value::Bool(false)) => None,
-            Some(Value::String(env)) if !env.trim().is_empty() => Some(env.trim().to_string()),
+            None | Some(Value::Null) | Some(Value::Bool(true)) => docs_envs(),
+            Some(Value::Bool(false)) => Vec::new(),
+            Some(Value::String(env)) if !env.trim().is_empty() => vec![env.trim().to_string()],
             Some(_) => return Err(bad(cmd, "`docs` must be true, false or a Python environment's name")),
         };
         let aspect = match p.get("aspect").and_then(Value::as_str).map(str::trim) {
@@ -335,9 +336,8 @@ impl Options {
 }
 
 /// The user's environment marked Default Python, if any.
-fn default_python() -> Option<String> {
-    let tools = edu_tools::config::load().ok()?;
-    tools.envs.iter().find(|(_, e)| e.default && !e.python.trim().is_empty()).map(|(name, _)| name.clone())
+fn docs_envs() -> Vec<String> {
+    edu_tools::config::load().map(|t| t.docs_envs(&edu_tools::platform::host())).unwrap_or_default()
 }
 
 /// Pictures on the web (and slide backgrounds) downloaded into a temporary folder, each address
@@ -487,7 +487,7 @@ fn merge_chapters(
         let src = pre::expand(&absolute(path), &text, &configured(&dir, given));
         let cdoc = parse::parse(&src.text);
         let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| dir.join(d));
-        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: None, own: true, env: None, search: Vec::new() };
+        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: Vec::new(), own: true, env: None, search: Vec::new() };
         let labels = &report.labels;
         let picture = |p: &str, caption: Option<&str>| {
             let caption = caption.unwrap_or_default();

@@ -107,8 +107,9 @@ pub struct Place {
     pub deck_dir: PathBuf,
     /// The lesson's pictures folder (`imagesdir`), if it says.
     pub images: Option<PathBuf>,
-    /// The Python environment documentation blocks are looked up with (`None`: a note instead).
-    pub docs: Option<String>,
+    /// The Python environments documentation blocks may be looked up with, best first (none: a
+    /// note instead).
+    pub docs: Vec<String>,
     /// The lesson's folders were copied into the deck's folder: files are looked for there first.
     pub own: bool,
     /// The environment the lesson's code and programs run in (a logical name, D-095).
@@ -565,21 +566,29 @@ impl Builder<'_> {
             Item::Docs { source, symbol } => {
                 // `pyhelp::[cv2 cvtColor]` names the module and the symbol apart.
                 let symbol = symbol.split_whitespace().collect::<Vec<_>>().join(".");
-                let why = match &place.docs {
-                    Some(env) => {
-                        let pad = MD_PAD * size;
-                        let rect = [r[0] - pad, r[1] - pad, r[2] + 2.0 * pad, r[3] + 2.0 * pad];
-                        let p = json!({"source": "python", "env": env, "symbol": symbol, "rect": rect, "size": size, "font": self.look.main});
-                        match self.s.execute("edu.importDocs", &p) {
-                            Ok(_) => return Some("docs"),
-                            Err(e) => {
-                                self.report.failed.push(format!("{what}: documentation of {symbol} ({env}): {e}"));
-                                format!("the lookup in `{env}` failed: {e}")
+                let pad = MD_PAD * size;
+                let rect = [r[0] - pad, r[1] - pad, r[2] + 2.0 * pad, r[3] + 2.0 * pad];
+                let module = symbol.split('.').next().unwrap_or_default().to_string();
+                let mut why = "no Python environment was given or found in tools.toml".to_string();
+                for env in docs_order(&place.docs, &module) {
+                    let p = json!({"source": "python", "env": env, "symbol": symbol, "rect": rect, "size": size, "font": self.look.main});
+                    match self.s.execute("edu.importDocs", &p) {
+                        Ok(_) => {
+                            docs_memo(&module, &env, true);
+                            return Some("docs");
+                        }
+                        Err(e) => {
+                            why = format!("the lookup in `{env}` failed: {e}");
+                            // The module was found there before: the symbol is what is wrong.
+                            if docs_memo(&module, &env, false) {
+                                break;
                             }
                         }
                     }
-                    None => "no Python environment is marked Default Python (Tools pane)".to_string(),
-                };
+                }
+                if !place.docs.is_empty() {
+                    self.report.failed.push(format!("{what}: documentation of {symbol}: {why}"));
+                }
                 let text = format!(
                     "**Documentation of `{symbol}`** ({source}) was not imported: {why}. Insert it with Edu ▸ Documentation, or import the lesson again."
                 );
@@ -587,6 +596,39 @@ impl Builder<'_> {
             }
         }
     }
+}
+
+/// What documentation lookups learnt in this run of the app: for each module, the environment
+/// that has it and those whose lookup failed.
+type Memo = std::collections::HashMap<String, (Option<String>, Vec<String>)>;
+
+fn memo() -> &'static std::sync::Mutex<Memo> {
+    static MEMO: std::sync::OnceLock<std::sync::Mutex<Memo>> = std::sync::OnceLock::new();
+    MEMO.get_or_init(Default::default)
+}
+
+/// The environments to try for `module`: the one that had it before, alone; else `envs` without
+/// those that failed for it.
+fn docs_order(envs: &[String], module: &str) -> Vec<String> {
+    let Ok(m) = memo().lock() else { return envs.to_vec() };
+    match m.get(module) {
+        Some((Some(good), _)) if envs.contains(good) => vec![good.clone()],
+        Some((_, bad)) => envs.iter().filter(|e| !bad.contains(e)).cloned().collect(),
+        None => envs.to_vec(),
+    }
+}
+
+/// Record a lookup of `module` in `env`; true when `env` had served `module` before.
+fn docs_memo(module: &str, env: &str, ok: bool) -> bool {
+    let Ok(mut m) = memo().lock() else { return false };
+    let entry = m.entry(module.to_string()).or_default();
+    let known = entry.0.as_deref() == Some(env);
+    if ok {
+        entry.0 = Some(env.to_string());
+    } else if !known && !entry.1.iter().any(|e| e == env) {
+        entry.1.push(env.to_string());
+    }
+    known
 }
 
 /// Build the deck of `doc` in the active document (a new, empty one). Every step is a

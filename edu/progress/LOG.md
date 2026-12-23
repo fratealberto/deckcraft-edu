@@ -1374,3 +1374,14 @@ Entry format:
 ## 2026-12-23 — Old preview libraries removed
 - Author's request: removed `~/edu-preview/library/{all-lessons,all-lessons-16x9,lib-src,lib-out,revealJS,styles,.asciidoctorconfig}`
   and `~/edu-preview/adoc-demo`. Kept: `library/classroom`, `library/classroom-books`, `demo/` (Edu feature showcase).
+
+## 2026-12-23 — B15–B17: formulas, book pages and code colours, documentation envs
+- Author's feedback on the books (CV_4 PDF cut listings; Word matrix drawn as letters; Word and
+  HTML code uncoloured) and on docs notes ("no Python environment is marked Default Python").
+- B15 (D-100): edu-math reads AsciiMath that is plainly LaTeX as LaTeX; `[stem, latexmath]`
+  imports as a latexmath fence. B16 (D-102): `book.rs` splits long blocks (chunks, then lines;
+  fence/header repeated), listings set as coloured text named as the element; HTML notes code
+  highlighted; Word code lines coloured after `craft-markdown` reads them. B17 (D-101):
+  `Tools::docs_envs`, import tries envs until one has the module, memo per module.
+- Tests: edu-math (LaTeX in AsciiMath), edu-adoc (stem positional), edu-tools (docs order),
+  edu-export docx (coloured code), edu-app (long listing over pages). Refs: F7a, F7d, F15.

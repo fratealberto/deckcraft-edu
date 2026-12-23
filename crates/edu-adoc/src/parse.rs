@@ -577,7 +577,7 @@ impl Parser<'_> {
             return;
         }
         if let Some(a) = attrs.as_ref().filter(|a| a.style == "stem" || a.style == "latexmath" || a.style == "asciimath") {
-            let fence = if a.style == "latexmath" { "latexmath" } else { "asciimath" };
+            let fence = self.math_fence(a);
             self.push_text(format!("```{fence}\n{t}\n```"), a.box_roles());
             return;
         }
@@ -601,6 +601,19 @@ impl Parser<'_> {
             return;
         }
         self.para.push(t.to_string());
+    }
+
+    /// The fence of a math block: `latexmath` for `[latexmath]`, for `[stem, latexmath]` (or
+    /// `latex`) and for `[stem]` in a document whose `:stem:` is `latexmath`; else `asciimath`
+    /// (AsciiDoc's default for `stem`).
+    fn math_fence(&self, a: &Attrs) -> &'static str {
+        let latex = |v: &str| v.trim().to_ascii_lowercase().starts_with("latex");
+        let stem = a.style.eq_ignore_ascii_case("stem");
+        if latex(&a.style) || (stem && (a.positional.iter().skip(1).any(|p| latex(p)) || self.doc.attrs.get("stem").is_some_and(|v| latex(v)))) {
+            "latexmath"
+        } else {
+            "asciimath"
+        }
     }
 
     fn delimited(&mut self, delim: String, first: &str) {
@@ -630,7 +643,7 @@ impl Parser<'_> {
         }
         if matches!(style.as_str(), "stem" | "latexmath" | "asciimath") {
             let body = self.block_lines(&delim);
-            let fence = if style == "latexmath" { "latexmath" } else { "asciimath" };
+            let fence = self.math_fence(&attrs);
             self.push_text(format!("```{fence}\n{}\n```", body.join("\n").trim()), roles);
             return;
         }
@@ -820,6 +833,11 @@ At the core is stem:[f ox g].
 sum_(i,j) k(i,j)
 ++++
 
+[stem, latexmath]
+++++
+\frac{a}{b}
+++++
+
 === In OpenCV
 [source,python]
 ----
@@ -862,6 +880,7 @@ video::clip.mp4[]
         assert!(matches!(conv[0], Item::Picture { path, float: Some(Side::Right), width: Some(_), .. } if path == "conv.png"));
         let Some(Item::Text(text)) = conv.get(1) else { panic!("{conv:?}") };
         assert!(text.contains("stem:[f ox g]") && text.contains("```asciimath\nsum_(i,j) k(i,j)\n```"));
+        assert!(text.contains("```latexmath\n\\frac{a}{b}\n```"), "a second positional names the notation: {text}");
         let code: Vec<&Item> = d.slides[2].items().collect();
         assert!(matches!(code[0], Item::Code { language, text } if language == "python" && text.contains("imread")));
         assert!(matches!(code[1], Item::Docs { symbol, .. } if symbol == "cv2.filter2D"));

@@ -4,6 +4,14 @@ All notable user-visible changes of the Edu extension. Upstream DeckCraft change
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement IDs refer to `docs/VISION.md`.
 
 ## [Unreleased]
+### Fixed (2026-12-23b)
+- LaTeX formulas written in AsciiDoc `[stem]` blocks (matrices, `\frac`) are drawn as LaTeX
+  instead of letters, in slides and in the PDF, HTML and Word books.
+- Books: long code listings and long text run over PDF pages instead of being cut off; code is
+  coloured in the HTML and Word books as on the slides.
+- AsciiDoc import: documentation is looked up in the first of your Python environments that has
+  the module when none is marked Default Python.
+
 ### Added
 - One Python runner serves Windows and WSL environments: it runs on the environment's platform
   (from Windows, WSL environments start through `wsl.exe`). A lesson's environment this computer

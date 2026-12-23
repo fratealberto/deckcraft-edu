@@ -488,6 +488,20 @@ enum N {
     },
 }
 
+/// `src` is LaTeX, though given as AsciiMath: it has an environment (`\begin{…}`), sized
+/// delimiters (`\left`, `\right`) or a command with a braced argument (`\frac{`, `\mathbf{`).
+/// A bare `\pi` or `\sqrt(x)` is AsciiMath with a LaTeX habit and stays AsciiMath.
+pub fn is_latex(src: &str) -> bool {
+    let b = src.as_bytes();
+    b.iter().enumerate().any(|(i, &c)| {
+        if c != b'\\' || i.checked_sub(1).is_some_and(|p| b[p] == b'\\') {
+            return false;
+        }
+        let name: Vec<u8> = b[i + 1..].iter().take_while(|c| c.is_ascii_alphabetic()).copied().collect();
+        name.len() >= 2 && (matches!(name.as_slice(), b"begin" | b"left" | b"right") || b.get(i + 1 + name.len()) == Some(&b'{'))
+    })
+}
+
 /// `src` (AsciiMath) as Typst math, or why it can't be.
 pub fn to_typst(src: &str) -> Result<String, Error> {
     let mut p = Parser { toks: tokenize(src)?, i: 0, depth: 0 };

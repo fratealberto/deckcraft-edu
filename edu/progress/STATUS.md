@@ -23,6 +23,14 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) (D-099) · [~] B14 GUI checks of B2/B3/B8 done; panes visual pass and grown-text overflow open
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
 
+**Feedback 2026-12-23b (author, testing the books and the show)**, one checkpoint each (ROADMAP B15–B20):
+- [x] B15 formulas: LaTeX written as `[stem]`/AsciiMath (`\begin{pmatrix}`…) is read as LaTeX (edu-math), `[stem, latexmath]` imports as LaTeX
+- [x] B16 book code: PDF splits text and listings across pages; HTML and Word colour code like the slides
+- [x] B17 docs pages: a docs provider without a Default Python falls back to an env that can serve it
+- [ ] B18 show console: Play button goes with the console; scrollback (200 lines, setting); Stop and env switch beside Play
+- [ ] B19 Lessons: compact tree; Open Lessons on the start screen; double click opens the first slide
+- [ ] B20 rebuild the classroom library and books, previews
+
 **Feedback 2026-12-23 (author)**, one checkpoint each:
 - [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
 - [x] Default Python wins over a deck's Python runner; activated PATH (41325d84)
