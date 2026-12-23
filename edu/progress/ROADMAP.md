@@ -189,6 +189,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B26 Your Templates: templates folders, New page and Home tiles, course template (D-107)
 - [x] B27 Feature presentation of DeckCraft Edu (`~/edu-preview/demo/`, Italian)
 - [x] B28 ROADMAP: open work gathered at the end, by method and complexity
+- [x] B29 Previews rebuilt at 7eb21532, executables stripped, templates beside them
 
 ## Phase 7 — Upstream contribution
 - → P7.1: moved to **Open work** at the end

@@ -1449,3 +1449,13 @@ Entry format:
 - ROADMAP: every open item moved to **Open work** at the end, grouped W1–W9 from polish to
   upstream relations; L5 ticked (assets copied or linked), L4 split (web part → L4b); new items
   W1.1–W1.3, W2.1–W2.3, R2 `.deckcraft` unused media.
+
+## 2026-12-23 — B29: previews rebuilt, stripped
+- Linux, Windows (GNU cross build) and web rebuilt at 7eb21532 (`~/edu-preview/BUILD_COMMIT`).
+- Executables stripped for the previews (symbols are not needed there; unstripped builds stay in
+  `target/`): Windows `deckcraft.exe` 320 → 227.6 MB, Linux `deckcraft` 312 → 238.7 MB,
+  `deckcraft-cli` 122 MB. Course template copied to `templates/` beside each program.
+- Open: Windows Python cannot follow WSL symlinks over `\\wsl.localhost`; the author's python
+  runner needs `figures = true` for pictures on the slide; recovered "(Recovered)" test decks
+  pile up in the WSL session; upstream timing test `many_character_runs_are_not_quadratic` is
+  flaky under load (passes alone).
