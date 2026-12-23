@@ -1365,3 +1365,8 @@ Entry format:
   `toggled` state; show: wheel never turns slides, keys/clicks do, the setting turns it back on
   (verified, then reset); Ctrl+] in the show grows the Markdown under the pointer. Found: grown
   text overflows the element's box (no clip/scroll) — open. Screenshots in `/tmp/edux/`.
+
+## 2026-12-23 — Previews rebuilt; aliases in the author's tools.toml
+- Author: Windows DeckCraft closed, aliases approved. `[aliases]` appended to
+  `~/.config/deckcraft-edu/tools.toml`; previews linux/windows/web rebuilt from f77ca5b4 (old exe
+  removed first); the Windows exe starts (fresh log), test instance stopped by PID.

@@ -162,8 +162,9 @@ Library as Book…, Book Language ▸ (MenuItemRadio, `toggled` follows the choi
 wheel leaves the slide (3 → 3), Right and a click turn it, and with "Wheel Turns Slides" on the
 wheel turns it (setting put back off); Ctrl+] over md#1 grows the text. **Open:** grown Markdown
 overflows its box onto the footer instead of scrolling inside it (CV_3 slide 2) — next action;
-then the panes visual pass; then rebuild previews (Windows: ask the author to close DeckCraft,
-rm the old exe, copy).
+then the panes visual pass. Previews rebuilt at f77ca5b4 (linux, windows — starts, checked by
+PID —, web). The author's tools.toml has the `[aliases]` (author OK 2026-12-23): CV_2's cv2 block
+runs in winmambadevel through interop (exit 0).
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,
