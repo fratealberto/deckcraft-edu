@@ -66,6 +66,8 @@ pub struct Extension {
     pub root: Option<fn(&mut craft::ui::runtime::env::RootEnv)>,
     /// Draws a section of the Home page (also the start screen), under its heading.
     pub home: Option<fn(&mut SlideApp, &mut Ui)>,
+    /// Draws a section of the New page, after its templates (EDU-SEAM(S5): user templates).
+    pub new_page: Option<fn(&mut SlideApp, &mut Ui)>,
 }
 
 /// A slide-show frame's move, for [`Extension::show_step`].
@@ -164,6 +166,13 @@ pub(crate) fn home(app: &mut SlideApp, ui: &mut Ui) -> bool {
         f(app, ui);
     }
     app.session.active().map(|d| d.uid) != before
+}
+
+/// The extensions' New page sections.
+pub(crate) fn new_page(app: &mut SlideApp, ui: &mut Ui) {
+    for f in all().into_iter().filter_map(|e| e.new_page) {
+        f(app, ui);
+    }
 }
 
 pub(crate) fn frame(app: &mut SlideApp) {

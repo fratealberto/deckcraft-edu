@@ -1434,3 +1434,20 @@ read as the picture's caption (books) instead of bold text before the next parag
   (closing would lose work); the status line says how many were closed and kept. It acts right
   after the new one opens (the engine has no "before open" hook, and a seam for it is not
   worth it: the peak lasts one frame).
+
+## D-107 — The user's own templates (B26; author 2026-12-23c)
+- DeckCraft's starter templates are code (`engine::templates`, seeds on built-in themes); a
+  course template is a whole deck (masters, background pictures, fonts). So templates are
+  presentation files in a `templates` folder: beside the user's `tools.toml` and beside the
+  program (a portable copy carries its own). `edu.templates` lists them; `edu.newFromTemplate
+  {path}` opens one as a new untitled presentation (the file is never written).
+- Shown as **Your Templates** tiles (first slide drawn by `deckcraft-render`) on the New page,
+  after the starter templates (new seam S5 hook `Extension::new_page`), and on Home when there
+  are some. Not compiled into the program: the course template carries the author's course
+  artwork, which stays out of the repository.
+- The classroom template `Lezione Computer Vision.deckcraft` (4 slides: title, section, text and
+  formula, code) is made from an imported lesson (its masters and band) with
+  `deckcraft-cli run`, saved through `.pptx` so only the media in use are kept (590 KB instead of
+  20 MB: `.deckcraft` saving keeps media of deleted slides, an upstream behaviour).
+- Show strips (D-084, D-104): a press, drag or release on a strip or grip no longer reaches the
+  show as a click that turns the slide (`show_step` keeps the state while one of ours is hot).

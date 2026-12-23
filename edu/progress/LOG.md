@@ -1432,3 +1432,13 @@ Entry format:
 ## 2026-12-23 — B24/B25: show slide number; most open presentations
 - `edu-ui/src/open_limit.rs`: show overlay "n / N" (setting), frame hook that runs the new
   `edu.closeOldest {keep}` (edu-library, test) when the open count passes `max_open`. D-106.
+
+## 2026-12-23 — B26: Your Templates; grip fix
+- `edu-library::templates` (`edu.templates`, `edu.newFromTemplate`, test), `edu-ui::templates_ui`
+  (tiles with first-slide pictures), seam S5 `Extension::new_page` in `backstage/files.rs`.
+- Course template built from CV_3's masters (`/tmp/edux/tpl`), installed in the WSL user folder;
+  previews get it in `templates/` beside the program.
+- GUI (WSLg, XDG_CONFIG_HOME=/tmp/edux/xdg so the author's files stay untouched): Home and New
+  show the template, a click makes Presentation1 with 4 slides; show: figure moved, resized with
+  its ratio, closed; slide number "2 / 2"; most-open 3 with 14 recovered unsaved decks kept them
+  and said so. A grip drag used to end the show (press reached the show): fixed in `show_step`.

@@ -118,6 +118,9 @@ fn specs() -> Vec<CommandSpec> {
         crate::course::spec(),
         crate::open_limit::spec(),
     ]
+    .into_iter()
+    .chain(crate::templates::specs())
+    .collect()
 }
 
 /// The library (or its `folder`) as one book: each presentation read, turned into its chapter

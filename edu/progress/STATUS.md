@@ -35,7 +35,7 @@ Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures
 - [x] B23 links (WSL symlink / Windows junction) to the course's media and example folders so demos find them (`[[link]]` + `link = true` in the classroom course.toml; re-import added 15 links; still missing in the sources themselves: CV_7 `labels.txt`, `../../imgs/imAnaContours3.png`)
 - [x] B24 optional current/total slide indicator at the bottom (setting)
 - [x] B25 setting: maximum open presentations (0 = no limit; oldest closed first, FIFO)
-- [ ] B26 course slide template among DeckCraft's default templates
+- [x] B26 course slide template among DeckCraft's default templates (user `templates` folders, D-107; `~/.config/deckcraft-edu/templates/Lezione Computer Vision.deckcraft`, source `/tmp/edux/tpl`)
 - [ ] B27 feature presentation of DeckCraft Edu
 - [ ] B28 ROADMAP reorganised: open items last, by method and complexity
 - [ ] B29 previews rebuilt with stripped executables (Windows swap after the author closes DeckCraft)

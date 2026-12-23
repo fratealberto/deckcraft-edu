@@ -82,6 +82,9 @@ struct State {
     /// The strips drawn last frame, and the window's context: [`show_step`] keeps the show where
     /// it is when a focused strip takes the arrow keys.
     handles: Vec<egui::Id>,
+    /// The strips and grips drawn last frame, in screen points: a press or release on one is
+    /// theirs, not a click on the slide that turns it.
+    hot: Vec<Rect>,
     ctx: Option<egui::Context>,
     /// An arrow key the show saw (and took) while a strip had the focus, for the overlay to apply.
     key: Option<(f64, f64, bool)>,
@@ -128,7 +131,8 @@ fn arrows(i: &egui::InputState) -> Option<(f64, f64, bool)> {
     ARROWS.iter().find(|(k, _, _)| i.key_pressed(*k)).map(|(_, dx, dy)| (dx * STEP_PT, dy * STEP_PT, i.modifiers.shift))
 }
 
-/// Keep the show where it was when an arrow key moved a focused console instead.
+/// Keep the show where it was when a strip or grip took the pointer, or an arrow key moved a
+/// focused console or figure instead.
 pub(crate) fn show_step(step: &mut deckcraft_ui_egui::extensions::ShowStep<'_>) {
     if step.state == step.before {
         return;
@@ -136,6 +140,13 @@ pub(crate) fn show_step(step: &mut deckcraft_ui_egui::extensions::ShowStep<'_>) 
     let mut guard = state();
     let Some(s) = guard.as_mut() else { return };
     let Some(ctx) = s.ctx.clone() else { return };
+    // A press, drag or release on a strip or grip: the show stays where it is.
+    let (pointer, pressing) = ctx.input(|i| (i.pointer.interact_pos(), i.pointer.any_down() || i.pointer.any_released()));
+    if s.drag.is_some() || (pressing && pointer.is_some_and(|p| s.hot.iter().any(|r| r.contains(p)))) {
+        *step.state = step.before.clone();
+        step.actions.clear();
+        return;
+    }
     let arrow = ctx.input(arrows);
     if arrow.is_some() && ctx.memory(|m| s.handles.iter().any(|h| m.has_focus(*h))) {
         // The show may take the key before the overlay sees it: keep it for the overlay.
@@ -152,6 +163,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     let Some(s) = guard.as_mut() else { return };
     let pointer = ui.input(|i| i.pointer.latest_pos()).map(|p| view.to_doc(p));
     s.handles.clear();
+    s.hot.clear();
     s.ctx = Some(ui.ctx().clone());
     for shape in &slide.shapes {
         let what = if element::read(shape).ok().flatten().is_some_and(|e| e.kind == edu_console::kind::KIND) {
@@ -174,6 +186,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         let top = if rect.min.y - STRIP >= view.rect.min.y { rect.min.y - STRIP } else { rect.min.y };
         let strip = Rect::from_min_max(pos2(rect.min.x, top), pos2(rect.max.x, top + STRIP));
         let grip = Rect::from_min_max(rect.max - vec2(GRIP, GRIP), rect.max);
+        s.hot.extend([strip, grip]);
         let place = |to: Xfrm| Op::Place { uid: f.doc_uid, slide: f.state.slide, id, what, before: x, to };
 
         // Close at the strip's left end; a console's right end is left to the Run again button.

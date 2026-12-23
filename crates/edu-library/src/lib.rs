@@ -26,5 +26,6 @@ mod command;
 mod course;
 mod open_limit;
 pub mod scan;
+pub mod templates;
 
 pub use command::{contents_of, decks, library_root, register, search_for};

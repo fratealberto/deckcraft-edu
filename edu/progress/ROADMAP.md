@@ -185,6 +185,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B23 Links (symlink/junction) to course media and example folders (D-105)
 - [x] B24 Optional slide number in the show (D-106)
 - [x] B25 Most open presentations, oldest closed first (D-106)
+- [x] B26 Your Templates: templates folders, New page and Home tiles, course template (D-107)
 - [x] B21 Built-in Python runner runs again from its console; show Lessons panel as the compact tree
 
 ## Phase 7 — Upstream contribution

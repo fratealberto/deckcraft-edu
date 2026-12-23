@@ -70,6 +70,7 @@ mod show_lessons;
 mod show_links;
 mod tab;
 mod tabs;
+mod templates_ui;
 mod tools_pane;
 mod trust_bar;
 
@@ -86,8 +87,14 @@ static EXTENSION: Extension = Extension {
     show_bar: Some(show_bar),
     leave: Some(console::leave),
     root: Some(look::root),
-    home: Some(library_pane::home),
+    home: Some(home),
+    new_page: Some(templates_ui::new_page),
 };
+
+fn home(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
+    library_pane::home(app, ui);
+    templates_ui::home(app, ui);
+}
 
 fn show_bar(ui: &mut egui::Ui) {
     repl::show_bar(ui);

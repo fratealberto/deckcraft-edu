@@ -251,6 +251,7 @@ pub(super) fn new_page(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs
         let _ = Text::new(tl!("Templates")).role(TypeRole::Heading).show(ui);
         show_tiles(app, ui, "Starter templates", &templates, THEME_ZOOM);
     }
+    crate::extensions::new_page(app, ui); // EDU-SEAM(S5): extension sections of the New page
     if themes.is_empty() && templates.is_empty() {
         let _ =
             Text::new(crate::i18n::fmt(tl!("No themes or templates match “{query}”."), &[("query", bs.query.trim())])).shade(Shade::Muted).show(ui);

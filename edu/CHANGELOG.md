@@ -4,6 +4,9 @@ All notable user-visible changes of the Edu extension. Upstream DeckCraft change
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement IDs refer to `docs/VISION.md`.
 
 ## [Unreleased]
+### Fixed (2026-12-23c)
+- Slide show: resizing a console with its corner grip no longer turns the slide.
+
 ### Fixed (2026-12-23b)
 - LaTeX formulas written in AsciiDoc `[stem]` blocks (matrices, `\frac`) are drawn as LaTeX
   instead of letters, in slides and in the PDF, HTML and Word books.
@@ -15,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 - Slide show: the Lessons panel (Ctrl+L) shows the same compact tree as the Lessons pane.
 
 ### Added (2026-12-23c)
+- Your Templates: presentation files in the `templates` folder beside `tools.toml` (or beside
+  the program) are listed on the New page and on Home; a click makes a new presentation of one.
 - Settings ▸ Slide Number in the Show: "current / total" at the bottom of the show.
 - Settings ▸ Most Open Presentations: opening one more closes the oldest saved presentations
   (never the one in front, never one with unsaved changes); No Limit by default.
