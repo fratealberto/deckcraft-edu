@@ -20,7 +20,7 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
 - [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [x] B10 chapters → notes (D-098)
 - [x] B11 `course.toml` + `edu.importCourse` · [x] B12 `[aliases]` envs
-- [x] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) (D-099) · [ ] B14 panes visual pass + GUI checks of B2/B3
+- [x] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) (D-099) · [~] B14 GUI checks of B2/B3/B8 done; panes visual pass and grown-text overflow open
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
 
 **Feedback 2026-12-23 (author)**, one checkpoint each:
@@ -157,8 +157,13 @@ Books in `~/edu-preview/library/classroom-books` (CV_3, CV_4, OS_1 it/en, Drones
 `02.Vision.html` library book). `edu.libraryOpen` now remembers `classroom`. Proposed aliases for
 the author's tools.toml (not written): opencv = [winmambadevel, wsl_med], keras = [wsl_keras_jax,
 wsl_pytorch39], torch = [wsl_pytorch39], medical = [wsl_med]; tried in `/tmp/edux/xdg`.
-Next: B14 — GUI pass (menus Lesson/Library as Book, Book Language; wheel in show; text size),
-screenshots + access tree; Linux/Windows previews rebuilt (memory: rm old exe first).
+B14 GUI checks (2026-12-23, app on WSLg, control port): Import/Export shows Lesson as Book…,
+Library as Book…, Book Language ▸ (MenuItemRadio, `toggled` follows the choice); in the show the
+wheel leaves the slide (3 → 3), Right and a click turn it, and with "Wheel Turns Slides" on the
+wheel turns it (setting put back off); Ctrl+] over md#1 grows the text. **Open:** grown Markdown
+overflows its box onto the footer instead of scrolling inside it (CV_3 slide 2) — next action;
+then the panes visual pass; then rebuild previews (Windows: ask the author to close DeckCraft,
+rm the old exe, copy).
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

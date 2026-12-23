@@ -1359,3 +1359,9 @@ Entry format:
   with the proposed aliases, in `winmambadevel` through interop (exit 0); with the current
   tools.toml the block's `opencv` falls back to `wsl_keras_jax`, which lacks cv2 (exit 1): aliases
   needed. Refs: F11d, D-094, D-095, D-099.
+
+## 2026-12-23 — Phase 6c B14 (part): GUI checks
+- Desktop app with `--control`: book menu items and Book Language radios present with roles and
+  `toggled` state; show: wheel never turns slides, keys/clicks do, the setting turns it back on
+  (verified, then reset); Ctrl+] in the show grows the Markdown under the pointer. Found: grown
+  text overflows the element's box (no clip/scroll) — open. Screenshots in `/tmp/edux/`.
