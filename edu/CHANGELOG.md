@@ -20,6 +20,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   per section and per slide, the speaker notes as text with formulas; a notes paragraph naming
   an element (`code#1`, `fig#2`…) is followed by it, a slide whose notes name none shows its
   picture first. A bookmark per page.
+- **Links open in the slide show**: in Markdown text and documentation pages, click a link (or
+  Tab to it and press Enter) to open the web page or mail address in your browser. Only
+  `http`, `https` and `mailto` links are active.
 ### Changed
 - **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the
   background across, as reveal.js shows a lesson there.

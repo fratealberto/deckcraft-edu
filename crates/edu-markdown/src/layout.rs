@@ -72,6 +72,8 @@ struct Canvas {
     paths: Vec<(Rgb, BezPath)>,
     /// Widest extent reached, for a picture without a set width.
     right: f64,
+    /// Where each piece of a link is: its target (an index into `Doc::links`) and `[x, y, w, h]`.
+    links: Vec<(u16, [f64; 4])>,
 }
 
 /// Faces by family and style, looked up once per drawing.
@@ -122,6 +124,9 @@ pub struct Drawing {
     /// Formulas shown as their source, with the reason: the engine refused them, or some of
     /// their characters have no glyph.
     pub unset: Vec<(String, String)>,
+    /// The links, as their target and where a piece of their text is (`[x, y, w, h]`, points from
+    /// the top left of the whole text); a link broken over lines has a box per piece.
+    pub links: Vec<(String, [f64; 4])>,
 }
 
 impl Drawing {
@@ -159,7 +164,8 @@ pub fn draw(doc: &Doc, look: &Look, width: Option<f64>, clip: Option<f64>) -> Dr
     for (color, path) in &cx.canvas.paths {
         let _ = write!(svg, "<path fill=\"{}\" d=\"{}\"/>", hex(*color), path.to_svg());
     }
-    Drawing { body: svg, width_pt: width.unwrap_or(cx.canvas.right + pad), height_pt: bottom + pad, unset: cx.unset }
+    let links = cx.canvas.links.iter().filter_map(|(i, at)| Some((doc.links.get(usize::from(*i))?.clone(), *at))).collect();
+    Drawing { body: svg, width_pt: width.unwrap_or(cx.canvas.right + pad), height_pt: bottom + pad, unset: cx.unset, links }
 }
 
 /// `source` typeset at `size` in `notation`; without one, as Typst math, or as LaTeX when Typst
@@ -392,6 +398,14 @@ impl Ctx<'_> {
                     let face = self.face_for(piece.style, heading);
                     let (path, _) = glyphs(&face, s, &piece.text, pen, baseline);
                     self.canvas.paths.push((ink, path));
+                }
+                if let Some(href) = piece.style.href {
+                    let w = piece.width + if piece.space { stretch } else { 0.0 };
+                    // The pieces of one link on one line make one box.
+                    match self.canvas.links.last_mut() {
+                        Some((h, b)) if *h == href && b[1] == y && (b[0] + b[2] - pen).abs() < 0.01 => b[2] += w,
+                        _ => self.canvas.links.push((href, [pen, y, w, pitch + above + below])),
+                    }
                 }
                 let t = (size * 0.06).max(0.6);
                 if piece.style.link || piece.style.underline {

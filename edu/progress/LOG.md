@@ -1259,3 +1259,11 @@ Entry format:
   60 A4 pages in ~30 s (dev build); headings kept with their slide. Test in edu-app (cited element
   right after its paragraph, slide picture before uncited notes, no page ends with a heading).
   Limits: bookmark per page, no figure numbering, text not searchable (pictures). Refs: F10, P6.3, D-082.
+
+## 2026-12-23 — Links open in the slide show
+- `edu-markdown` layout records link boxes (one per link per line), `kind::links`; `edu-ui`
+  `show_links.rs`: a Link control per box on visible Markdown/docs elements (hand cursor,
+  tooltip with the URL, focus ring, Enter), opening only `safe_url` targets. GUI-checked (access
+  tree: one "Link https://…" control, `javascript:` none; focus ring). Also checked: Enter on a
+  focused "Edit code" in the show opens the field (the STATUS follow-up was not a bug).
+  Test: edu-markdown it (boxes inside the column, one per line, a long link on each line).

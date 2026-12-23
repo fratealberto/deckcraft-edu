@@ -130,6 +130,7 @@ pub(crate) fn overlay(ui: &mut egui::Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     crate::show_code::overlay(ui, view, f);
     crate::show_console::overlay(ui, view, f);
     crate::scroll::show_overlay(ui, view, f);
+    crate::show_links::show_overlay(ui, view, f);
     crate::repl::show_overlay(ui, view, f);
     crate::programs::show_overlay(ui, view, f);
     crate::console::paint_bands(ui, view, &crate::console::error_bands(f.doc, f.state.slide));

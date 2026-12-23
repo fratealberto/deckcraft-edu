@@ -257,6 +257,16 @@ pub fn measure(data: &MarkdownData, cx: &Context) -> Result<(f64, f64), Error> {
     Ok((d.width_pt, d.height_pt))
 }
 
+/// The links of `data`'s text and where their pieces are, in points from the top left of the
+/// whole text (not scrolled) at its window's width.
+pub fn links(data: &MarkdownData, cx: &Context) -> Result<Vec<(String, [f64; 4])>, Error> {
+    let style = data.style.resolve(&cx.settings)?;
+    let data = &MarkdownData { style, ..data.clone() };
+    data.check()?;
+    let look = look(&data.style, cx);
+    Ok(layout::draw(&parse::parse(&data.text), &look, data.view.map(|v| v.width_pt), None).links)
+}
+
 /// The `edu.markdown` kind (or `edu.docs`, the same drawing) for the `edu-core` registry.
 pub struct MarkdownKind(pub &'static str);
 

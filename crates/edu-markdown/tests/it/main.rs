@@ -124,3 +124,21 @@ fn a_long_text_scrolls_in_its_window_and_never_past_its_end() {
     let back = s.execute("edu.updateMarkdown", &json!({"id": id, "scroll_pt": -5})).unwrap();
     assert_eq!(back["scroll_pt"], 0.0);
 }
+
+#[test]
+fn a_link_is_found_where_its_text_is_drawn_and_a_long_one_on_every_line_it_spans() {
+    let mut s = session();
+    let text = "Read [the docs](https://example.org/a) first.\n\nThen [a link whose words run over more than one line of this narrow column](https://example.org/b).";
+    let r = s.execute("edu.insertMarkdown", &json!({"text": text, "rect": [40, 40, 220, 200]})).unwrap();
+    let d = data(&shape(&s, &r["id"]));
+    let cx = edu_core::settings::Context::of(&s.doc().unwrap().doc).unwrap();
+    let links = kind::links(&d, &cx).unwrap();
+    let a: Vec<_> = links.iter().filter(|(u, _)| u.ends_with("/a")).map(|(_, b)| *b).collect();
+    let b: Vec<_> = links.iter().filter(|(u, _)| u.ends_with("/b")).map(|(_, b)| *b).collect();
+    assert!(!a.is_empty() && !b.is_empty(), "{links:?}");
+    assert!(a.iter().all(|r| r[0] > 0.0 && r[0] + r[2] <= 220.0), "inside the column, after \"Read\": {a:?}");
+    let lines: std::collections::BTreeSet<i64> = b.iter().map(|r| r[1].round() as i64).collect();
+    assert!(lines.len() > 1, "a link over several lines is found on each: {b:?}");
+    assert!(b.iter().all(|r| r[1] > a[0][1]), "the second paragraph's link is below the first's");
+    assert_eq!(a.len(), 1, "a link on one line is one box, not one per word: {a:?}");
+}

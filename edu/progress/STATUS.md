@@ -170,7 +170,7 @@ Everything up to b3d6f605 is in the preview.
 2b. **P4.7 `edu-runner`: design proposal D-081 waits for the author** (polling vs WebSocket, deck
    tools over the web, serving lesson pages). Don't start coding it before the answer.
 3. Upstream sync: last 2026-12-21 (`UPSTREAM_SYNC`), next due by 2027-01-04.
-4. Open follow-ups: `show_code` reads `response.has_focus()` for Enter on "Edit code" in the show, which stays false in the show canvas (use `memory.has_focus`, as `show_console`; check by GUI); upstream report texts (kept for the final to-do list, not filed: author
+4. Open follow-ups: (`show_code` Enter checked 2026-12-23: works) upstream report texts (kept for the final to-do list, not filed: author
    2026-12-21); presenter-window buttons bypass interactive highlights (D-040); Phase
    4b carrier question stays open until P5.7; `git worktree remove /tmp/educheck/wt` when done.
 GUI check recipe: `(XDG_CONFIG_HOME=/tmp/educheck/cfg ./target/release/deckcraft --control 7990

@@ -66,6 +66,7 @@ pub mod show;
 mod show_code;
 mod show_console;
 mod show_lessons;
+mod show_links;
 mod tab;
 mod tabs;
 mod tools_pane;
