@@ -13,7 +13,7 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
 ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didattica/Classroom25_30/Documents/chapters`
 (newer) and `/mnt/wsl/homes/carlo/Didattica/PerceptionML/Lessons` (older); macros in
 `…/Classroom25_30/Documents/macro/*.rb`, styles in `…/Documents/styles`. Output library:
-`~/edu-preview/library/classroom` (old outputs `all-lessons*` stay).
+`~/edu-preview/library/classroom` (old outputs removed 2026-12-23 at the author's request).
 - [x] B1 backslashes in AsciiMath · [x] B2 wheel never turns slides · [x] B3 text size
 - [x] B4 notes parser `edu-export::notes` + `model::Book` (headings, placements, refs, numbering, divs)
 - [x] B5 PDF writer on the model · [x] B6 HTML writer · [x] B7 Word writer (`craft-docx`)
@@ -33,7 +33,7 @@ Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures
 - [x] AsciiDoc import: 16:9 slides option (reveal.js keeps the nominal canvas centred and lets
   the background fill a wider screen); then re-import all-lessons and lib-out, rebuild previews
 - [x] Lesson library: `edu-library`, Lessons pane, show panel (Ctrl+L), launch → `.deckcraft` (D-091)
-- [ ] Re-import all-lessons / lib-out with the new importer (docs lookups, 16:9 variant) and rebuild previews
+- [x] Superseded by the `classroom` library (Phase 6c B13); `all-lessons*`, `lib-src`, `lib-out`, `adoc-demo` removed
 **Feedback 7 + Phase 6b (author 2026-12-22, D-082–D-084)**, in this order, one checkpoint each:
 - [x] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)
 - [x] b. UX30 docs pane: controls on top, preview max height + scroll, editable preview inserted as edited

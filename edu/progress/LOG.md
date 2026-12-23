@@ -1370,3 +1370,7 @@ Entry format:
 - Author: Windows DeckCraft closed, aliases approved. `[aliases]` appended to
   `~/.config/deckcraft-edu/tools.toml`; previews linux/windows/web rebuilt from f77ca5b4 (old exe
   removed first); the Windows exe starts (fresh log), test instance stopped by PID.
+
+## 2026-12-23 — Old preview libraries removed
+- Author's request: removed `~/edu-preview/library/{all-lessons,all-lessons-16x9,lib-src,lib-out,revealJS,styles,.asciidoctorconfig}`
+  and `~/edu-preview/adoc-demo`. Kept: `library/classroom`, `library/classroom-books`, `demo/` (Edu feature showcase).
