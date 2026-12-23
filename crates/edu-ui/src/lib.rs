@@ -52,6 +52,7 @@ mod import_docs;
 mod import_export;
 mod labels;
 mod launch;
+mod library_pane;
 mod look;
 mod look_ui;
 mod md_pane;
@@ -64,6 +65,7 @@ mod scroll;
 pub mod show;
 mod show_code;
 mod show_console;
+mod show_lessons;
 mod tab;
 mod tabs;
 mod tools_pane;
@@ -87,6 +89,7 @@ static EXTENSION: Extension = Extension {
 fn show_bar(ui: &mut egui::Ui) {
     repl::show_bar(ui);
     programs::show_bar(ui);
+    show_lessons::show_bar(ui);
 }
 
 fn shape_menu(app: &mut deckcraft_ui_egui::SlideApp, ui: &mut egui::Ui) {
@@ -121,6 +124,7 @@ fn frame(app: &mut deckcraft_ui_egui::SlideApp) {
     tools_pane::frame(app);
     fit::frame(app);
     import_export::frame(app);
+    show_lessons::frame(app);
 }
 
 /// Make every Edu kind, command and window part known. Call it once, before the app starts.

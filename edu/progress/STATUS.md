@@ -1,6 +1,6 @@
 # STATUS — resume pointer
 
-**Updated:** 2026-12-22 (UX21–UX28, math fixes and P3.3b AsciiMath done; previews at 78ee3ee8) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
+**Updated:** 2026-12-23 (feedback of 12-23 and lesson library L2–L3 done) · **Phase:** 5 in progress (P5.1–P5.4 done) + preview feedback · **Branch:** `edu/main`
 
 ## State
 Phase 1: P1.1–P1.8 and P1.8a done (Code Block pane, redraw after resize) (`edu.insertCode`/`edu.updateCode`; repair on request with `edu.check`/`edu.refresh` and a GUI notice). Phase 0 closed: P0.1–P0.8 done. Upstream synced (68caaba7). Carriers: tagged picture first (D-022),
@@ -18,6 +18,8 @@ user `~/.config/deckcraft-edu/tools.toml` holds 6 Python envs (3 Windows, 3 WSL)
   seen on 2.03 slides 7, 9, 10 (PowerPoint-exported SVGs)
 - [x] AsciiDoc import: 16:9 slides option (reveal.js keeps the nominal canvas centred and lets
   the background fill a wider screen); then re-import all-lessons and lib-out, rebuild previews
+- [x] Lesson library: `edu-library`, Lessons pane, show panel (Ctrl+L), launch → `.deckcraft` (D-091)
+- [ ] Re-import all-lessons / lib-out with the new importer (docs lookups, 16:9 variant) and rebuild previews
 **Feedback 7 + Phase 6b (author 2026-12-22, D-082–D-084)**, in this order, one checkpoint each:
 - [x] a. UX29 show console strip: move / resize / close, put back at the show's end (`edu-ui/src/show_console.rs`)
 - [x] b. UX30 docs pane: controls on top, preview max height + scroll, editable preview inserted as edited
@@ -134,6 +136,11 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
+**2026-12-23 (overnight, autonomous):** fields cap, Default Python over deck runners + activated
+PATH, SVG text/photos, cvhelp import, 16:9 import, lesson library (L2, L3) committed. Next: re-import
+the sample libraries, rebuild previews (worktree recipe, `/tmp/educheck/rebuild-all.sh`), update
+`~/edu-preview/demo/README.txt`; then e. UX32, f. P6.3, docs page scrolling, L1 `library.toml`.
+
 **2026-12-22, latest (previews at d9e52cb6):** L0c (D-086): built-in Python runner on an environment, web pictures
 downloaded on import; whole course in `~/edu-preview/library/all-lessons`. Waiting for the
 author's judgement; then e. UX32, f. P6.3, L1–L3.

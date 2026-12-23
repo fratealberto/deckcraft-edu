@@ -61,6 +61,8 @@ pub(crate) const PANES: &[ExtensionPane] = &[
     ExtensionPane { id: crate::launch::ID, title: TITLE, body: launch },
     ExtensionPane { id: crate::docs_pane::ID, title: TITLE, body: docs },
     ExtensionPane { id: crate::tools_pane::ID, title: TITLE, body: tools },
+    // The course's presentations: a pane of its own, not an element's tab.
+    ExtensionPane { id: crate::library_pane::ID, title: "Lessons", body: crate::library_pane::body },
 ];
 
 fn code(app: &mut SlideApp, ui: &mut Ui) {

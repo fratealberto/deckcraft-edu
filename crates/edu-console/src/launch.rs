@@ -341,6 +341,21 @@ fn resolve(deck_dir: Option<&Path>, path: &str) -> Result<PathBuf, String> {
     Ok(full)
 }
 
+/// The presentation a button opens instead of running a program: its `file` when that is a
+/// `.deckcraft` (D-091), as a path from `deck_dir` (the deck's folder).
+pub fn presentation(deck_dir: Option<&Path>, data: &LaunchData) -> Option<String> {
+    let file = data.file.trim();
+    if data.block.is_some() || !file.to_ascii_lowercase().ends_with(".deckcraft") {
+        return None;
+    }
+    let path = Path::new(file);
+    let full = match deck_dir {
+        Some(dir) if path.is_relative() => dir.join(path),
+        _ => path.to_path_buf(),
+    };
+    Some(full.to_string_lossy().into_owned())
+}
+
 /// Start button `id`'s program; with `single_instance`, stop its running one first.
 pub fn start(tools: &Tools, uid: u64, id: u32, deck_dir: Option<&Path>, data: &LaunchData, code: Option<&CodeData>) -> Result<(u64, String), String> {
     let (planned, marker) = plan_for(tools, deck_dir, data, code)?;
@@ -394,7 +409,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             LAUNCH,
             "Launch Program",
-            "{id: launch button id} → {run, command} (desktop; with single_instance, stops the running one first)",
+            "{id: launch button id} → {run, command} (desktop; with single_instance, stops the running one first) | {opened, document} (a button whose file is a .deckcraft opens that presentation; nothing runs)",
             has_doc,
             launch,
             true,
@@ -543,6 +558,11 @@ fn launch(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     let (_, data) = read(s, LAUNCH, id)?;
     let doc = s.doc()?;
     let deck_dir = edu_code::file::deck_dir(doc.path.as_deref());
+    if let Some(deck) = presentation(deck_dir.as_deref(), &data) {
+        // A button to another presentation opens it; nothing runs.
+        let opened = s.execute("file.open", &json!({"path": deck}))?;
+        return Ok(json!({"opened": deck, "document": opened["document"]}));
+    }
     let tools = crate::deck_tools::tools_for(doc.uid, &doc.doc).map_err(|e| bad(LAUNCH, e))?;
     let code = block_of(&doc.doc, &data).map_err(|e| bad(LAUNCH, e))?;
     let (run, command) =

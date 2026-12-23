@@ -390,7 +390,7 @@ fn trust_buttons(ui: &mut Ui, f: &ShowFrame<'_>, strip: Rect, retry: Retry, noti
     }
 }
 
-fn rgb([r, g, b]: [u8; 3]) -> Color32 {
+pub(crate) fn rgb([r, g, b]: [u8; 3]) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 

@@ -1,0 +1,16 @@
+[package]
+name = "edu-library"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DeckCraft Edu lesson library: a course folder as a tree of presentations, their contents, search and go-to (L1, L2)"
+
+[lints]
+workspace = true
+
+[dependencies]
+deckcraft-engine = { workspace = true }
+edu-export = { path = "../edu-export" }
+edu-tools = { path = "../edu-tools" }
+serde = { workspace = true }
+serde_json = { workspace = true }

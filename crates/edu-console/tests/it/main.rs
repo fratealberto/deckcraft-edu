@@ -448,3 +448,23 @@ fn a_blocks_time_limit_replaces_the_runners_and_clears_with_null() {
     let data: edu_code::kind::CodeData = serde_json::from_value(element::read(&shape).unwrap().unwrap().data).unwrap();
     assert_eq!(data.timeout_s, None);
 }
+
+/// A launch button whose file is a presentation opens it, relative to the deck's folder, and runs
+/// nothing.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_button_to_a_presentation_opens_it() {
+    let dir = std::env::temp_dir().join(format!("edu-console-deck-link-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("next")).unwrap();
+    let mut s = session();
+    s.execute("file.saveAs", &json!({"path": dir.join("next/b.deckcraft").to_string_lossy()})).unwrap();
+    let mut s = session();
+    s.execute("file.saveAs", &json!({"path": dir.join("a.deckcraft").to_string_lossy()})).unwrap();
+    let id = s.execute("edu.insertLaunch", &json!({"file": "next/b.deckcraft", "label": "Next lesson"})).unwrap()["id"].clone();
+    let r = s.execute("edu.launch", &json!({"id": id})).unwrap();
+    assert!(r.get("run").is_none(), "nothing runs: {r}");
+    let open = s.doc().unwrap().path.clone().unwrap_or_default();
+    assert!(open.ends_with("b.deckcraft"), "{open}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

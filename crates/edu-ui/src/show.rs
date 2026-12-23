@@ -126,6 +126,7 @@ pub(crate) fn overlay(ui: &mut egui::Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         return;
     }
     crate::launch::show_overlay(ui, view, f);
+    crate::show_lessons::show_overlay(ui, view, f);
     crate::show_code::overlay(ui, view, f);
     crate::show_console::overlay(ui, view, f);
     crate::scroll::show_overlay(ui, view, f);

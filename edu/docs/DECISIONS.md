@@ -1217,3 +1217,19 @@ so the shape is chosen at import: `aspect` (`"canvas"`, the default, or a ratio 
 `"16:9"`) widens the slide while the content keeps reveal.js's scale and is centred, and the
 theme's background spans the width, which is what reveal.js shows on such a screen. The menu has
 "… as 16:9 Slides…" entries beside the lesson and folder imports.
+
+## D-091 — Lesson library: course folder, Lessons pane and show panel (2026-12-23)
+The author asked how to move through the whole lesson tree. A new `edu-library` crate (L6,
+registered by `edu-app`) holds the model and four headless commands: `edu.libraryOpen {root}`
+(remembered in `library.json` beside the user's `tools.toml`), `edu.libraryContents {path}`
+(chapters and slide titles from `edu-export`'s lesson outline, cached by file time),
+`edu.librarySearch {query}` (deck names first, then slide titles; every word must match) and
+`edu.libraryGoTo {path, slide}` (`file.open` then `slide.go`). Paths are relative to the root;
+`..` and absolute paths are refused, and the automation read root applies. The tree is
+everything under the root (hidden folders skipped, natural order: `2.10` after `2.9`); the
+`library.toml` override of L1 is not done yet. The GUI is a **Lessons** pane and, in the slide
+show, a panel toggled by Ctrl+L or the control bar (keyboard-first: the find field takes focus;
+Esc closes). Choosing a slide of another deck during a show opens that deck and restarts the
+show there, because a show is bound to one document. A launch button whose program is a
+`.deckcraft` file (no code block) opens it instead of running anything (C5 unaffected: no
+program starts). Nothing is written to the course folder.

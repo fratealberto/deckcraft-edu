@@ -201,6 +201,9 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         if pressed || retry == Some(id) || click.is_some_and(|p| rect.contains(p)) {
             if launch::running(f.doc_uid, id) {
                 launch::stop(f.doc_uid, id);
+            } else if let Some(deck) = launch::presentation(deck_dir(f.doc_uid).as_deref(), &data) {
+                // A button to another presentation: the show goes on there.
+                crate::show_lessons::request_file(deck);
             } else {
                 let started = edu_console::deck_tools::tools_for(f.doc_uid, f.doc)
                     .and_then(|tools| Ok((tools, launch::block_of(f.doc, &data)?)))

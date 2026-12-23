@@ -1234,3 +1234,14 @@ Entry format:
   (`Look::slide_w`; content scale unchanged, centred), menu entries "… as 16:9 Slides…".
   2.03 as 16:9: 1280×720 renders, content centred, footer band across. Test in edu-app.
   Refs: F11c, D-090.
+
+## 2026-12-23 — Lesson library: Lessons pane, show panel, deck links (D-091)
+- Author: "how do I navigate the whole lesson tree?". New crate `edu-library` (scan, outline
+  cache, `edu.libraryOpen/Contents/Search/GoTo`, relative paths only), registered by `edu-app`;
+  seam S6 rows for it. `edu-ui`: **Lessons** pane (Edu ▸ Course ▸ Lessons), show panel (control
+  bar Lessons / Ctrl+L, find field focused, Esc closes; opaque, keeps the show bar free), launch
+  buttons to a `.deckcraft` open it. GUI-checked on `~/edu-preview/library/all-lessons` (63
+  decks): pane opens 2.03 slide 11; in a show on 2.03, the panel opened 3.02 slide 8 and the
+  show went on there. Tests: edu-library (scan + it), edu-console (launch to a deck).
+  Not done: L1 `library.toml` order, Edu elements in the contents, L4 start page.
+  Refs: F11b, L1, L2, L3, D-091.

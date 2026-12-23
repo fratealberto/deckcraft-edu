@@ -4,6 +4,14 @@ All notable user-visible changes of the Edu extension. Upstream DeckCraft change
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement IDs refer to `docs/VISION.md`.
 
 ## [Unreleased]
+### Added
+- **Lessons** pane (Edu tab ▸ Course ▸ Lessons, or Panes ▸ Lessons Pane): choose the course
+  folder once, then see every presentation under it by folder, open one, expand it to its slides
+  and jump to any of them; **Search Slides** finds lessons and slide titles by words.
+- In the slide show, **Lessons** (control bar, or Ctrl+L) opens the same list over the slide:
+  picking a slide of another lesson opens it and the show goes on from there. Esc closes it.
+- A **launch button whose program is a `.deckcraft` file** opens that presentation (in the show,
+  it is shown from its first slide), so a lesson can link to the next one.
 ### Changed
 - **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the
   background across, as reveal.js shows a lesson there.

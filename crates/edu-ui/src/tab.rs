@@ -92,12 +92,18 @@ pub(crate) fn body(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 (tl!("Launch Pane"), crate::launch::ID),
                 (tl!("Tools Pane"), crate::tools_pane::ID),
                 (tl!("Documentation Pane"), crate::docs_pane::ID),
+                (tl!("Lessons Pane"), crate::library_pane::ID),
             ] {
                 if MenuItem::command(CommandRef::with_params("view.pane", json!({"pane": pane}))).label(label).show(ui).ran {
                     cx.request_close();
                 }
             }
         });
+    });
+    row.group(RibbonGroup::new("edu.course", "Course", Icon::OpenFolder.id().into()), |ui| {
+        if big_button(ui, Icon::OpenFolder, tl!("Lessons"), tl!("The course's presentations: find a lesson or a slide and go there"), true) {
+            let _ = app.run("view.pane", json!({"pane": crate::library_pane::ID}));
+        }
     });
     row.group(RibbonGroup::new("edu.io", "Import/Export", Icon::Export.id().into()), |ui| {
         crate::import_export::menu(app, ui);
