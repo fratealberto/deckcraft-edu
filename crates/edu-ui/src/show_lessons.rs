@@ -2,8 +2,8 @@
 //!
 //! ## What it does
 //! During the show, **Lessons** in the show's bar (or Ctrl+L) opens a panel over the left of the
-//! slide: the course's presentations (the library chosen in the Lessons pane), narrowed as you
-//! type, each opening to its slides; **Search Slides** finds slide titles in every presentation.
+//! slide: the course's presentations (the library chosen in the Lessons pane) as the pane's compact
+//! tree, narrowed as you type, each opening to its chapters and slides; **Search Slides** finds slide titles in every presentation.
 //! Choosing a slide goes there: in this presentation, or in another one, opened and shown from
 //! that slide. Esc or Ctrl+L closes the panel. A launch button whose program is a presentation
 //! (`.deckcraft`) goes there the same way ([`request_file`]).
@@ -71,8 +71,8 @@ struct State {
     find: String,
     /// The presentations (read when the panel opens).
     decks: Option<Result<Vec<edu_library::scan::Deck>, String>>,
-    /// The presentation whose slides are shown, with them.
-    open: Option<(String, Result<Value, String>)>,
+    /// The tree's open folders and presentations (as in the Lessons pane).
+    tree: crate::library_pane::Tree,
     searched: Option<(String, Result<Value, String>)>,
 }
 
@@ -149,46 +149,17 @@ fn panel(ui: &mut Ui) {
             return;
         }
         let lower: Vec<String> = words.split_whitespace().map(str::to_lowercase).collect();
-        let mut folder = None;
-        for deck in decks.iter().filter(|d| lower.iter().all(|w| d.path.to_lowercase().contains(w.as_str()))).take(LIST_MAX) {
-            if folder.as_ref() != Some(&deck.folder) {
-                Text::new(deck.folder.clone()).shade(Shade::Muted).show(ui);
-                folder = Some(deck.folder.clone());
-            }
-            let open = st.open.as_ref().is_some_and(|(p, _)| *p == deck.path);
-            let label = format!("{} {}", if open { "▾" } else { "▸" }, deck.name);
-            if Button::new(label).sizing(Sizing::FillWidth).show(ui).clicked() {
-                st.open = if open { None } else { Some((deck.path.clone(), edu_library::contents_of(&deck.path))) };
-            }
-            if let Some((_, answer)) = st.open.clone().filter(|(p, _)| *p == deck.path) {
-                slides(ui, &deck.path, answer);
-            }
+        let shown: Vec<(String, String, String)> = decks
+            .iter()
+            .filter(|d| lower.iter().all(|w| d.path.to_lowercase().contains(w.as_str())))
+            .take(LIST_MAX)
+            .map(|d| (d.folder.clone(), d.path.clone(), d.name.clone()))
+            .collect();
+        if let Some((path, slide)) = crate::library_pane::tree(ui, &shown, !lower.is_empty(), &mut st.tree, &mut edu_library::contents_of) {
+            go(Go::Library { path, slide });
         }
     });
     ui.data_mut(|m| m.insert_temp(key, st));
-}
-
-/// One presentation's slides, by chapter.
-fn slides(ui: &mut Ui, path: &str, answer: Result<Value, String>) {
-    let lesson = match answer {
-        Ok(v) => v,
-        Err(e) => {
-            Text::new(e).shade(Shade::Muted).show(ui);
-            return;
-        }
-    };
-    ui.indent(("edu.show.lessons.slides", path), |ui| {
-        for chapter in lesson["chapters"].as_array().into_iter().flatten() {
-            Text::new(chapter["title"].as_str().unwrap_or_default().to_string()).shade(Shade::Muted).show(ui);
-            for slide in chapter["slides"].as_array().into_iter().flatten() {
-                let index = slide["index"].as_u64().unwrap_or(0);
-                let label = format!("{} · {}", index + 1, slide["title"].as_str().unwrap_or_default());
-                if Button::new(label).sizing(Sizing::FillWidth).show(ui).clicked() {
-                    go(Go::Library { path: path.to_string(), slide: index });
-                }
-            }
-        }
-    });
 }
 
 fn go(to: Go) {

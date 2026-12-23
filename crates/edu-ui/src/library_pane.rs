@@ -52,10 +52,7 @@ struct Draft {
     find: String,
     /// The last slide search: its words and answer.
     searched: Option<(String, Result<Value, String>)>,
-    /// Folders shown open.
-    folders: BTreeSet<String>,
-    /// Presentations shown open, with their contents (`edu.libraryContents`).
-    open: BTreeMap<String, Result<Value, String>>,
+    tree: Tree,
 }
 
 /// A row of the tree.
@@ -131,7 +128,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             if Button::new(tl!("Open")).show(ui).clicked() {
                 d.library = Some(app.run("edu.libraryOpen", json!({"root": d.root.trim()})).map_err(|e| e.to_string()));
                 d.searched = None;
-                d.open.clear();
+                d.tree.forget();
             }
         });
     });
@@ -179,14 +176,63 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             }
         }
     }
-    // While finding, every folder shows its matches.
-    let finding = !words.is_empty();
+    let shown: Vec<(String, String, String)> = shown.iter().map(|x| (s(x, "folder"), s(x, "path"), s(x, "name"))).collect();
+    let mut read = |path: &str| app.run("edu.libraryContents", json!({"path": path})).map_err(|e| e.to_string());
+    if let Some((path, slide)) = tree(ui, &shown, !words.is_empty(), &mut d.tree, &mut read) {
+        go(app, &path, slide);
+    }
+    ui.data_mut(|m| m.insert_temp(key, d));
+}
+
+/// The tree's state: the folders and presentations shown open (with their contents).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Tree {
+    folders: BTreeSet<String>,
+    open: BTreeMap<String, Result<Value, String>>,
+}
+
+impl Tree {
+    /// Close every presentation (another library was opened).
+    pub(crate) fn forget(&mut self) {
+        self.open.clear();
+    }
+
+    /// Open or close a folder or a presentation (reading its contents with `read` when it opens).
+    fn toggle(&mut self, key: &Key, open: bool, read: &mut dyn FnMut(&str) -> Result<Value, String>) {
+        match key {
+            Key::Folder(f) if open => {
+                self.folders.insert(f.clone());
+            }
+            Key::Folder(f) => {
+                self.folders.remove(f);
+            }
+            Key::Deck(path) if open => {
+                self.open.insert(path.clone(), read(path));
+            }
+            Key::Deck(path) => {
+                self.open.remove(path);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The library as a compact tree (the pane's, Home's and the show's Lessons panel): `decks` as
+/// (folder, path, name) in order; while `finding`, every folder is open. A presentation's
+/// contents come from `read` when it opens. Returns the slide chosen: (path, index), by a
+/// double click or Enter on a presentation (its first slide) or a click on a slide.
+pub(crate) fn tree(
+    ui: &mut Ui,
+    decks: &[(String, String, String)],
+    finding: bool,
+    t: &mut Tree,
+    read: &mut dyn FnMut(&str) -> Result<Value, String>,
+) -> Option<(String, u64)> {
     let mut rows = Vec::new();
-    let mut folder: Option<String> = None;
-    for deck in shown {
-        let f = s(deck, "folder");
-        let folder_open = finding || d.folders.contains(&f);
-        if folder.as_ref() != Some(&f) {
+    let mut folder: Option<&String> = None;
+    for (f, path, name) in decks {
+        let folder_open = finding || t.folders.contains(f);
+        if folder != Some(f) {
             let caption = if f.is_empty() { tl!("Course folder").to_string() } else { f.clone() };
             rows.push((Key::Folder(f.clone()), 0, caption, Some(folder_open)));
             folder = Some(f);
@@ -194,9 +240,8 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
         if !folder_open {
             continue;
         }
-        let path = s(deck, "path");
-        let contents = d.open.get(&path);
-        rows.push((Key::Deck(path.clone()), 1, s(deck, "name"), Some(contents.is_some())));
+        let contents = t.open.get(path);
+        rows.push((Key::Deck(path.clone()), 1, name.clone(), Some(contents.is_some())));
         match contents {
             Some(Ok(lesson)) => {
                 let chapters = lesson["chapters"].as_array().cloned().unwrap_or_default();
@@ -237,51 +282,30 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
                 None => row,
             }
         });
+    let mut chosen = None;
     for event in out.events {
         match event {
-            CollectionEvent::Open(change) => toggle(app, &mut d, &change.key, change.open),
+            CollectionEvent::Open(change) => t.toggle(&change.key, change.open, read),
             // A double click or Enter: a presentation opens at its first slide, a slide there.
-            CollectionEvent::Activate(Key::Deck(path)) => go(app, &path, 0),
-            CollectionEvent::Activate(Key::Slide(path, index)) => go(app, &path, index),
+            CollectionEvent::Activate(Key::Deck(path)) => chosen = Some((path, 0)),
+            CollectionEvent::Activate(Key::Slide(path, index)) => chosen = Some((path, index)),
             CollectionEvent::Activate(k @ Key::Folder(_)) => {
-                let open = matches!(&k, Key::Folder(f) if d.folders.contains(f));
-                toggle(app, &mut d, &k, !open);
+                let open = matches!(&k, Key::Folder(f) if t.folders.contains(f));
+                t.toggle(&k, !open, read);
             }
-            // A click on a slide goes there, as before.
-            CollectionEvent::Picked { key: Key::Slide(path, index), .. } => go(app, &path, index),
+            // A click on a slide goes there.
+            CollectionEvent::Picked { key: Key::Slide(path, index), .. } => chosen = Some((path, index)),
             CollectionEvent::Selection {
                 change: craft::behavior::SelectionChange::Set(keys), by: craft::ui::contract::LeadSource::Pointer, ..
             } => {
                 if let Some(Key::Slide(path, index)) = keys.last() {
-                    go(app, path, *index);
+                    chosen = Some((path.clone(), *index));
                 }
             }
             _ => {}
         }
     }
-    ui.data_mut(|m| m.insert_temp(key, d));
-}
-
-/// Open or close a folder or a presentation (reading its contents when it opens).
-fn toggle(app: &mut SlideApp, d: &mut Draft, key: &Key, open: bool) {
-    match key {
-        Key::Folder(f) => {
-            if open {
-                d.folders.insert(f.clone());
-            } else {
-                d.folders.remove(f);
-            }
-        }
-        Key::Deck(path) => {
-            if open {
-                let answer = app.run("edu.libraryContents", json!({"path": path})).map_err(|e| e.to_string());
-                d.open.insert(path.clone(), answer);
-            } else {
-                d.open.remove(path);
-            }
-        }
-        _ => {}
-    }
+    chosen
 }
 
 /// The slides and presentations a search found.

@@ -274,7 +274,7 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
     let block_env = Some(code.env.clone()).filter(|e| !e.is_empty());
     let hint = string(RUN, p, "env")?.or_else(|| block_env.clone()).or_else(|| console.as_ref().and_then(|(_, d)| d.env.clone()));
     let (runner_name, runner) = match &wanted {
-        Some(name) => (name.clone(), tools.runner(name).map_err(|e| bad(RUN, e))?.clone()),
+        Some(name) => tools.named_runner(name, hint.as_deref(), &edu_tools::platform::host()).map_err(|e| bad(RUN, e))?,
         None => tools.runner_or_python(&ext_refs, hint.as_deref(), &edu_tools::platform::host()).ok_or_else(|| {
             bad(
                 RUN,

@@ -211,6 +211,19 @@ impl Tools {
         self.runners.get(name).ok_or_else(|| Error::Unknown("runner", name.to_string(), list(self.runners.keys())))
     }
 
+    /// The runner a block or console names, as [`Tools::runner`]; the built-in Python runner's
+    /// name ([`DEFAULT_PYTHON`], which a console keeps after a run) is not in the file, so it
+    /// stands for that runner on `env` (see [`Tools::runner_or_python`]).
+    pub fn named_runner(&self, name: &str, env: Option<&str>, host: &Host) -> Result<(String, Runner), Error> {
+        match self.runners.get(name) {
+            Some(r) => Ok((name.to_string(), r.clone())),
+            None if name == DEFAULT_PYTHON => {
+                self.runner_or_python(&["py"], env, host).ok_or_else(|| Error::Unknown("runner", name.to_string(), list(self.runners.keys())))
+            }
+            None => self.runner(name).map(|r| (name.to_string(), r.clone())),
+        }
+    }
+
     /// The environment `name` on this computer (see [`Tools::resolve_env`]).
     pub fn env(&self, name: &str) -> Result<&Env, Error> {
         self.resolve_env(name, &crate::platform::host()).map(|(_, e)| e)
@@ -434,6 +447,9 @@ mod tests {
         assert_eq!(env_of(&Host::Linux, None).as_deref(), Some("wsl"));
         assert_eq!(env_of(&Host::Windows, Some("wsl")).as_deref(), Some("wsl"), "the chosen environment wins");
         assert!(tools.runner_or_python(&["c"], None, &Host::Linux).is_none(), "only Python has a built-in runner");
+        let again = tools.named_runner(DEFAULT_PYTHON, Some("win"), &Host::Windows).map(|(_, r)| r.default_env);
+        assert_eq!(again.ok().flatten().as_deref(), Some("win"), "a console's built-in runner name runs again");
+        assert!(tools.named_runner("missing", None, &Host::Linux).is_err());
         let mut marked = tools.clone();
         if let Some(e) = marked.envs.get_mut("win2") {
             e.default = true;

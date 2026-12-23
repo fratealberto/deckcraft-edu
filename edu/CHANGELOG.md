@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 - Books: long code listings and long text run over PDF pages instead of being cut off; code is
   coloured in the HTML and Word books as on the slides.
 - Slide show: a console closed in the show no longer leaves its ▶ button and scroll bar.
+- Slide show: running a Python block a second time no longer fails with "no runner python
+  (built in) in tools.toml" when tools.toml has Python environments but no Python runner.
+- Slide show: the Lessons panel (Ctrl+L) shows the same compact tree as the Lessons pane.
 
 ### Added (2026-12-23b)
 - Slide show: a Stop button beside a running block's ▶, and an environment button that runs the

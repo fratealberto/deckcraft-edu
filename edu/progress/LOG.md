@@ -1406,3 +1406,16 @@ Entry format:
   xz → 66 MB), `.text` 132 MB (generic UI code: `craft_ui_contract` monomorphised per widget,
   ~49 MB; Edu crates ~2.3 MB), `.rodata` 77 MB of which ~70 MB embedded fonts (LXGW WenKai
   13.9, Shippori Mincho 8.7, BIZ UD 15.5, Nanum 2.1…), unwind tables ~19 MB.
+
+## 2026-12-23 — B21: built-in Python runner run again; show Lessons tree; size comparison
+- Bug: a console keeps the runner name of its last run; for the built-in Python runner that is
+  `python (built in)`, not a `tools.toml` entry, so the second run failed with BadParams. New
+  `Tools::named_runner` maps that name back to `runner_or_python` (on the run's environment);
+  used by `edu.run`, launch buttons and the REPL. Test in edu-tools config tests.
+- Show Lessons panel (Ctrl+L): uses `library_pane::tree` (shared with the pane and Home), so
+  folders, presentations, chapters and slides are the same compact tree; double click opens a
+  presentation at its first slide. GUI-checked on WSLg (three runs in a row, tree, double click).
+- Size vs the official 0.20.0 portable (deckcraft.exe 133.9 MB, MSVC): ours 318.8 MB (MinGW):
+  ~102 MB COFF symbols in the exe (MSVC keeps them in the .pdb), `.text` 126.9 vs 52.5 MB
+  (upstream grew 1079 commits / +122 crates since v0.20.0; GNU toolchain; Edu ~8 MB),
+  fonts the same (~70 MB in both). lld `--icf=all` on Linux saved only ~6 MB.

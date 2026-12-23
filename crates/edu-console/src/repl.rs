@@ -81,7 +81,7 @@ fn languages(doc: &Presentation, index: usize) -> Vec<String> {
 /// The runner to use (see the module notes) and its name.
 fn choose(tools: &Tools, wanted: Option<&str>, languages: &[String]) -> Result<(String, Runner), String> {
     if let Some(name) = wanted.filter(|n| !n.is_empty()) {
-        return tools.runner(name).map(|r| (name.to_string(), r.clone())).map_err(|e| e.to_string());
+        return tools.named_runner(name, None, &edu_tools::platform::host()).map_err(|e| e.to_string());
     }
     let mut exts: Vec<&str> = Vec::new();
     for l in languages {

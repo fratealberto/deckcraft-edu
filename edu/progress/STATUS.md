@@ -30,6 +30,7 @@ Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures
 - [x] B18 show console: Play button goes with the console; scrollback (200 lines, setting); Stop and env switch beside Play
 - [x] B19 Lessons: compact tree; Open Lessons on the start screen; double click opens the first slide
 - [x] B20 rebuild the classroom library and books, previews (Windows exe waiting as `deckcraft.exe.new`: swap once the author closes DeckCraft)
+- [x] B21 show: a block run again after its console ran it with the built-in Python runner failed ("no runner python (built in)"); the show's Lessons panel uses the pane's compact tree
 
 **Feedback 2026-12-23 (author)**, one checkpoint each:
 - [x] Source fields of the Edu panes capped at 40% of the window (e0552ded)
