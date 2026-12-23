@@ -216,24 +216,31 @@ impl Tools {
         self.resolve_env(name, &crate::platform::host()).map(|(_, e)| e)
     }
 
+    /// The environment a run uses: the element's own (`element`, a code block's or launch
+    /// button's, maybe a lesson's logical name) when this computer resolves it, else the
+    /// runner's `default_env`; with neither, the element's name's error, or none.
+    pub fn run_env(&self, element: Option<&str>, runner: Option<&str>) -> Result<Option<&Env>, Error> {
+        if let Some(e) = element.and_then(|n| self.env(n).ok()) {
+            return Ok(Some(e));
+        }
+        match runner.or(element) {
+            Some(n) => self.env(n).map(Some),
+            None => Ok(None),
+        }
+    }
+
     /// The environment `name` stands for on `host`, with its own name: an environment of that
-    /// name; else, for an alias, the first of its environments of `host`'s own platform, else the
-    /// first `host` can start (a Linux one through `wsl.exe` from Windows); else, for a name
+    /// name; else, for an alias, the first of its environments `host` can start, in the alias's
+    /// order (a Windows one from WSL through interop, a Linux one through `wsl.exe` from
+    /// Windows); else, for a name
     /// neither knows (a lesson's logical environment this computer has not set up), the
     /// environment marked Default Python (D-095). An error lists the names there are.
     pub fn resolve_env(&self, name: &str, host: &Host) -> Result<(&str, &Env), Error> {
         if let Some((n, e)) = self.envs.get_key_value(name) {
             return Ok((n.as_str(), e));
         }
-        let own = if *host == Host::Windows { Platform::Windows } else { Platform::Linux };
-        let starts = |e: &Env| host.runs(e.platform) || (*host == Host::Windows && e.platform == Platform::Linux);
-        let found = match self.aliases.get(name) {
-            Some(list) => {
-                let candidates = || list.iter().filter_map(|n| self.envs.get_key_value(n.as_str()));
-                candidates().find(|(_, e)| e.platform == own).or_else(|| candidates().find(|(_, e)| starts(e)))
-            }
-            None => None,
-        };
+        let starts = |e: &Env| host.runs(e.platform);
+        let found = self.aliases.get(name).and_then(|list| list.iter().filter_map(|n| self.envs.get_key_value(n.as_str())).find(|(_, e)| starts(e)));
         found
             .or_else(|| self.envs.iter().find(|(_, e)| e.default && starts(e)))
             .map(|(n, e)| (n.as_str(), e))
@@ -349,11 +356,15 @@ mod tests {
         .unwrap();
         let name = |n: &str, host: Host| tools.resolve_env(n, &host).map(|(n, _)| n.to_string()).unwrap();
         assert_eq!(name("opencv", Host::Windows), "winmamba");
-        assert_eq!(name("opencv", Host::Linux), "wsl_med");
+        assert_eq!(name("opencv", Host::Linux), "wsl_med", "a Windows environment can't start on Linux");
+        assert_eq!(name("opencv", Host::Wsl { distro: "U".into() }), "winmamba", "the alias's order wins where both start");
         assert_eq!(name("keras", Host::Windows), "wsl_med", "a Linux env runs through wsl.exe from Windows");
         assert_eq!(name("torch", Host::Linux), "wsl_med", "an unknown name runs on the Default Python");
         assert_eq!(name("winmamba", Host::Linux), "winmamba", "an environment's own name is kept");
         let none = parse("[envs.a]\npython = \"p\"\n[aliases]\nx = [\"a\"]").unwrap();
+        // Without a Default Python, a lesson's unknown name runs on the runner's own environment.
+        assert_eq!(none.run_env(Some("torch"), Some("a")).unwrap().map(|e| e.python.as_str()), Some("p"));
+        assert!(none.run_env(Some("torch"), None).is_err() && none.run_env(None, None).unwrap().is_none());
         let e = none.resolve_env("torch", &Host::Linux).unwrap_err().to_string();
         assert!(e.contains('a') && e.contains('x'), "{e}");
     }

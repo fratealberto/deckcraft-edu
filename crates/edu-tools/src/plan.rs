@@ -71,7 +71,13 @@ impl Plan {
 
 /// The plan for `runner` with `env` on `host`; `home` gives `HOME` (for `~`).
 pub fn plan(runner: &Runner, env: Option<&Env>, vars: &Vars, host: &Host, home: impl Fn() -> Option<String>) -> Result<Plan, Error> {
-    let tool = runner.platform;
+    // A runner that only starts the environment's interpreter runs where the environment is, so
+    // one Python runner serves Windows and WSL environments alike (D-095).
+    let generic = runner.cmd.as_deref().map(str::trim) == Some("{python}");
+    let tool = match env {
+        Some(e) if generic => e.platform,
+        _ => runner.platform,
+    };
     if !host.runs(tool) {
         return Err(Error::Plan(match host {
             Host::Web => "programs can't run in the web version".into(),
@@ -321,6 +327,20 @@ mod tests {
         let r = runner("platform = \"windows\"\ncmd = \"x.exe\"");
         assert!(plan(&r, None, &Vars::default(), &Host::Linux, home).is_err());
         assert!(plan(&runner("cmd = \"x\""), None, &Vars::default(), &Host::Web, home).is_err());
+    }
+
+    #[test]
+    fn an_interpreter_runner_runs_where_its_environment_is() {
+        let r = runner("cmd = \"{python}\"\nargs = [\"-u\", \"{file}\"]");
+        let win: Env = toml::from_str("platform = \"windows\"\npython = 'C:\\m\\python.exe'").unwrap();
+        let wsl: Env = toml::from_str("platform = \"linux\"\npython = \"/m/bin/python\"").unwrap();
+        let vars = Vars { file: Some("/home/me/a.py".into()), ..Vars::default() };
+        let p = plan(&r, Some(&win), &vars, &Host::Wsl { distro: "U".into() }, home).unwrap();
+        assert!(p.windows && p.args.iter().any(|a| a.starts_with("\\\\wsl")), "{p:?}");
+        let vars = Vars { file: Some("C:\\l\\a.py".into()), ..Vars::default() };
+        let p = plan(&r, Some(&wsl), &vars, &Host::Windows, home).unwrap();
+        assert_eq!(p.program, "wsl.exe", "from Windows a WSL environment starts through wsl.exe");
+        assert!(p.args.iter().any(|a| a == "/m/bin/python"), "{p:?}");
     }
 
     #[test]

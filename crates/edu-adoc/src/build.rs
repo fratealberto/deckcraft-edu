@@ -35,6 +35,14 @@ const UP: usize = 3;
 pub const SLIDE_W: f64 = 960.0;
 /// The Markdown element's inner padding, in its type size (see `edu_markdown::layout`).
 const MD_PAD: f64 = 0.3;
+/// The smallest type an element gets, in points: a slide too full to fit at a readable size
+/// keeps this size and its code and Markdown scroll in the show (a long chapter section).
+const MIN_PT: f64 = 8.0;
+/// The largest type an element gets, in points.
+const MAX_PT: f64 = 96.0;
+/// The smallest and largest side an element gets, in points (what the elements accept).
+const MIN_SIDE: f64 = 12.0;
+const MAX_SIDE: f64 = 9_900.0;
 /// Largest SVG read for its size, in bytes.
 const MAX_SVG: u64 = 4 << 20;
 
@@ -105,6 +113,9 @@ pub struct Place {
     pub own: bool,
     /// The environment the lesson's code and programs run in (a logical name, D-095).
     pub env: Option<String>,
+    /// Folders a file not found otherwise is looked for in, by its name (an older copy of the
+    /// course's programs).
+    pub search: Vec<PathBuf>,
 }
 
 impl Place {
@@ -129,6 +140,9 @@ impl Place {
             let Some(up) = dir.parent() else { break };
             tries.push(up.join(name));
             dir = up;
+        }
+        if let Some(file) = Path::new(name).file_name() {
+            tries.extend(self.search.iter().map(|d| d.join(file)));
         }
         let found = tries.into_iter().find(|p| p.is_file())?;
         let rel = relative(&self.deck_dir, &found).to_string_lossy().replace('\\', "/");
@@ -457,8 +471,11 @@ impl Builder<'_> {
         what: &str,
     ) -> Option<&'static str> {
         let k = self.look.k();
-        let size = p.font * k;
-        let r = self.look.pt(p.rect);
+        let size = if p.font.is_finite() { (p.font * k).clamp(MIN_PT, MAX_PT) } else { MIN_PT };
+        let [x, y, w, h] = self.look.pt(p.rect);
+        let side = |v: f64| if v.is_finite() { v.clamp(MIN_SIDE, MAX_SIDE) } else { MIN_SIDE };
+        let at = |v: f64| if v.is_finite() { v } else { 0.0 };
+        let r = [at(x), at(y), side(w), side(h)];
         let theme = if self.look.theme.code_dark { "dark" } else { "light" };
         let place = self.place;
         match item {

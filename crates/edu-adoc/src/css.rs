@@ -40,6 +40,12 @@ impl Len {
         container * self.pct / 100.0 + self.px + canvas_h * self.vh / 100.0 + font * self.em
     }
 
+    /// The length as a `font-size` inside type `parent` pixels high: there a percentage is of
+    /// the parent's type, not of the container's width.
+    pub fn font(&self, canvas_h: f64, parent: f64) -> f64 {
+        Len { pct: 0.0, em: self.em + self.pct / 100.0, ..*self }.of(0.0, canvas_h, parent)
+    }
+
     /// `600`, `600px`, `20%`, `96vh`, `1.5em`, `22pt`, `calc(50% - 60px)`.
     pub fn parse(value: &str) -> Option<Len> {
         let v = value.trim().trim_end_matches("!important").trim();
@@ -503,5 +509,8 @@ mod tests {
         let t = Theme::of(&sheet, (1600.0, 1200.0), true);
         assert_eq!(t.text, [0x65, 0x7b, 0x83]);
         assert!(t.headings[1] > 2.0 && t.font_px == 40.0 && t.paragraph_align.as_deref() == Some("justify"));
+        // `font-size: 50%` is half the parent's type, however wide the box.
+        let half = Len::css("50%").unwrap().font(700.0, 40.0);
+        assert!(half > 0.0 && half < 40.0, "{half}");
     }
 }

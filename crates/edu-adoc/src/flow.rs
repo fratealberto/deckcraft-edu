@@ -145,7 +145,7 @@ impl Ctx<'_> {
             let (x, room) = beside.map_or((inset, inner_w), |f| (f.from, f.to - f.from));
             // An item's own roles set its colour, alignment and size within the box's.
             let look = BoxStyle { color: own.color.or(style.color), align: own.align.clone().or_else(|| style.align.clone()), ..BoxStyle::default() };
-            let font = own.font.map_or(font, |l| l.of(room, self.canvas_h(), font));
+            let font = own.font.map_or(font, |l| l.font(self.canvas_h(), font));
             let (dy, p) = self.item(item, &look, Col { x, y, room, font, fill, scroll: style.scroll || own.scroll });
             if beside.is_none()
                 && let Some(f) = Float::of(item, &p, (inset, inset + inner_w), self.theme.picture_margin)
@@ -342,7 +342,7 @@ pub fn layout(slide: &Slide, extra: Option<&str>, theme: &Theme, sheet: &Sheet, 
             style.align = Some("center".into());
         }
         let scale = style.scale.unwrap_or(1.0);
-        let bfont = style.font.map_or(font, |l| l.of(cw, ch, font)) * scale;
+        let bfont = style.font.map_or(font, |l| l.font(ch, font)) * scale;
         let beside = float.filter(|f| y < f.bottom && !style.inline);
         let (left, free) = beside.map_or((0.0, cw), |f| (f.from, f.to - f.from));
         let width = style.width.map_or(cw, |w| w.of(cw, ch, font) * scale).min(free);

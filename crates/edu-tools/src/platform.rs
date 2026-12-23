@@ -38,11 +38,12 @@ pub enum Host {
 }
 
 impl Host {
-    /// Whether a tool for `platform` can start from here.
+    /// Whether a tool for `platform` can start from here: from Windows a Linux tool starts in
+    /// WSL through `wsl.exe` (D-095), from WSL a Windows tool through interop.
     pub fn runs(&self, platform: Platform) -> bool {
         matches!(
             (self, platform),
-            (Host::Linux | Host::Wsl { .. } | Host::Mac, Platform::Linux) | (Host::Wsl { .. } | Host::Windows, Platform::Windows)
+            (Host::Linux | Host::Wsl { .. } | Host::Mac | Host::Windows, Platform::Linux) | (Host::Wsl { .. } | Host::Windows, Platform::Windows)
         )
     }
 }

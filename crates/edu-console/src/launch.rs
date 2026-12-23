@@ -311,8 +311,10 @@ pub fn plan_for(tools: &Tools, deck_dir: Option<&Path>, data: &LaunchData, code:
         }
         (None, None) => return Err("a launch button needs a program file or a code block".into()),
     };
-    let env_name = data.env.clone().or_else(|| code.map(|c| c.env.clone()).filter(|e| !e.is_empty())).or_else(|| runner.default_env.clone());
-    let env = env_name.as_deref().map(|n| tools.env(n).cloned()).transpose().map_err(|e| e.to_string())?;
+    // The button's or block's environment (a lesson's logical name may be unknown here: then
+    // the runner's own, D-095).
+    let own = data.env.clone().or_else(|| code.map(|c| c.env.clone()).filter(|e| !e.is_empty()));
+    let env = tools.run_env(own.as_deref(), runner.default_env.as_deref()).map_err(|e| e.to_string())?.cloned();
     let text = |p: &Path| p.to_string_lossy().into_owned();
     let vars = Vars { file: Some(text(&file)), deck_dir: deck_dir.map(text), cwd: cwd.as_deref().map(text), ..Vars::default() };
     let mut planned = plan(&runner, env.as_ref(), &vars, &platform::host(), || std::env::var("HOME").ok()).map_err(|e| e.to_string())?;

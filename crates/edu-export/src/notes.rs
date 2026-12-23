@@ -126,7 +126,8 @@ fn block(chunk: &str) -> Block {
 /// `![caption](target)` filling the whole paragraph.
 fn placement(t: &str) -> Option<(String, Target)> {
     let rest = t.strip_prefix("![")?;
-    let close = rest.find("](")?;
+    // The last `](`: a caption may hold brackets and links of its own.
+    let close = rest.rfind("](")?;
     let target = rest[close + 2..].strip_suffix(')')?.trim();
     if target.is_empty() || target.contains(char::is_whitespace) {
         return None;
@@ -214,6 +215,11 @@ mod tests {
         assert!(matches!(blocks[5], Block::Para(t) if t.contains("# not a heading") && t.contains("x = 1")), "one fenced block");
         assert_eq!(blocks[6], &Block::Place { target: Target::File("imgs/a.svg".into()), caption: "Planes".into() });
         assert!(is_book(&parts));
+        let linked = block("![Map [Source [Bob](http://b.com/x) ]](@img#5)");
+        assert!(
+            matches!(&linked, Block::Place { target: Target::Label(l), caption } if l == "img#5" && caption.contains("[Bob](http://b.com/x)")),
+            "{linked:?}"
+        );
     }
 
     #[test]

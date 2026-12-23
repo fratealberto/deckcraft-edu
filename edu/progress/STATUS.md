@@ -20,7 +20,7 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
 - [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [x] B10 chapters → notes (D-098)
 - [x] B11 `course.toml` + `edu.importCourse` · [x] B12 `[aliases]` envs
-- [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
+- [x] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) (D-099) · [ ] B14 panes visual pass + GUI checks of B2/B3
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
 
 **Feedback 2026-12-23 (author)**, one checkpoint each:
@@ -150,12 +150,15 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (Phase 6c):** B1–B12 done. Next is B13 — write
-`~/edu-preview/library/classroom/course.toml` from the survey mapping (newer `chapters/*` lessons,
-plus the older `PerceptionML/Lessons` ones not covered; assets `imgs`, `demo` and the older
-`Demo` folders as `{from, to}`), run `deckcraft-cli run --cmd 'edu.importCourse=…'`, then export a
-book per lesson and the library book; propose `[aliases]` for the author's `tools.toml`
-(not written: it is the user's file). Then B14 (GUI pass + checks of B2/B3/B8).
+**2026-12-23 (Phase 6c):** B1–B13 done. Library: `~/edu-preview/library/classroom` (72 decks,
+2805 slides; `course.toml` from `/tmp/edux/scripts/make_course.py`; rebuild: delete decks, run
+`deckcraft-cli run --cmd 'edu.importCourse={"manifest":".../course.toml","target":".../classroom","attributes":{"mystyle":""}}'`).
+Books in `~/edu-preview/library/classroom-books` (CV_3, CV_4, OS_1 it/en, Drones: html/pdf/docx;
+`02.Vision.html` library book). `edu.libraryOpen` now remembers `classroom`. Proposed aliases for
+the author's tools.toml (not written): opencv = [winmambadevel, wsl_med], keras = [wsl_keras_jax,
+wsl_pytorch39], torch = [wsl_pytorch39], medical = [wsl_med]; tried in `/tmp/edux/xdg`.
+Next: B14 — GUI pass (menus Lesson/Library as Book, Book Language; wheel in show; text size),
+screenshots + access tree; Linux/Windows previews rebuilt (memory: rm old exe first).
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder), env?: environment or logical name (tools.toml [aliases]) its code blocks and launch buttons run in} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder), env?: environment or logical name (tools.toml [aliases]) its code blocks and launch buttons run in, search?: [folder] (a file the lesson names and that is not found beside it is looked for in these folders by its name, and used where it is)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -192,6 +192,8 @@ struct Options {
     assets: Vec<(PathBuf, PathBuf)>,
     /// The environment its code blocks and launch buttons name.
     env: Option<String>,
+    /// Folders files not found beside the lesson are looked for in, by name.
+    search: Vec<PathBuf>,
 }
 
 /// Files and bytes an asset copy takes at most.
@@ -306,6 +308,14 @@ impl Options {
                 Some(w / h)
             }
         };
+        let search: Vec<PathBuf> = match p.get("search") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(PathBuf::from).collect(),
+            Some(_) => return Err(bad(cmd, "`search` must be a list of folders")),
+        };
+        for d in &search {
+            deckcraft_engine::file_access::check_read(&d.to_string_lossy()).map_err(|e| bad(cmd, e))?;
+        }
         let env = p.get("env").and_then(Value::as_str).map(str::trim).filter(|e| !e.is_empty()).map(str::to_string);
         let chapters = match p.get("chapters") {
             None | Some(Value::Null) | Some(Value::Bool(true)) => None,
@@ -320,7 +330,7 @@ impl Options {
             ),
             Some(_) => return Err(bad(cmd, "`chapters` must be true, false or a list of {path, lang}")),
         };
-        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect, chapters, assets: assets(cmd, p)?, env })
+        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect, chapters, assets: assets(cmd, p)?, env, search })
     }
 }
 
@@ -421,7 +431,15 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
     let mut report = build::build(
         s,
         &doc,
-        &Place { lesson_dir, deck_dir: deck_dir.clone(), images, docs: opts.docs.clone(), own: !opts.assets.is_empty(), env: opts.env.clone() },
+        &Place {
+            lesson_dir,
+            deck_dir: deck_dir.clone(),
+            images,
+            docs: opts.docs.clone(),
+            own: !opts.assets.is_empty(),
+            env: opts.env.clone(),
+            search: opts.search.clone(),
+        },
         &look,
     );
     let files = opts.chapters.clone().unwrap_or_else(|| chapters_beside(lesson));
@@ -456,6 +474,9 @@ fn merge_chapters(
 ) -> deckcraft_engine::Result<Vec<Value>> {
     let mut texts: Vec<Vec<(String, String)>> = vec![Vec::new(); report.made.len()];
     let mut answer = Vec::new();
+    // The first chapter's alignment, for a translation with the same sections (whose titles and
+    // pictures may not match the slides as the original's do).
+    let mut first: Option<Vec<usize>> = None;
     for (path, lang) in files {
         deckcraft_engine::file_access::check_read(&path.to_string_lossy()).map_err(|e| bad(cmd, e))?;
         let Some(text) = std::fs::metadata(path).ok().filter(|m| m.len() <= MAX_BYTES).and_then(|_| std::fs::read_to_string(path).ok()) else {
@@ -466,7 +487,7 @@ fn merge_chapters(
         let src = pre::expand(&absolute(path), &text, &configured(&dir, given));
         let cdoc = parse::parse(&src.text);
         let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| dir.join(d));
-        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: None, own: true, env: None };
+        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: None, own: true, env: None, search: Vec::new() };
         let labels = &report.labels;
         let picture = |p: &str, caption: Option<&str>| {
             let caption = caption.unwrap_or_default();
@@ -481,7 +502,11 @@ fn merge_chapters(
         };
         let code = |item: &parse::Item| build::code_text(&place, item);
         let sections = chapter::sections(&cdoc, &picture, &code);
-        let at = chapter::align(&sections, &report.made);
+        let at = match &first {
+            Some(f) if f.len() == sections.len() => f.clone(),
+            _ => chapter::align(&sections, &report.made),
+        };
+        first.get_or_insert_with(|| at.clone());
         for (sec, j) in sections.iter().zip(&at) {
             let Some(slot) = texts.get_mut(*j) else { continue };
             match slot.iter_mut().find(|(l, _)| l == lang) {

@@ -286,7 +286,12 @@ fn run_code_here(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             )
         })?,
     };
-    let env_name = hint.or_else(|| runner.default_env.clone());
+    // An `env` given to this command must exist; the block's or console's own (a lesson's
+    // logical name) may be unknown here: then the runner's (D-095).
+    let env_name = match string(RUN, p, "env")? {
+        Some(n) => Some(n),
+        None => hint.clone().filter(|n| tools.env(n).is_ok()).or_else(|| runner.default_env.clone()).or(hint),
+    };
     let env = env_name.as_deref().map(|n| tools.env(n).cloned()).transpose().map_err(|e| bad(RUN, e))?;
     // The file to run: the block's own file when it shows all of it unchanged, else a copy.
     let whole = code.source.as_ref().is_some_and(|src| src.select == edu_code::source::Select::default());

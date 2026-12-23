@@ -173,7 +173,7 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B10 AsciiDoc import: chapters merged into the notes in book syntax (alignment by pictures and titles; tables, code, formulas, extra pictures as Markdown)
 - [x] B11 `course.toml` + `edu.importCourse` (assets and `pyexe` scripts copied, `library.toml` written) (D-094)
 - [x] B12 `[aliases]` logical environments in `tools.toml` (D-095); deck env per lesson
-- [ ] B13 Build `~/edu-preview/library/classroom` from both folders; docs looked up; sample runs on Linux and Windows (WSL envs through `wsl.exe`)
+- [x] B13 Build `~/edu-preview/library/classroom` from both folders; docs looked up; sample runs on Linux and Windows (WSL envs through `wsl.exe`)
 - [ ] B14 Panes: finish the visual pass (spacing, headings, field widths) across the Edu tabs; screenshots + access tree
 
 ## Phase 7 — Upstream contribution

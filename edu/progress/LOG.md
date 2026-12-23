@@ -1345,3 +1345,17 @@ Entry format:
   deck aliases merged like envs. `edu.importAsciidoc {env}` → code blocks and launch buttons;
   `course.toml` `env` per lesson. Tests: alias resolution per host (unit), course env reaches the
   launch button (edu-app). Refs: F11d, F4b, D-095.
+
+## 2026-12-23 — Phase 6c B13: integrated library built (D-099)
+- `course.toml` (72 lessons: newer `chapters/*` + older lessons not covered, 8 groups) →
+  `~/edu-preview/library/classroom`: 2805 slides, 1 failed step left (a lesson's `pycode` names a
+  function its file lacks), 8 local files missing in both trees. Chapter merges: CV_1–CV_9, OS_1
+  (it + en, en aligned like it), Drones. Books exported (HTML/PDF/Word); Vision library book.
+- Fixes found on the way: `search` folders (`edu.importAsciidoc`, `course.toml`); type/size
+  clamps; `font-size: %`; captions with links (`notes::placement` takes the last `](`);
+  translations reuse the first chapter's alignment when section counts match; one `{python}`
+  runner follows its env's platform; Windows hosts start Linux envs via `wsl.exe`; element env
+  unknown → runner's default_env. Sample run: CV_2 `cv2.__version__` in `wsl_med` (exit 0) and,
+  with the proposed aliases, in `winmambadevel` through interop (exit 0); with the current
+  tools.toml the block's `opencv` falls back to `wsl_keras_jax`, which lacks cv2 (exit 1): aliases
+  needed. Refs: F11d, D-094, D-095, D-099.

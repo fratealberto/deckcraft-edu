@@ -52,6 +52,9 @@ struct Entry {
     /// The environment (or logical name, D-095) its programs run in.
     #[serde(default)]
     env: Option<String>,
+    /// Folders a file the lesson names is looked for in when it is not beside it.
+    #[serde(default)]
+    search: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, serde::Serialize)]
@@ -140,6 +143,9 @@ fn import_course(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         if let Some(ch) = &e.chapters {
             let list: Vec<Value> = ch.iter().map(|c| json!({"path": resolve(&c.path).to_string_lossy(), "lang": c.lang})).collect();
             q["chapters"] = json!(list);
+        }
+        if !e.search.is_empty() {
+            q["search"] = json!(e.search.iter().map(|d| resolve(d).to_string_lossy().into_owned()).collect::<Vec<_>>());
         }
         if let Some(env) = &e.env {
             q["env"] = json!(env);

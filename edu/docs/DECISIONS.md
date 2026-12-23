@@ -1308,7 +1308,9 @@ chapter and no slides gets slides from the chapter.
 Lessons name a logical environment (`opencv`, `keras`, `torch`), set per lesson in `course.toml`.
 `tools.toml` gains `[aliases]`: `opencv = ["winmambadevel", "wsl_med"]` — the first candidate that
 can start on this computer wins (Windows app: a Windows env, else a `platform = "linux"` env run
-through `wsl.exe`; Linux app: a Linux env, else a Windows env through interop). An env name that
+through `wsl.exe`; Linux app: a Linux env, else a Windows env through interop). *Amended in B12:* the
+alias's own order decides among the candidates that can start (from WSL, `winmambadevel` before
+`wsl_med` when listed first: webcam demos need Windows), not the host's platform. An env name that
 is not an alias keeps its meaning; an unknown one falls back to the Default Python (D-087) with a
 note in the console. Nothing runs on import (C5).
 
@@ -1343,3 +1345,22 @@ In the export model a lesson whose notes have headings is "book-driven": the not
 outline, so slides with no chapter text add nothing (no automatic heading, no slide picture).
 The folder import skips chapter files it merges. Block titles above pictures (`.Caption`) are now
 read as the picture's caption (books) instead of bold text before the next paragraph.
+
+## D-099 — Building the integrated library (F11d; B13, 2026-12-23)
+- The older `Demo` folders are large (Ch2 465 MB, Ch4 909 MB, PhD 1.2 GB): they are not copied.
+  Newer lessons copy their own `imgs`/`demo` (small) beside the deck; a file a lesson names but
+  lacks is looked up by name in `search` folders (older `Demo`, every older `imgs`,
+  `Ch4.DesignFramework/Demo/KerasVision`) and used where it is. Older lessons keep pointing at
+  their sources in place (read only).
+- Slides too full for a readable size (chapter files imported as slides): elements keep 8 pt
+  (at most 96 pt) and sides of 12–9900 pt; their Markdown and code scroll in the show.
+  CSS `font-size: 50%` is half the parent's type (was taken as half the box width).
+- One Python runner for all platforms: a runner whose `cmd` is `{python}` runs where its
+  environment is (a Windows env from WSL through interop, a WSL env from Windows through
+  `wsl.exe`); `Host::runs` now lets Windows start Linux tools that way. A code block's or launch
+  button's own env (a lesson's logical name) that this computer can't resolve gives way to the
+  runner's `default_env`; an `env` passed to `edu.run` must exist.
+- Library layout: `00.Setup`, `01.Python`, `02.Vision`, `03.MachineLearning`, `04.DeepLearning`,
+  `05.Backends`, `06.Medicine`, `07.Special`; lessons with several slide files and one chapter
+  (`DL_1`, `DL_2`, `Extra_DL`) import the chapter as its own lesson (`…Capitolo`).
+- Image captions in notes may hold brackets and links: a placement's target is after the last `](`.

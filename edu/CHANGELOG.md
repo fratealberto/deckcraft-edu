@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- One Python runner serves Windows and WSL environments: it runs on the environment's platform
+  (from Windows, WSL environments start through `wsl.exe`). A lesson's environment this computer
+  doesn't know gives way to the runner's own.
 - `tools.toml` `[aliases]`: logical environments (`opencv = ["winmambadevel", "wsl_med"]`) that
   each computer resolves to the first environment it can start; unknown names run on the Default
   Python. Course lessons carry their `env` into code blocks and launch buttons.
@@ -53,6 +56,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   Tab to it and press Enter) to open the web page or mail address in your browser. Only
   `http`, `https` and `mailto` links are active.
 ### Changed
+- AsciiDoc import: crowded slides keep readable type (their text scrolls in the show) and
+  `font-size: 50%` classes are half the surrounding type; captions with links place their picture.
 - **Formulas imported from AsciiDoc lose the stray backslash**: `stem:[\theta]`, `\sum`, `\mu m`
   draw the symbol, and escaped brackets (`\]`) inside `stem:[…]` close matrices as in Asciidoctor.
 - **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the

@@ -547,10 +547,12 @@ fn a_course_manifest_builds_a_self_contained_library() {
     let src = root.join("src/CV_1");
     std::fs::create_dir_all(src.join("demo")).unwrap();
     std::fs::write(src.join("demo/run.py"), "print('hi')\n").unwrap();
-    std::fs::write(src.join("pres.adoc"), "= Light\n\n== Demo\npyexe::demo/run.py[title=Run]\n").unwrap();
+    std::fs::write(src.join("pres.adoc"), "= Light\n\n== Demo\npyexe::demo/run.py[title=Run]\n\npyexe::demo/old.py[title=Old]\n").unwrap();
+    std::fs::create_dir_all(root.join("old/Demo")).unwrap();
+    std::fs::write(root.join("old/Demo/old.py"), "print('old')\n").unwrap();
     std::fs::write(
         root.join("src/course.toml"),
-        "version = 1\n[[lesson]]\nout = \"02.Vision/CV_1.Light\"\nslides = \"CV_1/pres.adoc\"\nassets = [\"demo\"]\nenv = \"opencv\"\n",
+        "version = 1\n[[lesson]]\nout = \"02.Vision/CV_1.Light\"\nslides = \"CV_1/pres.adoc\"\nassets = [\"demo\"]\nenv = \"opencv\"\nsearch = [\"../old/Demo\"]\n",
     )
     .unwrap();
     let before = std::fs::read_dir(&src).unwrap().count();
@@ -564,11 +566,19 @@ fn a_course_manifest_builds_a_self_contained_library() {
     let launch = s
         .execute("file.open", &json!({"path": lib.join("02.Vision/CV_1.Light/CV_1.Light.deckcraft").to_string_lossy()}))
         .and_then(|_| {
-            s.doc()
-                .map(|d| d.doc.slides.iter().flat_map(|x| &x.shapes).filter_map(|x| element::read(x).ok().flatten()).find(|e| e.kind == "edu.launch"))
+            s.doc().map(|d| {
+                d.doc
+                    .slides
+                    .iter()
+                    .flat_map(|x| &x.shapes)
+                    .filter_map(|x| element::read(x).ok().flatten())
+                    .filter(|e| e.kind == "edu.launch")
+                    .collect::<Vec<_>>()
+            })
         })
-        .unwrap()
         .unwrap();
+    assert!(launch[1].data["file"].as_str().unwrap().ends_with("old/Demo/old.py"), "a program found in a search folder is used where it is");
+    let launch = &launch[0];
     assert_eq!(launch.data["file"], "demo/run.py", "the button runs the library's copy");
     assert_eq!(launch.data["env"], "opencv", "the lesson's logical environment");
     assert_eq!(std::fs::read_dir(&src).unwrap().count(), before, "nothing written into the sources");
