@@ -141,7 +141,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec(
             UPDATE,
             "Update Console",
-            "{id: console id, source?: code block id it runs (same slide), runner?, env?, size?: pt, font?, rect?: [x,y,w,h] (default: the shape's size)} → {id}",
+            "{id: console id, source?: code block id it runs (same slide), runner?, env?, size?: pt, font?, rect?: [x,y,w,h] (default: the shape's size), back?: lines the window is scrolled up from the last ones (0: the last; a new run resets it)} → {id}",
             has_slide,
             update,
             true,
@@ -471,6 +471,7 @@ fn output(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
         let mut data: ConsoleData = serde_json::from_value(data).map_err(|e| bad(OUTPUT, e))?;
         data.output = lines.clone();
         data.trim();
+        data.back = 0;
         data.status = status.clone();
         data.error_line = error_line(&snap, l.first_line);
         data.code_hash = data.error_line.map(|_| l.code_hash.clone());
@@ -528,6 +529,10 @@ fn update(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
     }
     if let Some(size) = p.get("size").filter(|v| !v.is_null()) {
         data.size_pt = Some(size.as_f64().ok_or_else(|| bad(UPDATE, "`size` must be a number"))?);
+    }
+    if let Some(back) = p.get("back").filter(|v| !v.is_null()) {
+        let back = back.as_u64().and_then(|b| usize::try_from(b).ok()).ok_or_else(|| bad(UPDATE, "`back` must be a number of lines"))?;
+        data.back = back.min(data.output.len() + 1);
     }
     let mut xfrm = shape.xfrm.unwrap_or_default();
     if let Some(r) = p.get("rect").filter(|v| !v.is_null()) {

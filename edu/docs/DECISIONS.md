@@ -1391,3 +1391,17 @@ read as the picture's caption (books) instead of bold text before the next parag
   they can run over pages; the slide's picture of a code block is no longer used there.
 - HTML colours the notes' fenced code as the slides do; Word colours every code line (the
   highlighter's spans become coloured runs on the `Code` paragraphs `craft-markdown` makes).
+
+## D-103 — Show buttons, console scrollback, Lessons tree (UX; author 2026-12-23b)
+- Show: left of a block's (or console's) ▶, a ■ Stop while its run lives and an environment
+  pill that lists the user's `tools.toml` environments; the choice holds for that block until
+  the show ends and goes to `edu.run {env}` (the deck is not changed). A console closed in the
+  show (hidden) loses its buttons and its scroll bar.
+- Consoles keep the last N lines of a run (Settings ▸ Console Lines Kept: 100/200/500/1000/2000,
+  default 200, in `look.json`); files may hold up to 2000 lines / 256 KB. `ConsoleData.back`
+  (lines scrolled up from the end; a new run resets it) is set by the scroll bar through
+  `edu.updateConsole {back}`.
+- Lessons pane: craft `List` in tree mode (folders closed until opened or while finding;
+  chapters as section rows). Double click / Enter on a presentation opens its first slide; a
+  click on a slide goes there. The same tree is a section of the Home page / start screen
+  through a new S5 hook `Extension::home`.

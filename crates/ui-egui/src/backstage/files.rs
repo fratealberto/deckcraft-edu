@@ -201,6 +201,9 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
     });
     // Plain page headings, as the New page's, with the link to the rest at their end.
     let heading = |title: &'static str| Section::fixed(tl!(title)).strength(HeaderStrength::Heading).quiet_header();
+    if crate::extensions::home(app, ui) {
+        out.close = true; // EDU-SEAM(S5): extension sections of the start screen
+    }
     heading("New")
         .controls(|ui, _| {
             if clicked(&Link::new(tl!("More themes")).show(ui)) {

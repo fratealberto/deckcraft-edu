@@ -1,10 +1,13 @@
 //! # library_pane — the Lessons pane: a course folder as a tree of presentations (L3, D-091)
 //!
 //! ## What it does
-//! The user gives the course folder once (remembered). The pane lists its presentations folder by
-//! folder; **Find** narrows the list by name as you type, and **Search Slides** also finds slide
-//! titles in every presentation. Opening a presentation's row shows its chapters and slides; a
-//! slide's row opens the presentation there (or brings it forward when it is open). Everything
+//! The user gives the course folder once (remembered). The pane shows its presentations as a
+//! compact tree, folder by folder (folders start closed; **Find** narrows the tree by name as you
+//! type and opens it, and **Search Slides** also finds slide titles in every presentation).
+//! A presentation's disclosure shows its chapters and slides; a double click (or Enter) on a
+//! presentation opens it at its first slide, and a click on a slide opens the presentation there
+//! (or brings it forward when it is open). The same tree is a section of the Home page, so a
+//! lesson opens from the start screen too (seam S5 `home`). Everything
 //! goes through `edu.libraryOpen`, `edu.libraryContents`, `edu.librarySearch` and
 //! `edu.libraryGoTo`, so an agent can do the same.
 //!
@@ -18,13 +21,19 @@
 //! ## Upstream touch points
 //! `SlideApp::run` (commands), `view.pane`.
 
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+
+use craft::behavior::{DisplayOrder, ItemSource};
 use craft::i18n::Word;
 use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
 use craft::ui::display::{Shade, Text};
 use craft::ui::form::Field;
 use craft::ui::layout_components::Row;
+use craft::ui::list::{List, ListRow};
 use craft::ui::text::TextField;
+use deckcraft_ui_egui::icons::Icon;
 use deckcraft_ui_egui::{SlideApp, tl};
 use egui::Ui;
 use serde_json::{Value, json};
@@ -43,12 +52,66 @@ struct Draft {
     find: String,
     /// The last slide search: its words and answer.
     searched: Option<(String, Result<Value, String>)>,
-    /// The presentation whose contents are shown, and their answer.
-    open: Option<(String, Result<Value, String>)>,
+    /// Folders shown open.
+    folders: BTreeSet<String>,
+    /// Presentations shown open, with their contents (`edu.libraryContents`).
+    open: BTreeMap<String, Result<Value, String>>,
 }
+
+/// A row of the tree.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Key {
+    Folder(String),
+    Deck(String),
+    /// A chapter's title inside a presentation: (path, chapter).
+    Chapter(String, usize),
+    /// A slide: (path, index).
+    Slide(String, u64),
+    /// The contents that could not be read.
+    Error(String),
+}
+
+/// The tree's rows in order, each with its depth, label and whether it is open (`Some` for a group).
+struct Rows {
+    rows: Vec<(Key, usize, String, Option<bool>)>,
+}
+
+impl DisplayOrder<Key> for Rows {
+    fn len(&self) -> usize {
+        self.rows.len()
+    }
+    fn key(&self, at: usize) -> Key {
+        self.rows.get(at).map_or(Key::Error(String::new()), |r| r.0.clone())
+    }
+    fn depth(&self, at: usize) -> usize {
+        self.rows.get(at).map_or(0, |r| r.1)
+    }
+    fn has_children(&self, at: usize) -> bool {
+        self.rows.get(at).is_some_and(|r| r.3.is_some())
+    }
+    fn open(&self, at: usize) -> bool {
+        self.rows.get(at).is_some_and(|r| r.3 == Some(true))
+    }
+    fn is_section(&self, at: usize) -> bool {
+        self.rows.get(at).is_some_and(|r| matches!(r.0, Key::Chapter(..)))
+    }
+    fn text(&self, at: usize) -> Option<Cow<'_, str>> {
+        self.rows.get(at).map(|r| Cow::Borrowed(r.2.as_str()))
+    }
+}
+
+impl ItemSource<Key> for Rows {}
 
 fn s(v: &Value, key: &str) -> String {
     v.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+}
+
+/// The Home page's (and start screen's) Lessons section: the same tree as the pane.
+pub(crate) fn home(app: &mut SlideApp, ui: &mut Ui) {
+    let _ = craft::ui::sections::Section::fixed(tl!("Lessons"))
+        .strength(craft::ui::sections::HeaderStrength::Heading)
+        .quiet_header()
+        .show(ui, |ui, _| body(app, ui));
 }
 
 pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
@@ -68,7 +131,7 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             if Button::new(tl!("Open")).show(ui).clicked() {
                 d.library = Some(app.run("edu.libraryOpen", json!({"root": d.root.trim()})).map_err(|e| e.to_string()));
                 d.searched = None;
-                d.open = None;
+                d.open.clear();
             }
         });
     });
@@ -116,49 +179,109 @@ pub(crate) fn body(app: &mut SlideApp, ui: &mut Ui) {
             }
         }
     }
-    let mut folder = None;
+    // While finding, every folder shows its matches.
+    let finding = !words.is_empty();
+    let mut rows = Vec::new();
+    let mut folder: Option<String> = None;
     for deck in shown {
         let f = s(deck, "folder");
+        let folder_open = finding || d.folders.contains(&f);
         if folder.as_ref() != Some(&f) {
             let caption = if f.is_empty() { tl!("Course folder").to_string() } else { f.clone() };
-            Text::new(caption).role(craft::ui::style::TypeRole::SectionCaption).show(ui);
+            rows.push((Key::Folder(f.clone()), 0, caption, Some(folder_open)));
             folder = Some(f);
         }
-        let path = s(deck, "path");
-        let open = d.open.as_ref().is_some_and(|(p, _)| *p == path);
-        let label = format!("{} {}", if open { "▾" } else { "▸" }, s(deck, "name"));
-        if Button::new(label).sizing(Sizing::FillWidth).show(ui).clicked() {
-            d.open = if open { None } else { Some((path.clone(), app.run("edu.libraryContents", json!({"path": path})).map_err(|e| e.to_string()))) };
+        if !folder_open {
+            continue;
         }
-        if let Some((_, answer)) = d.open.clone().filter(|(p, _)| *p == path) {
-            contents(app, ui, &path, answer);
+        let path = s(deck, "path");
+        let contents = d.open.get(&path);
+        rows.push((Key::Deck(path.clone()), 1, s(deck, "name"), Some(contents.is_some())));
+        match contents {
+            Some(Ok(lesson)) => {
+                let chapters = lesson["chapters"].as_array().cloned().unwrap_or_default();
+                let titled = chapters.len() > 1;
+                for (c, chapter) in chapters.iter().enumerate() {
+                    if titled {
+                        rows.push((Key::Chapter(path.clone(), c), 2, s(chapter, "title"), None));
+                    }
+                    for slide in chapter["slides"].as_array().into_iter().flatten() {
+                        let index = slide["index"].as_u64().unwrap_or(0);
+                        let hidden = if slide["hidden"].as_bool() == Some(true) { format!(" ({})", tl!("hidden")) } else { String::new() };
+                        rows.push((Key::Slide(path.clone(), index), 2, format!("{} · {}{hidden}", index + 1, s(slide, "title")), None));
+                    }
+                }
+            }
+            Some(Err(e)) => rows.push((Key::Error(path.clone()), 2, e.clone(), None)),
+            None => {}
+        }
+    }
+    let source = Rows { rows };
+    let out = List::<Key>::new(Word::plain(tl!("Lessons")))
+        .tree(true)
+        .select(SelectMode::Single)
+        .natural_height(true)
+        .sizing(Sizing::FillWidth)
+        .header(false)
+        .show_items(ui, &source, &mut |k, item| {
+            let (_, depth, label, open) = source.rows.get(item.at).cloned().unwrap_or((k.clone(), 0, String::new(), None));
+            let row = match k {
+                Key::Folder(_) => ListRow::new(label).icon(if open == Some(true) { Icon::OpenFolder } else { Icon::Folder }.id().into()),
+                Key::Deck(_) => ListRow::new(label).icon(Icon::Slide.id().into()),
+                Key::Chapter(..) => ListRow::new(label).section_heading(),
+                Key::Slide(..) | Key::Error(_) => ListRow::new(label),
+            };
+            let row = row.depth(depth);
+            match open {
+                Some(o) => row.group(o),
+                None => row,
+            }
+        });
+    for event in out.events {
+        match event {
+            CollectionEvent::Open(change) => toggle(app, &mut d, &change.key, change.open),
+            // A double click or Enter: a presentation opens at its first slide, a slide there.
+            CollectionEvent::Activate(Key::Deck(path)) => go(app, &path, 0),
+            CollectionEvent::Activate(Key::Slide(path, index)) => go(app, &path, index),
+            CollectionEvent::Activate(k @ Key::Folder(_)) => {
+                let open = matches!(&k, Key::Folder(f) if d.folders.contains(f));
+                toggle(app, &mut d, &k, !open);
+            }
+            // A click on a slide goes there, as before.
+            CollectionEvent::Picked { key: Key::Slide(path, index), .. } => go(app, &path, index),
+            CollectionEvent::Selection {
+                change: craft::behavior::SelectionChange::Set(keys), by: craft::ui::contract::LeadSource::Pointer, ..
+            } => {
+                if let Some(Key::Slide(path, index)) = keys.last() {
+                    go(app, path, *index);
+                }
+            }
+            _ => {}
         }
     }
     ui.data_mut(|m| m.insert_temp(key, d));
 }
 
-/// One presentation's chapters and slides, each slide a row that goes there.
-fn contents(app: &mut SlideApp, ui: &mut Ui, path: &str, answer: Result<Value, String>) {
-    let lesson = match answer {
-        Ok(v) => v,
-        Err(e) => {
-            Text::new(e).shade(Shade::Muted).show(ui);
-            return;
-        }
-    };
-    ui.indent(("edu.library.contents", path), |ui| {
-        for chapter in lesson["chapters"].as_array().into_iter().flatten() {
-            Text::new(s(chapter, "title")).shade(Shade::Muted).show(ui);
-            for slide in chapter["slides"].as_array().into_iter().flatten() {
-                let index = slide["index"].as_u64().unwrap_or(0);
-                let hidden = if slide["hidden"].as_bool() == Some(true) { format!(" ({})", tl!("hidden")) } else { String::new() };
-                let label = format!("{} · {}{hidden}", index + 1, s(slide, "title"));
-                if Button::new(label).sizing(Sizing::FillWidth).show(ui).clicked() {
-                    go(app, path, index);
-                }
+/// Open or close a folder or a presentation (reading its contents when it opens).
+fn toggle(app: &mut SlideApp, d: &mut Draft, key: &Key, open: bool) {
+    match key {
+        Key::Folder(f) => {
+            if open {
+                d.folders.insert(f.clone());
+            } else {
+                d.folders.remove(f);
             }
         }
-    });
+        Key::Deck(path) => {
+            if open {
+                let answer = app.run("edu.libraryContents", json!({"path": path})).map_err(|e| e.to_string());
+                d.open.insert(path.clone(), answer);
+            } else {
+                d.open.remove(path);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// The slides and presentations a search found.

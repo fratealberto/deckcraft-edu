@@ -1385,3 +1385,11 @@ Entry format:
   `Tools::docs_envs`, import tries envs until one has the module, memo per module.
 - Tests: edu-math (LaTeX in AsciiMath), edu-adoc (stem positional), edu-tools (docs order),
   edu-export docx (coloured code), edu-app (long listing over pages). Refs: F7a, F7d, F15.
+
+## 2026-12-23 — B18–B19: show buttons, console scrollback, Lessons tree (D-103)
+- show_code: Stop and environment pill beside ▶; hidden consoles skipped (badges and scroll bar).
+  edu-console: `kept_lines` setting, `back` scroll, `window()`; scroll.rs handles consoles.
+  library_pane: craft `List` tree; seam S5 `home` (backstage Home section).
+- GUI-checked (WSLg, port 7991): Home shows the Lessons tree; folders/decks expand; double click
+  opened CV_3 at slide 1 and closed Home; show slide 10: env menu listed 6 envs without turning
+  the slide, run in wsl_med, console with scroll bar; Close removed the buttons (bar fix after).

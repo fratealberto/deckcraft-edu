@@ -1,8 +1,9 @@
 //! # scroll — scroll bars on long code, Markdown and documentation (F7b, UX24, D-072)
 //!
 //! ## What it does
-//! A code block, Markdown text or documentation page longer than its window gets a bar on its
-//! right edge: the thumb's size is the share shown, its place the position.
+//! A code block, Markdown text, documentation page or console longer than its window gets a bar on
+//! its right edge: the thumb's size is the share shown, its place the position. A console keeps
+//! the last lines of its run (Settings ▸ Console Lines Kept), and scrolls back through them.
 //! - **Editor**: on the selected element; drag the thumb, click the track to page, or turn the
 //!   wheel over the bar. The position is saved (`edu.updateCode {first_line}`,
 //!   `edu.updateMarkdown {scroll_pt}`), one undo step per move.
@@ -57,6 +58,8 @@ struct Extent {
     window: f64,
     content: f64,
     code: bool,
+    /// A console: scrolled by lines, saved as lines from the end.
+    console: bool,
 }
 
 #[derive(Default)]
@@ -88,6 +91,8 @@ struct Move {
     id: u32,
     code: bool,
     pos: f64,
+    /// A console's, and its largest position (the last lines).
+    console: Option<f64>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -110,7 +115,14 @@ fn extent(doc: &Presentation, cx: &Context, shape: &Shape) -> Option<Extent> {
             window: l.visible as f64,
             content: l.total as f64,
             code: true,
+            console: false,
         });
+    }
+    if e.kind == edu_console::kind::KIND {
+        let data: edu_console::kind::ConsoleData = serde_json::from_value(e.data).ok()?;
+        let (total, fit, first) = edu_console::kind::window(&data);
+        let max = total.saturating_sub(fit) as f64;
+        return (max > 0.0).then_some(Extent { pos: first as f64, max, window: fit as f64, content: total as f64, code: true, console: true });
     }
     if e.kind != edu_markdown::kind::KIND && e.kind != edu_markdown::kind::DOCS_KIND {
         return None;
@@ -142,12 +154,14 @@ fn extent(doc: &Presentation, cx: &Context, shape: &Shape) -> Option<Extent> {
 /// `Extent` is built only when there is a range, since `clamp` panics on a negative `max`.
 fn text_extent(scroll: f64, window: f64, content: f64) -> Option<Extent> {
     let max = content - window;
-    (max >= 1.0).then(|| Extent { pos: scroll.clamp(0.0, max), max, window, content, code: false })
+    (max >= 1.0).then(|| Extent { pos: scroll.clamp(0.0, max), max, window, content, code: false, console: false })
 }
 
 /// The command and parameters that save position `pos` of element `id`.
 fn command(m: &Move) -> (&'static str, Value) {
-    if m.code {
+    if let Some(max) = m.console {
+        ("edu.updateConsole", json!({"id": m.id, "back": (max - m.pos).round().max(0.0) as u64}))
+    } else if m.code {
         ("edu.updateCode", json!({"id": m.id, "first_line": m.pos.round() as u64 + 1}))
     } else {
         ("edu.updateMarkdown", json!({"id": m.id, "scroll_pt": m.pos}))
@@ -262,7 +276,7 @@ pub(crate) fn canvas(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace) {
         due
     });
     if let Some(pos) = due {
-        let (cmd, params) = command(&Move { uid, slide, id, code: e.code, pos });
+        let (cmd, params) = command(&Move { uid, slide, id, code: e.code, pos, console: e.console.then_some(e.max) });
         if let Err(err) = app.run(cmd, params) {
             app.set_status(err);
         }
@@ -304,7 +318,8 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             }
         }
         let a = timeline.state_ordered(shape.id, None, f.state.step, 0.0, &plays, &stamps);
-        let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0) else { continue };
+        // A console closed in the show is hidden: no bar on it.
+        let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0 && !shape.hidden) else { continue };
         let Some(mut e) = extent(f.doc, &cx, shape) else { continue };
         let id = shape.id.0;
         if let Some(m) = with(|s| s.queue.iter().find(|q| q.uid == f.doc_uid && q.id == id).copied()) {
@@ -316,7 +331,7 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         let rect = Rect::from_points(&corners);
         // The bar takes the focus (Tab); a code block's "Edit code" button lets the keys scroll too.
         let bar_focus = bar_id((f.doc_uid, id));
-        let focus = [bar_focus, if e.code { crate::show_code::target_id(f.doc_uid, id) } else { bar_focus }];
+        let focus = [bar_focus, if e.code && !e.console { crate::show_code::target_id(f.doc_uid, id) } else { bar_focus }];
         let name = format!("{} {}", tl!("Scroll"), crate::labels::label_of(shape));
         let mut moved = bar(ui, rect, &e, (f.doc_uid, id), rect, &name);
         let focused = ui.ctx().memory(|m| focus.iter().any(|f| m.has_focus(*f)));
@@ -329,7 +344,7 @@ pub(crate) fn show_overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         }
         shown.push((id, rect, focus));
         if let Some(pos) = moved.filter(|p| (p - e.pos).abs() > 1e-3) {
-            let m = Move { uid: f.doc_uid, slide: f.state.slide, id, code: e.code, pos };
+            let m = Move { uid: f.doc_uid, slide: f.state.slide, id, code: e.code, pos, console: e.console.then_some(e.max) };
             with(|s| {
                 s.queue.retain(|q| !(q.uid == m.uid && q.id == m.id));
                 s.queue.push(m);

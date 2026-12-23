@@ -6,6 +6,10 @@
 //! as in the editor. **Done** (or Esc) applies the text and closes the field. Leaving the slide
 //! applies it too.
 //!
+//! Beside a block's ▶ (and a console's), a ■ stops its run while it runs, and a pill names the
+//! environment the next run uses: a click lists the environments of `tools.toml` to run in
+//! instead, for the rest of the show (the deck is not changed).
+//!
 //! Show edits are temporary: when the show ends, every block changed in it gets its text back at
 //! once, and a bar offers **Keep the Changes**, which puts the show's text back in. So a deck saved
 //! without an answer keeps the original code. Console output and figures stay, as after any run.
@@ -31,7 +35,8 @@ use craft::i18n::Word;
 use craft::theme::variant::Tone;
 use craft::ui::buttons::Button;
 use craft::ui::canvas::CanvasSpace;
-use craft::ui::contract::{Bind, Politeness, Props as _, Show as _};
+use craft::ui::contract::{Bind, Politeness, Props as _, Show as _, ShowContainer as _, Trigger};
+use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::notices::{Notice, NoticeAction, NoticeLayout};
 use craft::ui::runtime::focus::FocusRequest;
 use craft::ui::text::TextField;
@@ -66,6 +71,8 @@ struct Op {
     id: u32,
     text: Option<String>,
     run: bool,
+    /// The environment chosen in the show for this run.
+    env: Option<String>,
 }
 
 /// A block changed in the show: its slide, its text before the show, its text now.
@@ -83,6 +90,8 @@ struct State {
     showing: Option<u64>,
     /// A failed run to tell the presenter: block and message, until the time given.
     notice: Option<(u32, String, Option<f64>)>,
+    /// Environments chosen in the show, by (document, code block).
+    envs: BTreeMap<(u64, u32), String>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -96,7 +105,8 @@ fn state() -> MutexGuard<'static, Option<State>> {
 /// Run `id` once the deck's tools are accepted (the console's trust request).
 pub(crate) fn run_later(uid: u64, slide: usize, id: u32) {
     if let Some(s) = state().as_mut() {
-        s.queue.push(Op { uid, slide, id, text: None, run: true });
+        let env = s.envs.get(&(uid, id)).cloned();
+        s.queue.push(Op { uid, slide, id, text: None, run: true, env });
     }
 }
 
@@ -120,7 +130,8 @@ fn screen_rect(view: &CanvasView, x: deckcraft_engine::model::Xfrm) -> Rect {
 fn close(s: &mut State, e: &Edit, run: bool) {
     let text = (e.text != e.opened).then(|| e.text.clone());
     if text.is_some() || run {
-        s.queue.push(Op { uid: e.uid, slide: e.slide, id: e.id, text, run });
+        let env = s.envs.get(&(e.uid, e.id)).cloned();
+        s.queue.push(Op { uid: e.uid, slide: e.slide, id: e.id, text, run, env });
     }
 }
 
@@ -147,15 +158,24 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             continue;
         }
         let a = timeline.state_ordered(shape.id, None, f.state.step, 0.0, &plays, &stamps);
-        let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0) else { continue };
+        // A console closed in the show is hidden: no buttons on it.
+        let Some(x) = shape.xfrm.filter(|_| a.visible && a.opacity > 0.0 && !shape.hidden) else { continue };
         let rect = screen_rect(view, x);
         let id = shape.id.0;
         let label = crate::labels::label_of(shape);
         let Some(data) = data else {
             // A console runs its block again (UX23).
+            let block = element::read(shape)
+                .ok()
+                .flatten()
+                .and_then(|e| serde_json::from_value::<edu_console::kind::ConsoleData>(e.data).ok())
+                .map_or(id, |c| c.source);
+            let live = edu_console::running(f.doc_uid).into_iter().find(|r| r.console == id).map(|r| r.run);
             if run_badge(ui, rect, (f.doc_uid, id), &format!("{} {label}", tl!("Run again"))) {
-                s.queue.push(Op { uid: f.doc_uid, slide: f.state.slide, id, text: None, run: true });
+                let env = s.envs.get(&(f.doc_uid, block)).cloned();
+                s.queue.push(Op { uid: f.doc_uid, slide: f.state.slide, id, text: None, run: true, env });
             }
+            side_badges(ui, s, rect, (f.doc_uid, id), block, &label, live);
             paint_notice(ui, s, id, rect, now);
             continue;
         };
@@ -197,8 +217,13 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
                 });
             }
             // Its own button, on top of the block: runs without opening the field (UX23).
-            if runnable(&data) && run_badge(ui, rect, (f.doc_uid, id), &format!("{} {label}", tl!("Run"))) {
-                s.queue.push(Op { uid: f.doc_uid, slide: f.state.slide, id, text: None, run: true });
+            if runnable(&data) {
+                if run_badge(ui, rect, (f.doc_uid, id), &format!("{} {label}", tl!("Run"))) {
+                    let env = s.envs.get(&(f.doc_uid, id)).cloned();
+                    s.queue.push(Op { uid: f.doc_uid, slide: f.state.slide, id, text: None, run: true, env });
+                }
+                let live = edu_console::running(f.doc_uid).into_iter().find(|r| r.block == id).map(|r| r.run);
+                side_badges(ui, s, rect, (f.doc_uid, id), id, &label, live);
             }
         }
         paint_notice(ui, s, id, rect, now);
@@ -247,13 +272,88 @@ fn runnable(data: &CodeData) -> bool {
     !matches!(data.language.as_str(), "" | "text" | "plain" | "plaintext")
 }
 
+/// The side of the badges on an element `rect` on screen.
+fn badge_side(rect: Rect) -> f32 {
+    (rect.height() * 0.12).clamp(28.0, 44.0)
+}
+
+/// The ■ Stop badge left of the ▶ (while `live` runs) and the environment pill left of both, on
+/// the element at `rect`, for code block `block`.
+fn side_badges(ui: &mut Ui, s: &mut State, rect: Rect, salt: (u64, u32), block: u32, label: &str, live: Option<u64>) {
+    if rect.width() < 60.0 {
+        return;
+    }
+    let side = badge_side(rect);
+    let mut right = rect.max.x - side - 8.0 - 6.0;
+    if let Some(run) = live {
+        let at = Rect::from_min_size(egui::pos2(right - side, rect.min.y + 8.0), vec2(side, side));
+        if badge(ui, at, ("edu.show.code.stop", salt), &format!("{} {label}", tl!("Stop")), Glyph::Stop) {
+            edu_tools::run::stop(run);
+        }
+        right = at.min.x - 6.0;
+    }
+    let chosen = s.envs.get(&(salt.0, block)).cloned();
+    let text = chosen.clone().unwrap_or_else(|| tl!("Environment").to_string());
+    let font = egui::FontId::proportional(side * 0.42);
+    let [r, g, b] = edu_console::launch::FACE;
+    let [lr, lg, lb] = edu_console::launch::LABEL;
+    let ink = egui::Color32::from_rgb(lr, lg, lb);
+    let galley = ui.painter().layout_no_wrap(format!("{text} ▾"), font, ink);
+    let w = (galley.size().x + side * 0.7).min(rect.width() * 0.5);
+    let at = Rect::from_min_size(egui::pos2(right - w, rect.min.y + 8.0), vec2(w, side));
+    let response = ui.interact(at, egui::Id::unique("edu.show.code.env").with(salt), egui::Sense::click());
+    let name = format!("{} {label}: {text}", tl!("Run in Environment"));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, &name));
+    let face = egui::Color32::from_rgb(r, g, b);
+    let face = if response.hovered() { face.gamma_multiply(1.2) } else { face };
+    let painter = ui.painter();
+    painter.rect_filled(at, side / 2.0, face);
+    painter.with_clip_rect(at.shrink(4.0)).galley(egui::pos2(at.min.x + side * 0.35, at.center().y - galley.size().y / 2.0), galley, ink);
+    if response.has_focus() {
+        painter.rect_stroke(at.expand(3.0), side / 2.0, egui::Stroke::new(3.0, ui.visuals().selection.bg_fill), egui::StrokeKind::Outside);
+    }
+    if response.hovered() {
+        response.clone().on_hover_text(tl!("The environment the next run uses, for this show"));
+    }
+    Menu::new(tl!("Run in Environment")).opened_by(&response, Trigger::Click).show(ui, |ui, cx| {
+        if MenuItem::new(Word::plain(tl!("As the Block Says"))).radio_mark(chosen.is_none()).show(ui).response.clicked() {
+            s.envs.remove(&(salt.0, block));
+            cx.request_close();
+        }
+        let tools = edu_tools::config::load().map(|t| t.envs).unwrap_or_default();
+        if tools.is_empty() {
+            MenuItem::new(Word::plain(tl!("tools.toml lists no environment"))).enabled(false).show(ui);
+        }
+        for (env, e) in tools {
+            let shown = if e.label.is_empty() { env.clone() } else { format!("{env} — {}", e.label) };
+            if MenuItem::new(shown).radio_mark(chosen.as_deref() == Some(env.as_str())).show(ui).response.clicked() {
+                s.envs.insert((salt.0, block), env);
+                cx.request_close();
+            }
+        }
+    });
+}
+
+/// What a round badge shows.
+#[derive(Clone, Copy)]
+enum Glyph {
+    Play,
+    Stop,
+}
+
 /// A ▶ button inside the element's top-right corner, named `name`, in the launch buttons' colours
 /// so it reads on any slide; true when clicked, or on Enter while it has the focus.
 pub(crate) fn run_badge(ui: &mut Ui, rect: Rect, salt: (u64, u32), name: &str) -> bool {
     // A small rect is the button itself; a large one is the element it sits in.
-    let side = if rect.width() < 60.0 { rect.width() } else { (rect.height() * 0.12).clamp(28.0, 44.0) };
+    let side = if rect.width() < 60.0 { rect.width() } else { badge_side(rect) };
     let at = if rect.width() < 60.0 { rect } else { Rect::from_min_size(egui::pos2(rect.max.x - side - 8.0, rect.min.y + 8.0), vec2(side, side)) };
-    let response = ui.interact(at, egui::Id::unique("edu.show.code.badge").with(salt), egui::Sense::click());
+    badge(ui, at, ("edu.show.code.badge", salt), name, Glyph::Play)
+}
+
+/// A round badge at `at` showing `glyph`; true when clicked, or on Enter while it has the focus.
+fn badge(ui: &mut Ui, at: Rect, salt: (&str, (u64, u32)), name: &str, glyph: Glyph) -> bool {
+    let side = at.width();
+    let response = ui.interact(at, egui::Id::unique(salt.0).with(salt.1), egui::Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let [r, g, b] = edu_console::launch::FACE;
     let [lr, lg, lb] = edu_console::launch::LABEL;
@@ -263,8 +363,16 @@ pub(crate) fn run_badge(ui: &mut Ui, rect: Rect, salt: (u64, u32), name: &str) -
     painter.circle_filled(at.center(), side / 2.0, face);
     let c = at.center();
     let t = side * 0.22;
-    let tri = vec![egui::pos2(c.x - t * 0.8, c.y - t), egui::pos2(c.x - t * 0.8, c.y + t), egui::pos2(c.x + t, c.y)];
-    painter.add(egui::Shape::convex_polygon(tri, egui::Color32::from_rgb(lr, lg, lb), egui::Stroke::NONE));
+    let ink = egui::Color32::from_rgb(lr, lg, lb);
+    match glyph {
+        Glyph::Play => {
+            let tri = vec![egui::pos2(c.x - t * 0.8, c.y - t), egui::pos2(c.x - t * 0.8, c.y + t), egui::pos2(c.x + t, c.y)];
+            painter.add(egui::Shape::convex_polygon(tri, ink, egui::Stroke::NONE));
+        }
+        Glyph::Stop => {
+            painter.rect_filled(Rect::from_center_size(c, vec2(t * 1.7, t * 1.7)), 2.0, ink);
+        }
+    }
     if response.has_focus() {
         painter.circle_stroke(at.center(), side / 2.0 + 3.0, egui::Stroke::new(3.0, ui.visuals().selection.bg_fill));
     }
@@ -326,6 +434,7 @@ pub(crate) fn frame(app: &mut SlideApp) {
             }
             (Some(was), false) => {
                 s.showing = None;
+                s.envs.clear();
                 // Code runs live until the show ends (D-073).
                 crate::programs::stop_code_runs(was);
                 if let Some(e) = s.edit.take() {
@@ -362,8 +471,12 @@ fn apply(app: &mut SlideApp, op: Op) {
             changed.insert(op.id, (op.slide, original, text.clone()));
         }
     }
+    let params = match &op.env {
+        Some(env) => json!({"id": op.id, "env": env}),
+        None => json!({"id": op.id}),
+    };
     if op.run
-        && let Err(e) = app.session.execute("edu.run", &json!({"id": op.id}))
+        && let Err(e) = app.session.execute("edu.run", &params)
     {
         let pending = app.session.active().map(|d| edu_console::deck_tools::pending(d.uid, &d.doc)).unwrap_or_default();
         if pending.is_empty() {

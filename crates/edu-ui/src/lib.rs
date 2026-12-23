@@ -85,6 +85,7 @@ static EXTENSION: Extension = Extension {
     show_bar: Some(show_bar),
     leave: Some(console::leave),
     root: Some(look::root),
+    home: Some(library_pane::home),
 };
 
 fn show_bar(ui: &mut egui::Ui) {

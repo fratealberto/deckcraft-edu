@@ -38,17 +38,32 @@ const FILES: [&str; 5] = [
 static EDU_THEMES: LazyLock<Vec<Arc<ThemeDef>>> =
     LazyLock::new(|| FILES.iter().filter_map(|text| craft::theme::format::parse(text.as_bytes()).ok()).map(|f| Arc::new(f.theme)).collect());
 
+/// The choices of console lines kept.
+pub(crate) const CONSOLE_LINES: [usize; 5] = [100, 200, 500, 1000, 2000];
+
 /// The user's choice: a theme id (empty: DeckCraft's own) and a density (`None`: DeckCraft's).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Look {
     pub theme: String,
     pub roomy: Option<bool>,
     /// The wheel and touchpad turn slides in the show (upstream's way); off by default (D-096).
     pub wheel_turns: bool,
+    /// Output lines a run leaves in its console, to scroll back through.
+    pub console_lines: usize,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Look { theme: String::new(), roomy: None, wheel_turns: false, console_lines: edu_console::kind::DEFAULT_KEPT }
+    }
 }
 
 /// The choice, read from `look.json` on first use.
-static LOOK: LazyLock<Mutex<Look>> = LazyLock::new(|| Mutex::new(load()));
+static LOOK: LazyLock<Mutex<Look>> = LazyLock::new(|| {
+    let look = load();
+    edu_console::kind::set_kept_lines(look.console_lines);
+    Mutex::new(look)
+});
 
 fn file() -> Option<std::path::PathBuf> {
     Some(edu_tools::config::user_path()?.with_file_name("look.json"))
@@ -61,6 +76,7 @@ fn load() -> Look {
         theme: v["theme"].as_str().unwrap_or_default().to_string(),
         roomy: v["roomy"].as_bool(),
         wheel_turns: v["show_wheel_turns"].as_bool().unwrap_or(false),
+        console_lines: v["console_lines"].as_u64().and_then(|n| usize::try_from(n).ok()).unwrap_or(edu_console::kind::DEFAULT_KEPT),
     }
 }
 
@@ -72,8 +88,10 @@ pub(crate) fn current() -> Look {
 /// Keep `look` and save it (a failed save is reported, the choice still applies now).
 pub(crate) fn set(look: Look) -> Result<(), String> {
     *LOOK.lock().unwrap_or_else(PoisonError::into_inner) = look.clone();
+    edu_console::kind::set_kept_lines(look.console_lines);
     let Some(path) = file() else { return Ok(()) };
-    let text = json!({"theme": look.theme, "roomy": look.roomy, "show_wheel_turns": look.wheel_turns}).to_string();
+    let text =
+        json!({"theme": look.theme, "roomy": look.roomy, "show_wheel_turns": look.wheel_turns, "console_lines": look.console_lines}).to_string();
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }

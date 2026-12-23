@@ -64,6 +64,8 @@ pub struct Extension {
     pub leave: Option<fn()>,
     /// Adjusts the window's root values each frame (interface theme, density), after the app's own.
     pub root: Option<fn(&mut craft::ui::runtime::env::RootEnv)>,
+    /// Draws a section of the Home page (also the start screen), under its heading.
+    pub home: Option<fn(&mut SlideApp, &mut Ui)>,
 }
 
 /// A slide-show frame's move, for [`Extension::show_step`].
@@ -152,6 +154,16 @@ pub(crate) fn leave() {
     for f in all().into_iter().filter_map(|e| e.leave) {
         f();
     }
+}
+
+/// The extensions' Home sections; true when one of them opened or brought forward another
+/// presentation, so the Home page closes.
+pub(crate) fn home(app: &mut SlideApp, ui: &mut Ui) -> bool {
+    let before = app.session.active().map(|d| d.uid);
+    for f in all().into_iter().filter_map(|e| e.home) {
+        f(app, ui);
+    }
+    app.session.active().map(|d| d.uid) != before
 }
 
 pub(crate) fn frame(app: &mut SlideApp) {

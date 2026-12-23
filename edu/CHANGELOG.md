@@ -9,6 +9,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   instead of letters, in slides and in the PDF, HTML and Word books.
 - Books: long code listings and long text run over PDF pages instead of being cut off; code is
   coloured in the HTML and Word books as on the slides.
+- Slide show: a console closed in the show no longer leaves its ▶ button and scroll bar.
+
+### Added (2026-12-23b)
+- Slide show: a Stop button beside a running block's ▶, and an environment button that runs the
+  block in another environment of `tools.toml` for the rest of the show.
+- Consoles keep the last 200 lines of a run (Settings ▸ Console Lines Kept) and scroll back
+  through them with a scroll bar or the wheel.
+- Lessons: a compact tree (folders, presentations, chapters, slides); a double click opens a
+  presentation at its first slide; the Lessons tree is also on the Home page and start screen.
 - AsciiDoc import: documentation is looked up in the first of your Python environments that has
   the module when none is marked Default Python.
 

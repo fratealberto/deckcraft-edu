@@ -1,5 +1,5 @@
 //! # look_ui — the interface theme and density, as submenus of the Edu tab's Settings (UX18, UX27),
-//! and whether the wheel turns slides in the show (D-096)
+//! whether the wheel turns slides in the show (D-096), and how many lines a console keeps
 //!
 //! Two submenus with a radio mark on the current choice: the interface theme
 //! ([`crate::look::themes`]) and the density. A change applies on the next frame and is saved in
@@ -33,6 +33,13 @@ pub(crate) fn submenus(app: &mut SlideApp, ui: &mut Ui) {
     if MenuItem::new(Word::plain(tl!("Wheel Turns Slides in the Show"))).check(now.wheel_turns).show(ui).response.clicked() {
         next.wheel_turns = !now.wheel_turns;
     }
+    Menu::submenu_row(ui, Word::plain(tl!("Console Lines Kept")), |ui, _| {
+        for n in look::CONSOLE_LINES {
+            if MenuItem::new(n.to_string()).radio_mark(now.console_lines == n).show(ui).response.clicked() {
+                next.console_lines = n;
+            }
+        }
+    });
     if next != now
         && let Err(e) = look::set(next)
     {
