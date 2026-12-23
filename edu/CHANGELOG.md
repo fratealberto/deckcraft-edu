@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- `tools.toml` `[aliases]`: logical environments (`opencv = ["winmambadevel", "wsl_med"]`) that
+  each computer resolves to the first environment it can start; unknown names run on the Default
+  Python. Course lessons carry their `env` into code blocks and launch buttons.
 - `edu.importCourse {manifest, target}` builds a lesson library from a `course.toml`: slides,
   chapters and asset folders per lesson, `library.toml` in order, existing decks kept.
   `edu.importAsciidoc` takes `assets` (folders copied beside the deck first).

@@ -88,7 +88,11 @@ A whole course is built into a library from a `course.toml` (`edu/docs/FORMATS.m
 automation command `edu.importCourse {manifest, target}`: each lesson's slides and chapters are
 imported into its library folder, its `imgs`/`demo` folders copied beside the deck (so launch
 buttons and code files point inside the library), and `library.toml` lists them in the
-manifest's order. Existing decks are kept, so a re-run adds only new lessons. No menu yet. `cvhelp`/`pyhelp`/`pydoc` become
+manifest's order. Existing decks are kept, so a re-run adds only new lessons. No menu yet.
+A lesson's `env` (say `opencv`) is written into its code blocks and launch buttons; add
+`[aliases]` to your `tools.toml` (`opencv = ["winmambadevel", "wsl_med"]`) and each computer
+runs it with the first of those environments it has (from Windows, a WSL environment runs through
+`wsl.exe`). A name your `tools.toml` doesn't know runs with the **Default Python**. `cvhelp`/`pyhelp`/`pydoc` become
 documentation pages, looked up with the environment ticked **Default Python** in the Tools pane
 (that interpreter imports the module, as the course's `cvhelp.py` does; `docs: false` or no ticked
 environment leaves a box naming the symbol instead). Diagram blocks keep their source (draw them

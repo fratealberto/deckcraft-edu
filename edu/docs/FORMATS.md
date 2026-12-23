@@ -238,6 +238,12 @@ docsets, online and installed renderers).
   (tried in order; `POST {url}/{language}/svg`, `options{}` sent as `Kroki-Diagram-Options-*`
   headers) or `cmd`/`args[]` for a local CLI that reads stdin and writes SVG to stdout;
   `timeout_s` (default 20), `label`.
+- `[aliases]` (D-095): logical environments lessons name, each a list of environments, best
+  first: `opencv = ["winmambadevel", "wsl_med"]`. Wherever an environment is named (a runner's
+  `default_env`, a code block's or launch button's `env`), an alias becomes the first listed
+  environment of this computer's own platform, else the first it can start (a `platform =
+  "linux"` one through `wsl.exe` from Windows). A name that is neither an environment nor an alias
+  runs on the environment marked `default` (Default Python), if any.
 - Placeholders: `{file}` (temp or real source file), `{dir}`, `{stem}`, `{deck_dir}`,
   `{module}`, `{outdir}`, `{python}`. `~` is expanded. Path placeholders are translated
   automatically when `platform` differs from the host (WSL ↔ Windows).

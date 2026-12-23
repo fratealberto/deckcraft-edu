@@ -550,7 +550,7 @@ fn a_course_manifest_builds_a_self_contained_library() {
     std::fs::write(src.join("pres.adoc"), "= Light\n\n== Demo\npyexe::demo/run.py[title=Run]\n").unwrap();
     std::fs::write(
         root.join("src/course.toml"),
-        "version = 1\n[[lesson]]\nout = \"02.Vision/CV_1.Light\"\nslides = \"CV_1/pres.adoc\"\nassets = [\"demo\"]\n",
+        "version = 1\n[[lesson]]\nout = \"02.Vision/CV_1.Light\"\nslides = \"CV_1/pres.adoc\"\nassets = [\"demo\"]\nenv = \"opencv\"\n",
     )
     .unwrap();
     let before = std::fs::read_dir(&src).unwrap().count();
@@ -570,6 +570,7 @@ fn a_course_manifest_builds_a_self_contained_library() {
         .unwrap()
         .unwrap();
     assert_eq!(launch.data["file"], "demo/run.py", "the button runs the library's copy");
+    assert_eq!(launch.data["env"], "opencv", "the lesson's logical environment");
     assert_eq!(std::fs::read_dir(&src).unwrap().count(), before, "nothing written into the sources");
     let again = s.execute("edu.importCourse", &p).unwrap();
     assert_eq!(again["existing"].as_array().map(Vec::len), Some(1));

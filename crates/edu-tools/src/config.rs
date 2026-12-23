@@ -4,7 +4,9 @@
 //! [`load`] reads `$XDG_CONFIG_HOME/deckcraft-edu/tools.toml` (`%APPDATA%\deckcraft-edu` on
 //! Windows, `~/Library/Application Support/deckcraft-edu` on macOS); a missing file is an empty
 //! configuration. It holds environments (`envs`), runners, documentation providers and diagram
-//! renderers; [`Tools::runner_for`] finds the runner of a file extension.
+//! renderers; [`Tools::runner_for`] finds the runner of a file extension. `[aliases]` name logical
+//! environments (`opencv = ["winmambadevel", "wsl_med"]`, D-095) that [`Tools::resolve_env`]
+//! turns into the first environment this computer can start.
 //! [`set_override`] replaces the file for this process (tests, embedders).
 //!
 //! ## Libraries used and why
@@ -41,6 +43,9 @@ pub struct Tools {
     pub docs: Docs,
     #[serde(default)]
     pub renderers: BTreeMap<String, Renderer>,
+    /// Logical environments: a name lessons use, and the environments it may be, best first.
+    #[serde(default)]
+    pub aliases: BTreeMap<String, Vec<String>>,
 }
 
 /// An interpreter environment (venv, conda, a system Python).
@@ -206,9 +211,33 @@ impl Tools {
         self.runners.get(name).ok_or_else(|| Error::Unknown("runner", name.to_string(), list(self.runners.keys())))
     }
 
-    /// The environment `name`, or an error listing the ones there are.
+    /// The environment `name` on this computer (see [`Tools::resolve_env`]).
     pub fn env(&self, name: &str) -> Result<&Env, Error> {
-        self.envs.get(name).ok_or_else(|| Error::Unknown("environment", name.to_string(), list(self.envs.keys())))
+        self.resolve_env(name, &crate::platform::host()).map(|(_, e)| e)
+    }
+
+    /// The environment `name` stands for on `host`, with its own name: an environment of that
+    /// name; else, for an alias, the first of its environments of `host`'s own platform, else the
+    /// first `host` can start (a Linux one through `wsl.exe` from Windows); else, for a name
+    /// neither knows (a lesson's logical environment this computer has not set up), the
+    /// environment marked Default Python (D-095). An error lists the names there are.
+    pub fn resolve_env(&self, name: &str, host: &Host) -> Result<(&str, &Env), Error> {
+        if let Some((n, e)) = self.envs.get_key_value(name) {
+            return Ok((n.as_str(), e));
+        }
+        let own = if *host == Host::Windows { Platform::Windows } else { Platform::Linux };
+        let starts = |e: &Env| host.runs(e.platform) || (*host == Host::Windows && e.platform == Platform::Linux);
+        let found = match self.aliases.get(name) {
+            Some(list) => {
+                let candidates = || list.iter().filter_map(|n| self.envs.get_key_value(n.as_str()));
+                candidates().find(|(_, e)| e.platform == own).or_else(|| candidates().find(|(_, e)| starts(e)))
+            }
+            None => None,
+        };
+        found
+            .or_else(|| self.envs.iter().find(|(_, e)| e.default && starts(e)))
+            .map(|(n, e)| (n.as_str(), e))
+            .ok_or_else(|| Error::Unknown("environment", name.to_string(), list(self.envs.keys().chain(self.aliases.keys()))))
     }
 
     /// Add a presentation's tools to the user's (`self`): only the entries the user lacks, and no
@@ -218,6 +247,9 @@ impl Tools {
         let own_python = self.envs.values().any(|e| e.default && !e.python.trim().is_empty()) && self.runner_for(&["py"]).is_none();
         for (name, env) in deck.envs {
             self.envs.entry(name).or_insert(env);
+        }
+        for (name, list) in deck.aliases {
+            self.aliases.entry(name).or_insert(list);
         }
         for (name, runner) in deck.runners {
             if own_python && runner.extensions.iter().any(|e| e.trim_start_matches('.').eq_ignore_ascii_case("py")) {
@@ -297,6 +329,34 @@ fn list<'a>(names: impl Iterator<Item = &'a String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_logical_environment_is_the_first_of_its_envs_this_computer_can_start() {
+        let tools = parse(
+            r#"
+            [envs.winmamba]
+            platform = "windows"
+            python = 'C:\m\python.exe'
+            [envs.wsl_med]
+            platform = "linux"
+            python = "/m/python"
+            default = true
+            [aliases]
+            opencv = ["winmamba", "wsl_med"]
+            keras = ["wsl_med"]
+            "#,
+        )
+        .unwrap();
+        let name = |n: &str, host: Host| tools.resolve_env(n, &host).map(|(n, _)| n.to_string()).unwrap();
+        assert_eq!(name("opencv", Host::Windows), "winmamba");
+        assert_eq!(name("opencv", Host::Linux), "wsl_med");
+        assert_eq!(name("keras", Host::Windows), "wsl_med", "a Linux env runs through wsl.exe from Windows");
+        assert_eq!(name("torch", Host::Linux), "wsl_med", "an unknown name runs on the Default Python");
+        assert_eq!(name("winmamba", Host::Linux), "winmamba", "an environment's own name is kept");
+        let none = parse("[envs.a]\npython = \"p\"\n[aliases]\nx = [\"a\"]").unwrap();
+        let e = none.resolve_env("torch", &Host::Linux).unwrap_err().to_string();
+        assert!(e.contains('a') && e.contains('x'), "{e}");
+    }
 
     #[test]
     fn renderers_are_read_and_other_sections_ignored() {

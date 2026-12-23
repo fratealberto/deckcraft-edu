@@ -1337,3 +1337,11 @@ Entry format:
   writes `library.toml` (`scan::tree_text`) in manifest order. Tests: manifest parse (unit);
   edu-app: self-contained library, launch file `demo/run.py`, sources untouched, re-run keeps.
   Refs: F11d, D-094.
+
+## 2026-12-23 — Phase 6c B12: logical environments (D-095)
+- `edu-tools::config`: `Tools.aliases`, `resolve_env(name, host)` (own name → alias candidate of
+  the host's platform → one it can start, Linux from Windows via wsl.exe → Default Python), used
+  by `Tools::env` so every run path (code runs, launch buttons, REPL, docs, Test) resolves aliases;
+  deck aliases merged like envs. `edu.importAsciidoc {env}` → code blocks and launch buttons;
+  `course.toml` `env` per lesson. Tests: alias resolution per host (unit), course env reaches the
+  launch button (edu-app). Refs: F11d, F4b, D-095.

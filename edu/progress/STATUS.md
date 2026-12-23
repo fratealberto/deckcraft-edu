@@ -19,7 +19,7 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B5 PDF writer on the model · [x] B6 HTML writer · [x] B7 Word writer (`craft-docx`)
 - [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
 - [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [x] B10 chapters → notes (D-098)
-- [x] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
+- [x] B11 `course.toml` + `edu.importCourse` · [x] B12 `[aliases]` envs
 - [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
 
@@ -150,13 +150,12 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (Phase 6c):** B1–B11 done. Next is B12 — `[aliases]` logical environments in
-`tools.toml` (`edu-tools` config + the resolution used by runners/launch, D-095): `opencv =
-["winmambadevel", "wsl_med"]`, the first that can start here wins (Windows: a Windows env, else a
-`platform = "linux"` env through `wsl.exe`; Linux: a Linux env). Then the deck env per lesson
-from `course.toml` `env` (set after the import in `edu-library::course`). Then B13: write
-`~/edu-preview/library/classroom/course.toml` from the survey mapping (`/tmp/edux/scripts/overlap.py`)
-and run `edu.importCourse`.
+**2026-12-23 (Phase 6c):** B1–B12 done. Next is B13 — write
+`~/edu-preview/library/classroom/course.toml` from the survey mapping (newer `chapters/*` lessons,
+plus the older `PerceptionML/Lessons` ones not covered; assets `imgs`, `demo` and the older
+`Demo` folders as `{from, to}`), run `deckcraft-cli run --cmd 'edu.importCourse=…'`, then export a
+book per lesson and the library book; propose `[aliases]` for the author's `tools.toml`
+(not written: it is the user's file). Then B14 (GUI pass + checks of B2/B3/B8).
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

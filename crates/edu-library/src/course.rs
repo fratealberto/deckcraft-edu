@@ -49,6 +49,9 @@ struct Entry {
     /// The deck's file name (default: the last part of `out`).
     #[serde(default)]
     name: Option<String>,
+    /// The environment (or logical name, D-095) its programs run in.
+    #[serde(default)]
+    env: Option<String>,
 }
 
 #[derive(Debug, Deserialize, serde::Serialize)]
@@ -137,6 +140,9 @@ fn import_course(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         if let Some(ch) = &e.chapters {
             let list: Vec<Value> = ch.iter().map(|c| json!({"path": resolve(&c.path).to_string_lossy(), "lang": c.lang})).collect();
             q["chapters"] = json!(list);
+        }
+        if let Some(env) = &e.env {
+            q["env"] = json!(env);
         }
         if let Some(a) = &course.aspect {
             q["aspect"] = json!(a);

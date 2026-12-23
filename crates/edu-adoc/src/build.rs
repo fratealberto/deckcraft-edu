@@ -103,6 +103,8 @@ pub struct Place {
     pub docs: Option<String>,
     /// The lesson's folders were copied into the deck's folder: files are looked for there first.
     pub own: bool,
+    /// The environment the lesson's code and programs run in (a logical name, D-095).
+    pub env: Option<String>,
 }
 
 impl Place {
@@ -462,7 +464,10 @@ impl Builder<'_> {
         match item {
             Item::Text(t) => self.markdown(t.clone(), r, size, color, align, what).map(|_| "markdown"),
             Item::Code { language, text } => {
-                let p = json!({"text": text, "language": language, "rect": r, "size": size, "theme": theme, "fit": fit, "wrap": wrap});
+                let mut p = json!({"text": text, "language": language, "rect": r, "size": size, "theme": theme, "fit": fit, "wrap": wrap});
+                if let Some(env) = &place.env {
+                    p["env"] = json!(env);
+                }
                 self.run("edu.insertCode", p, what).map(|_| "code")
             }
             Item::CodeFile { path, language, symbol } => match place.find(path, false) {
@@ -473,6 +478,9 @@ impl Builder<'_> {
                     }
                     if let Some(f) = symbol {
                         p["select"] = json!({"symbol": f});
+                    }
+                    if let Some(env) = &place.env {
+                        p["env"] = json!(env);
                     }
                     self.run("edu.insertCode", p, what).map(|_| "code")
                 }
@@ -508,7 +516,11 @@ impl Builder<'_> {
             },
             Item::Launch { path, caption, args } => match place.find(path, false) {
                 Some((_, rel)) => {
-                    self.run("edu.insertLaunch", json!({"file": rel, "label": caption, "args": args, "rect": r}), what).map(|_| "launch")
+                    let mut p = json!({"file": rel, "label": caption, "args": args, "rect": r});
+                    if let Some(env) = &place.env {
+                        p["env"] = json!(env);
+                    }
+                    self.run("edu.insertLaunch", p, what).map(|_| "launch")
                 }
                 None => {
                     self.report.missing.push(path.clone());
