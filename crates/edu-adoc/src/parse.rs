@@ -42,6 +42,8 @@ pub enum Item {
         float: Option<Side>,
         width: Option<Len>,
         height: Option<Len>,
+        /// Its block title (`.Pipeline` above it): the caption a book gives it.
+        caption: Option<String>,
     },
     /// A program the slide starts (`pyexe::file.py?a&b`: `a` and `b` are its arguments).
     Launch {
@@ -749,7 +751,8 @@ impl Parser<'_> {
                 if attrs.named.get("align").is_some_and(|a| a == "center") {
                     roles.push("text-center".into());
                 }
-                self.push(Item::Picture { path: target.to_string(), float, width, height }, roles);
+                let caption = self.title.take();
+                self.push(Item::Picture { path: target.to_string(), float, width, height, caption }, roles);
             }
             "include" if target.starts_with("cvhelp://") => {
                 self.push(Item::Docs { source: "cvhelp".into(), symbol: target.trim_start_matches("cvhelp://").into() }, roles);

@@ -18,7 +18,7 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 - [x] B4 notes parser `edu-export::notes` + `model::Book` (headings, placements, refs, numbering, divs)
 - [x] B5 PDF writer on the model · [x] B6 HTML writer · [x] B7 Word writer (`craft-docx`)
 - [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
-- [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [ ] B10 chapters → notes
+- [x] B9 newer macros (arrow, clsstyle; pycode/runcode already read; smartspan/wstyle unused) · [x] B10 chapters → notes (D-098)
 - [ ] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
 - [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
 Scratch: `/tmp/edux/scripts/overlap.py` maps new lessons to old ones by pictures/titles.
@@ -150,13 +150,13 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (Phase 6c):** B1–B9 done. Next is B10 — chapters merged into notes:
-for each `chapters/<X>/` with `pres.adoc` + `ita.adoc`/`eng.adoc` (read only), align chapter
-sections to slides by shared pictures (`image::` targets) and titles, write the chapter text into
-the slide's notes in book syntax (`::: it` / `::: en`, `![cap](@img#n)` for pictures also on the
-slide, `![cap](imgs/…)` for others; tables/code/formulas as Markdown). Imported pictures get
-labels `img#n` (F14c). Likely in `edu-adoc` (new module `chapter.rs`) + an `edu.importAsciidoc`
-option `chapters: [{path, lang}]`. GUI check of the book menus pending with B14.
+**2026-12-23 (Phase 6c):** B1–B10 done. Next is B11 — `course.toml` (FORMATS §9) +
+`edu.importCourse {course, target}` (new module in `edu-adoc` or `edu-library`): per `[[lesson]]`
+import `slides` with `chapters`, copy pictures (`imgs/`) and `assets` (pyexe `demo/` scripts) into
+the lesson's output folder so book placements and launch buttons resolve inside it, write
+`library.toml` in order. Tried on CV_3: `/tmp/edux/cv3` (19 headings, 20 figures; 3 chapter-only
+pictures outside the deck folder stayed text lines — B11's copy fixes that). Book title shows the
+deck file stem (`pres`): use the lesson title (`out` name) in B11.
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

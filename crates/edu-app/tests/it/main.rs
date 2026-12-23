@@ -501,6 +501,40 @@ fn an_asciidoc_lesson_becomes_a_deck_with_sections_notes_and_file_backed_code_an
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A slide file with an Italian chapter beside it: the chapter's sections land in the notes of
+/// the slides that show their pictures, as book text that exports with numbered figures.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_chapter_beside_a_lesson_becomes_book_notes_aligned_by_pictures() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-app-chapter-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("imgs")).unwrap();
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>"#;
+    std::fs::write(dir.join("imgs/cube.svg"), svg).unwrap();
+    std::fs::write(dir.join("imgs/extra.svg"), svg).unwrap();
+    let pres = "= Colours\n:imagesdir: imgs\n\n== Intro\nHello.\n\n[.notes]\n--\nSmile.\n--\n\n== Cube\nimage::cube.svg[]\n";
+    let ita = "= Colori\n:imagesdir: imgs\n\n== I colori\nTesto introduttivo.\n\n=== Il cubo\nIl cubo in @img#1.\n\n.Il cubo RGB\nimage::cube.svg[]\n\n.Altro\nimage::extra.svg[]\n";
+    std::fs::write(dir.join("pres.adoc"), pres).unwrap();
+    std::fs::write(dir.join("ita.adoc"), ita).unwrap();
+    let r = s.execute("edu.importAsciidoc", &json!({"path": dir.join("pres.adoc").to_string_lossy()})).unwrap();
+    assert_eq!(r["chapters"][0]["lang"], "it", "{r}");
+    let d = s.doc().unwrap();
+    let cube = d.doc.slides.iter().position(|x| x.title() == "Cube").unwrap();
+    let notes = d.doc.slides[cube].notes_text();
+    assert!(notes.contains("::: it") && notes.contains("## Il cubo") && notes.contains("![Il cubo RGB](@img#1)"), "{notes}");
+    assert!(notes.contains("![Altro](imgs/extra.svg)"), "a picture only the chapter has is placed from its file: {notes}");
+    let intro = d.doc.slides.iter().find(|x| x.title() == "Intro").map(|x| x.notes_text()).unwrap();
+    assert!(!intro.contains("Testo"), "nothing aligns to a slide before the first match: {intro}");
+
+    let out = dir.join("book.html");
+    let b = s.execute("edu.exportBook", &json!({"path": out.to_string_lossy()})).unwrap();
+    let html = std::fs::read_to_string(&out).unwrap();
+    assert!(html.contains("Figura 1.1") && html.contains("Il cubo RGB") && !html.contains(">Cube<"), "{b}");
+    assert!(!html.contains("Smile"), "the speaker's notes stay out of the book");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A lesson's documentation block becomes a page looked up with the environment marked Default
 /// Python; without one (or with `docs: false`) a note names the symbol instead.
 #[cfg(unix)]

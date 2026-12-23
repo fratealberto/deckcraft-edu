@@ -26,6 +26,7 @@
 #![forbid(unsafe_code)]
 
 pub mod build;
+pub mod chapter;
 mod command;
 pub mod css;
 pub mod flow;

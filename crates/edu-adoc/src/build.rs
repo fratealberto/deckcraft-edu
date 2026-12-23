@@ -49,6 +49,31 @@ pub struct Report {
     pub failed: Vec<String>,
     /// Slides whose content was shrunk to fit, with the scale.
     pub shrunk: Vec<String>,
+    /// Each deck slide's title and the file names (lower case) of its pictures, by deck index.
+    pub made: Vec<(String, Vec<String>)>,
+    /// The label (`img#n`) of each picture put on a slide, by its file name in lower case.
+    pub labels: BTreeMap<String, String>,
+}
+
+/// A picture's file name in lower case: what a slide and a chapter showing it share.
+pub fn file_key(path: &str) -> String {
+    path.rsplit(['/', '\\']).next().unwrap_or(path).to_lowercase()
+}
+
+/// The code of a listing item: its text, or the file (or one function of it) it names.
+pub fn code_text(place: &Place, item: &Item) -> Option<String> {
+    match item {
+        Item::Code { text, .. } => Some(text.clone()),
+        Item::CodeFile { path, symbol, .. } => {
+            let (full, _) = place.find(path, false)?;
+            let file = std::fs::read_to_string(full).ok()?;
+            match symbol {
+                Some(f) => edu_code::source::extract(&file, &edu_code::source::Select::Symbol { symbol: f.clone() }).ok(),
+                None => Some(file),
+            }
+        }
+        _ => None,
+    }
 }
 
 /// `to` relative to the folder `from` (both absolute), with `..` where needed.
@@ -219,22 +244,6 @@ impl Meter<'_> {
         let drawn = edu_markdown::layout::draw(&doc, &look, Some(width * k + pad), None);
         ((drawn.height_pt - pad) / k).max(font)
     }
-
-    /// The code of a listing item.
-    fn code_text(&self, item: &Item) -> Option<String> {
-        match item {
-            Item::Code { text, .. } => Some(text.clone()),
-            Item::CodeFile { path, symbol, .. } => {
-                let (full, _) = self.place.find(path, false)?;
-                let file = std::fs::read_to_string(full).ok()?;
-                match symbol {
-                    Some(f) => edu_code::source::extract(&file, &edu_code::source::Select::Symbol { symbol: f.clone() }).ok(),
-                    None => Some(file),
-                }
-            }
-            _ => None,
-        }
-    }
 }
 
 impl Measure for Meter<'_> {
@@ -251,7 +260,7 @@ impl Measure for Meter<'_> {
     }
 
     fn code(&self, item: &Item) -> Vec<usize> {
-        let text = self.code_text(item).unwrap_or_default();
+        let text = code_text(self.place, item).unwrap_or_default();
         text.lines().map(|l| l.chars().map(|c| if c == '\t' { 4 } else { 1 }).sum::<usize>()).collect()
     }
 }
@@ -468,7 +477,19 @@ impl Builder<'_> {
             }
             // A picture is copied into the deck: read from its full path.
             Item::Picture { path, .. } => match place.find(path, true) {
-                Some((full, _)) => self.run("insert.picture", json!({"path": full.to_string_lossy(), "rect": r}), what).map(|_| "picture"),
+                Some((full, _)) => {
+                    let id = self.run("insert.picture", json!({"path": full.to_string_lossy(), "rect": r}), what).as_ref().and_then(id_of)?;
+                    // Labelled, so notes can place and cite it (`![…](@img#2)`, F14c).
+                    let key = file_key(path);
+                    let label = format!("img#{}", self.report.labels.len() + 1);
+                    if !self.report.labels.contains_key(&key) && self.run("shape.rename", json!({"id": id, "name": label}), what).is_some() {
+                        self.report.labels.insert(key.clone(), label);
+                    }
+                    if let Some((_, pictures)) = self.report.made.last_mut() {
+                        pictures.push(key);
+                    }
+                    Some("picture")
+                }
                 None => {
                     self.report.missing.push(path.clone());
                     self.markdown(format!("*Picture not found:* `{path}`"), r, size, color, None, what).map(|_| "markdown")
@@ -550,6 +571,7 @@ pub fn build(s: &mut Session, doc: &Doc, place: &Place, look: &Look) -> Report {
         b.select(*extra);
         b.run("edit.delete", json!({}), "title slide");
     }
+    b.report.made.push((title.title.clone(), Vec::new()));
     b.slide(&title, placeholders.first().copied(), Some(&doc.author));
     b.report.slides = 1;
     for st in doc.slides.iter().filter(|x| x.level > 1) {
@@ -561,6 +583,7 @@ pub fn build(s: &mut Session, doc: &Doc, place: &Place, look: &Look) -> Report {
             continue;
         }
         b.report.slides += 1;
+        b.report.made.push((st.title.clone(), Vec::new()));
         let title_id = b.shapes().first().copied();
         b.slide(st, title_id, None);
     }

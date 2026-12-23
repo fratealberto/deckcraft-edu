@@ -1315,3 +1315,15 @@ Entry format:
   square of the smaller side (the SVG keeps its square viewBox), filled, no outline, rotated;
   `pre.rs` turns `clsstyle::name[decls]` into a `.name { decls }` rule of the sheet. Tests: pre
   (rule reaches the sheet), edu-app import (square, rotated arrow). Refs: F11c, F11d.
+
+## 2026-12-23 — Phase 6c B10: chapters merged into notes (D-098)
+- `edu-adoc::chapter`: `sections` (parsed chapter → book Markdown: headings by level, fenced
+  listings incl. `pycode` files, placements), `align` (greedy by picture file names, then titles,
+  never back), `merge` (`::: speaker` + `::: <lang>`). `build` labels slide pictures `img#n` and
+  records each slide's title and pictures; `edu.importAsciidoc` `chapters` (default: `ita/it/eng/en.adoc`
+  beside a sole lesson), answer `chapters: [{path, lang, sections, slides}]`; folder import skips
+  merged chapter files. `Item::Picture.caption` from block titles.
+- `edu-export::model`: book-driven lessons (notes with headings) get no automatic headings or
+  slide pictures. Tests: chapter unit test (sections, alignment, merge); edu-app import of
+  pres+ita → notes, HTML book with "Figura 1.1", speaker notes left out.
+- Real run: CV_3 → `/tmp/edux/cv3/book.html`, 19 headings, 20 figures. Refs: F15, F11d, D-098.

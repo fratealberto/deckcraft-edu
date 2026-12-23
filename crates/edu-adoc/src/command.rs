@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::build::{self, Look, Place};
 use crate::css::{Sheet, Theme};
-use crate::{parse, pre};
+use crate::{chapter, parse, pre};
 
 const IMPORT: &str = "edu.importAsciidoc";
 const FOLDER: &str = "edu.importAsciidocFolder";
@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, which runs that interpreter; a name picks another environment; false or no marked environment leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}]} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -185,6 +185,36 @@ struct Options {
     docs: Option<String>,
     /// Width over height of the slides (`None`: the lesson's canvas).
     aspect: Option<f64>,
+    /// Chapter files merged into the notes: `None` finds them beside the lesson.
+    chapters: Option<Vec<(PathBuf, String)>>,
+}
+
+/// Chapter files beside a lesson and their languages (`ita.adoc` → it).
+const CHAPTER_FILES: [(&str, &str); 4] = [("ita.adoc", "it"), ("it.adoc", "it"), ("eng.adoc", "en"), ("en.adoc", "en")];
+
+fn is_chapter_file(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| CHAPTER_FILES.iter().any(|(f, _)| n.eq_ignore_ascii_case(f)))
+}
+
+/// The one lesson in `dir` that is not a chapter file, if there is exactly one: its chapters are
+/// its own. With several (`P1.adoc`, `P2.adoc`), whose chapter is whose is not known.
+fn sole_lesson(dir: &Path) -> Option<PathBuf> {
+    let mut found = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file() && !is_chapter_file(p) && p.file_name().is_some_and(|n| is_lesson(Path::new(n))));
+    let one = found.next()?;
+    found.next().is_none().then_some(one)
+}
+
+/// The chapter files found beside `lesson` when it is the only lesson in its folder.
+fn chapters_beside(lesson: &Path) -> Vec<(PathBuf, String)> {
+    let dir = lesson.parent().unwrap_or(Path::new("."));
+    if is_chapter_file(lesson) || sole_lesson(dir).is_none() {
+        return Vec::new();
+    }
+    CHAPTER_FILES.iter().map(|(f, l)| (dir.join(f), l.to_string())).filter(|(p, _)| p.is_file() && p.file_name() != lesson.file_name()).collect()
 }
 
 impl Options {
@@ -215,7 +245,20 @@ impl Options {
                 Some(w / h)
             }
         };
-        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect })
+        let chapters = match p.get("chapters") {
+            None | Some(Value::Null) | Some(Value::Bool(true)) => None,
+            Some(Value::Bool(false)) => Some(Vec::new()),
+            Some(Value::Array(list)) => Some(
+                list.iter()
+                    .map(|c| match (c.get("path").and_then(Value::as_str), c.get("lang").and_then(Value::as_str)) {
+                        (Some(path), Some(lang)) if !lang.trim().is_empty() => Ok((PathBuf::from(path), lang.trim().to_lowercase())),
+                        _ => Err(bad(cmd, "each of `chapters` needs a `path` and a `lang`")),
+                    })
+                    .collect::<deckcraft_engine::Result<Vec<_>>>()?,
+            ),
+            Some(_) => return Err(bad(cmd, "`chapters` must be true, false or a list of {path, lang}")),
+        };
+        Ok(Options { given: attributes(cmd, p)?, download, docs, aspect, chapters })
     }
 }
 
@@ -301,7 +344,9 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
     s.execute("file.new", &json!({}))?;
     // Saved first, so file-backed blocks and launch buttons have a folder to be relative to.
     s.execute("file.saveAs", &json!({"path": target.to_string_lossy()}))?;
-    let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir, images, docs: opts.docs.clone() }, &look);
+    let mut report = build::build(s, &doc, &Place { lesson_dir, deck_dir: deck_dir.clone(), images, docs: opts.docs.clone() }, &look);
+    let files = opts.chapters.clone().unwrap_or_else(|| chapters_beside(lesson));
+    let merged = merge_chapters(s, cmd, &files, &deck_dir, &opts.given, &mut report)?;
     s.execute("file.save", &json!({}))?;
     report.missing.extend(src.missing);
     report.missing.extend(unloaded);
@@ -316,7 +361,76 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
         "failed": report.failed,
         "shrunk": report.shrunk,
         "theme": theme_file.map(|f| f.to_string_lossy().to_string()),
+        "chapters": merged,
     }))
+}
+
+/// Merge the chapter `files` (path, language) into the notes of the deck just built.
+fn merge_chapters(
+    s: &mut Session,
+    cmd: &str,
+    files: &[(PathBuf, String)],
+    deck_dir: &Path,
+    given: &BTreeMap<String, String>,
+    report: &mut build::Report,
+) -> deckcraft_engine::Result<Vec<Value>> {
+    let mut texts: Vec<Vec<(String, String)>> = vec![Vec::new(); report.made.len()];
+    let mut answer = Vec::new();
+    for (path, lang) in files {
+        deckcraft_engine::file_access::check_read(&path.to_string_lossy()).map_err(|e| bad(cmd, e))?;
+        let Some(text) = std::fs::metadata(path).ok().filter(|m| m.len() <= MAX_BYTES).and_then(|_| std::fs::read_to_string(path).ok()) else {
+            report.missing.push(path.to_string_lossy().into_owned());
+            continue;
+        };
+        let dir = absolute(path.parent().unwrap_or(Path::new(".")));
+        let src = pre::expand(&absolute(path), &text, &configured(&dir, given));
+        let cdoc = parse::parse(&src.text);
+        let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| dir.join(d));
+        let place = Place { lesson_dir: dir, deck_dir: deck_dir.to_path_buf(), images, docs: None };
+        let labels = &report.labels;
+        let picture = |p: &str, caption: Option<&str>| {
+            let caption = caption.unwrap_or_default();
+            if let Some(label) = labels.get(&build::file_key(p)) {
+                return format!("![{caption}](@{label})");
+            }
+            match place.find(p, true) {
+                // A placement names a file inside the deck's folder (FORMATS §8).
+                Some((_, rel)) if !rel.contains("..") && !rel.contains(char::is_whitespace) => format!("![{caption}]({rel})"),
+                _ => format!("*Picture:* {caption} (`{p}`)"),
+            }
+        };
+        let code = |item: &parse::Item| build::code_text(&place, item);
+        let sections = chapter::sections(&cdoc, &picture, &code);
+        let at = chapter::align(&sections, &report.made);
+        for (sec, j) in sections.iter().zip(&at) {
+            let Some(slot) = texts.get_mut(*j) else { continue };
+            match slot.iter_mut().find(|(l, _)| l == lang) {
+                Some((_, md)) => {
+                    md.push_str("\n\n");
+                    md.push_str(&sec.md);
+                }
+                None => slot.push((lang.clone(), sec.md.clone())),
+            }
+        }
+        let mut slides: Vec<usize> = at.clone();
+        slides.dedup();
+        answer.push(json!({"path": path.to_string_lossy(), "lang": lang, "sections": sections.len(), "slides": slides.len()}));
+    }
+    if texts.iter().all(Vec::is_empty) {
+        return Ok(answer);
+    }
+    // Once the chapter is the book's text, every slide's own notes are the speaker's.
+    for (j, t) in texts.iter().enumerate() {
+        let notes = s.doc().ok().and_then(|d| d.doc.slides.get(j).map(|x| x.notes_text())).unwrap_or_default();
+        if t.is_empty() && notes.trim().is_empty() {
+            continue;
+        }
+        let p = json!({"index": j, "text": chapter::merge(&notes, t)});
+        if let Err(e) = s.execute("slide.notes", &p) {
+            report.failed.push(format!("notes of slide {}: {e}", j + 1));
+        }
+    }
+    Ok(answer)
 }
 
 fn import(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
@@ -353,7 +467,8 @@ fn lessons(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {
             if !name.starts_with('.') && name != "styles" {
                 lessons(root, &path, out);
             }
-        } else if is_lesson(rel) {
+        } else if is_lesson(rel) && !(is_chapter_file(&path) && sole_lesson(dir).is_some()) {
+            // A chapter file beside a lesson is merged into its notes, not a lesson of its own.
             out.push(rel.to_path_buf());
         }
     }

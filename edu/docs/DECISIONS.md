@@ -1328,3 +1328,18 @@ Lessons write `stem:[\theta]`, `\sum`, `\mu m`, `\]`: MathJax's AsciiMath reads 
 symbol, and `\]`/`\[` are AsciiDoc's escaped brackets. Our translator drew the backslash. Now a
 `\` before a symbol name of the AsciiMath table is dropped (`\hbar`, `\mathbf` get table entries),
 `\[`/`\]`/`\{`/`\}` are the bracket, `\ ` is a space; a lone `\` before anything else stays visible.
+
+## D-098 — Chapter files merged into the notes on import (F15, F11d; B10, 2026-12-23)
+The newer course keeps `pres.adoc` (slides) beside `ita.adoc` / `eng.adoc` (the chapter, in full).
+`edu.importAsciidoc` merges them by default when the lesson is the only non-chapter `.adoc` in its
+folder (with `P1.adoc`, `P2.adoc` and one `ita.adoc`, whose chapter is whose is unknown: pass
+`chapters: [{path, lang}]`). Alignment is greedy and never goes back: a section goes to the next
+slide showing one of its pictures (file names compared), else the next slide with its title,
+else the slide of the section before; sections before the first match go to the title slide.
+Each slide's own notes move into `::: speaker` (in every slide, once a chapter is merged), the
+chapter text into `::: it` / `::: en`. Chosen over a fuzzy text match: pictures are the one thing
+both files share exactly (the survey found every new lesson maps to the old ones by pictures).
+In the export model a lesson whose notes have headings is "book-driven": the notes make the whole
+outline, so slides with no chapter text add nothing (no automatic heading, no slide picture).
+The folder import skips chapter files it merges. Block titles above pictures (`.Caption`) are now
+read as the picture's caption (books) instead of bold text before the next paragraph.

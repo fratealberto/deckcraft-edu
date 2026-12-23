@@ -381,6 +381,12 @@ Said in class, never exported.
 - A referenced element never placed is placed after the first paragraph citing it. Without
   headings and placements, D-082 applies (slide title headings; bare labels; slide picture first).
 - Divs open with `::: name` and close with `:::` on their own lines; they do not nest.
+- When any shown notes of a lesson have a heading, the notes make the whole outline (D-098): no
+  automatic section or slide headings and no slide pictures, only what the notes say.
+- Pictures an AsciiDoc import puts on slides are labelled `img#1`, `img#2`… (one per file).
+  Chapter files merged by the import (D-098) give `==` → `#`, `===` → `##`, `====` → `###`, a
+  picture also on a slide → `![caption](@img#n)`, another picture → `![caption](imgs/x.png)` when
+  inside the deck's folder (else a text line naming it), listings fenced.
 
 ## 9. `course.toml` — building a library from course sources (F11d, D-094)
 ```toml

@@ -77,7 +77,12 @@ for every lesson under a folder, so a course tree becomes a tree of presentation
 `===` title is a slide and each `==` a section; text and lists become Markdown text (formulas
 kept), listings and included source files code blocks (`pycode::file[fname=f]` shows only that
 function), `pyexe::` launch buttons, `arrow::[width=…,height=…,rotate=…,color=…]` block arrows,
-`[.notes]` speaker notes; `clsstyle::name[css]` class rules style the boxes that use them. `cvhelp`/`pyhelp`/`pydoc` become
+`[.notes]` speaker notes; `clsstyle::name[css]` class rules style the boxes that use them.
+A chapter file beside the lesson (`ita.adoc`, `eng.adoc`; when the lesson is the only other
+`.adoc` in its folder) is merged into the notes as book text (`::: it`, `::: en`): each section goes
+to the slide showing its pictures (else the one with its title), the slide's pictures are cited
+as `@img#n`, and the slide's own notes are kept as speaker notes. **Lesson as Book…** then exports
+the chapter text with the slides' pictures numbered. `chapters: false` turns this off. `cvhelp`/`pyhelp`/`pydoc` become
 documentation pages, looked up with the environment ticked **Default Python** in the Tools pane
 (that interpreter imports the module, as the course's `cvhelp.py` does; `docs: false` or no ticked
 environment leaves a box naming the symbol instead). Diagram blocks keep their source (draw them

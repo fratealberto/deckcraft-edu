@@ -182,6 +182,13 @@ pub fn build_all(title: &str, parts: &[Part<'_>], opts: &Options) -> Book {
     for (d, part) in parts.iter().enumerate() {
         let (src, lesson) = (part.doc, part.lesson);
         let own_chapters = lesson.chapters.len() > 1 || lesson.chapters.first().is_some_and(|c| c.title != lesson.title);
+        // Notes written as a book (headings of their own, as a merged chapter gives) make the
+        // whole outline: no section or slide headings, no slide pictures besides theirs.
+        let driven = lesson
+            .chapters
+            .iter()
+            .flat_map(|c| &c.slides)
+            .any(|sl| !sl.hidden && notes::parse(&sl.notes).iter().any(|p| p.shown_in(lang.as_deref()) && matches!(p.block, N::Heading { .. })));
         if shift > 0 {
             events.push(Event::Heading(1, lesson.title.clone()));
         }
@@ -195,7 +202,7 @@ pub fn build_all(title: &str, parts: &[Part<'_>], opts: &Options) -> Book {
                         .find(|p| p.shown_in(lang.as_deref()))
                         .is_some_and(|p| matches!(p.block, N::Heading { level: 1, .. }))
             });
-            if own_chapters && !opens && !shown.is_empty() {
+            if own_chapters && !opens && !driven && !shown.is_empty() {
                 events.push(Event::Heading(1 + shift, chapter.title.clone()));
             }
             // Inside a lesson that is a chapter: its sections are level 2, its slides below them;
@@ -203,7 +210,7 @@ pub fn build_all(title: &str, parts: &[Part<'_>], opts: &Options) -> Book {
             let inner = if own_chapters { shift } else { shift.saturating_sub(1) };
             let floor = 1 + shift;
             for sl in shown {
-                slide_events(d, part, sl, lang.as_deref(), (inner, floor), &shapes, &mut events);
+                slide_events(d, part, sl, lang.as_deref(), Outline { down: inner, floor, driven }, &shapes, &mut events);
             }
         }
     }
@@ -228,14 +235,25 @@ fn labelled(src: &Presentation) -> HashMap<String, (usize, Shape)> {
     out
 }
 
-/// `levels`: what notes and slide headings are moved down by, and the highest level they may take.
-fn slide_events(d: usize, part: &Part<'_>, sl: &LessonSlide, lang: Option<&str>, levels: (u8, u8), shapes: &Shapes, out: &mut Vec<Event>) {
-    let level = |l: u8| (l + levels.0).max(levels.1);
+/// Where a slide's headings go in the book.
+#[derive(Clone, Copy)]
+struct Outline {
+    /// What notes and slide headings are moved down by.
+    down: u8,
+    /// The highest level they may take.
+    floor: u8,
+    /// The lesson's notes make the outline (no automatic headings or slide pictures).
+    driven: bool,
+}
+
+fn slide_events(d: usize, part: &Part<'_>, sl: &LessonSlide, lang: Option<&str>, o: Outline, shapes: &Shapes, out: &mut Vec<Event>) {
+    let level = |l: u8| (l + o.down).max(o.floor);
+    let driven = o.driven;
     let src = part.doc;
     let key = |l: &str| format!("{d}/{l}");
     let parts: Vec<notes::Part> = notes::parse(&sl.notes).into_iter().filter(|p| p.shown_in(lang)).collect();
     let section = section_header(src, sl.index);
-    if !parts.iter().any(|p| matches!(p.block, N::Heading { .. })) {
+    if !driven && !parts.iter().any(|p| matches!(p.block, N::Heading { .. })) {
         let title = sl.title.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ");
         if !title.is_empty() {
             out.push(Event::Heading(level(if section { 1 } else { 2 }), title));
@@ -250,7 +268,7 @@ fn slide_events(d: usize, part: &Part<'_>, sl: &LessonSlide, lang: Option<&str>,
             v
         };
         let paras: Vec<&String> = parts.iter().filter_map(|p| if let N::Para(t) = &p.block { Some(t) } else { None }).collect();
-        if !section && paras.iter().all(|t| named(t).is_empty()) {
+        if !section && !driven && paras.iter().all(|t| named(t).is_empty()) {
             out.push(Event::Float(Source::Slide(d, sl.index), String::new()));
         }
         for t in paras {

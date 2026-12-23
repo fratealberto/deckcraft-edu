@@ -219,7 +219,7 @@ impl Ctx<'_> {
                 let h = fill.unwrap_or((rows.max(1.0) * CODE_PITCH * size + pad).min(max_h));
                 (h + 2.0 * gap, placed_as(rect(h), size, wide < 1.0, false))
             }
-            Item::Picture { path, float, width, height } => {
+            Item::Picture { path, float, width, height, .. } => {
                 let [mv, mh] = self.theme.picture_margin;
                 let Some((pw, ph)) = self.m.picture(path).filter(|(w, h)| *w > 0.0 && *h > 0.0) else {
                     // Not found: a line of text says so.

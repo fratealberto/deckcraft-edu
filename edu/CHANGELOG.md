@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- AsciiDoc import merges a **chapter file** beside the lesson (`ita.adoc`, `eng.adoc`) into the
+  speaker notes as book text, section by section on the slides that show its pictures; slide
+  pictures get labels (`img#1`…) the text cites. Picture captions (`.Title` above an image) are
+  kept for books.
 - AsciiDoc import: the course's `arrow::[…]` macro becomes a block arrow (size, rotation, colour)
   and `clsstyle::name[…]` class rules style the boxes using them.
 - **Lesson as Book…** and **Library as Book…** (Edu ▸ Import/Export) write a PDF, a Word
