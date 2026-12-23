@@ -8,8 +8,9 @@
 //! - **Export**: the selected element's source, or its picture as SVG or PNG
 //!   (`edu.exportElement`, desktop), the presentation as PDF (upstream's export), and the
 //!   lesson folder: the saved deck and the files its elements use (`edu.exportLessonFolder`, desktop),
-//!   the lesson as a web page (`edu.exportLessonHtml`, desktop) and as a book PDF
-//!   (`edu.exportLessonPdf`, desktop).
+//!   the lesson as a web page (`edu.exportLessonHtml`, desktop), and the lesson or the whole
+//!   library as a book (PDF, Word or HTML by the file's type; `edu.exportBook`,
+//!   `edu.exportLibraryBook`, desktop) in the language chosen under **Book Language** (D-093).
 //!
 //! ## Libraries used and why
 //! `craft` menus and its host files service, the one upstream's Open and Export use.
@@ -48,6 +49,7 @@ enum Action {
     LessonFolder,
     LessonHtml,
     LessonBook,
+    LibraryBook,
     /// `wide`: 16:9 slides (the lesson's canvas centred, its background across).
     Adoc {
         wide: bool,
@@ -64,6 +66,23 @@ fn aspect(wide: bool) -> &'static str {
 
 /// Picks waiting for an answer, with the context whose host asked.
 static PENDING: Mutex<Vec<(PickId, Action, egui::Context)>> = Mutex::new(Vec::new());
+
+/// The language divs a book keeps (`None`: the first the notes use).
+static BOOK_LANG: Mutex<Option<&'static str>> = Mutex::new(None);
+
+fn book_lang() -> Option<&'static str> {
+    BOOK_LANG.lock().map(|l| *l).unwrap_or(None)
+}
+
+/// Ask where to write a book: PDF, Word or a web page.
+fn book_request(id: &'static str, stem: &str) -> PickRequest {
+    PickRequest::save(id)
+        .file_name(format!("{stem}.pdf"))
+        .suggested_extension("pdf".to_string())
+        .filter("PDF".to_string(), &["pdf"])
+        .filter("Word".to_string(), &["docx"])
+        .filter("HTML".to_string(), &["html"])
+}
 
 pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
     let has_slide = app.session.active().is_some_and(|d| d.current_slide().is_some());
@@ -134,15 +153,27 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
             pick(ui, PickRequest::folder("edu.exportLessonHtml"), Action::LessonHtml);
             cx.request_close();
         }
-        if item(ui, tl!("Lesson as Book PDF…"), desktop && app.session.active().is_some()) {
+        if item(ui, tl!("Lesson as Book…"), desktop && app.session.active().is_some()) {
             let stem = app.session.active().map(|d| d.title()).unwrap_or_default();
-            let request = PickRequest::save("edu.exportLessonPdf")
-                .file_name(format!("{stem}.pdf"))
-                .suggested_extension("pdf".to_string())
-                .filter("PDF".to_string(), &["pdf"]);
-            pick(ui, request, Action::LessonBook);
+            pick(ui, book_request("edu.exportBook", &stem), Action::LessonBook);
             cx.request_close();
         }
+        let library = edu_library::library_root().ok();
+        if item(ui, tl!("Library as Book…"), desktop && library.is_some()) {
+            let stem = library.as_ref().and_then(|r| r.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            pick(ui, book_request("edu.exportLibraryBook", &stem), Action::LibraryBook);
+            cx.request_close();
+        }
+        let now = book_lang();
+        Menu::submenu_row(ui, Word::plain(tl!("Book Language")), |ui, _| {
+            for (lang, label) in [(None, tl!("As the Notes Say")), (Some("it"), tl!("Italian")), (Some("en"), tl!("English"))] {
+                if MenuItem::new(Word::plain(label)).radio_mark(now == lang).show(ui).response.clicked()
+                    && let Ok(mut l) = BOOK_LANG.lock()
+                {
+                    *l = lang;
+                }
+            }
+        });
     });
 }
 
@@ -257,15 +288,24 @@ fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Contex
                 Err(e) => app.set_status(e),
             }
         }
-        (Picked::Saved { path, .. }, Action::LessonBook) => match app.run("edu.exportLessonPdf", json!({"path": path.to_string_lossy()})) {
-            Ok(r) => match r["warning"].as_str() {
-                Some(w) => app.set_status(w.to_string()),
-                None => {
-                    app.set_status(format!("{} {} ({} {})", tl!("Book written:"), r["path"].as_str().unwrap_or_default(), r["pages"], tl!("pages")))
-                }
-            },
-            Err(e) => app.set_status(e),
-        },
+        (Picked::Saved { path, .. }, Action::LessonBook | Action::LibraryBook) => {
+            let id = if matches!(action, Action::LessonBook) { "edu.exportBook" } else { "edu.exportLibraryBook" };
+            match app.run(id, json!({"path": path.to_string_lossy(), "lang": book_lang()})) {
+                Ok(r) => match r["warning"].as_str() {
+                    Some(w) => app.set_status(w.to_string()),
+                    None => app.set_status(format!(
+                        "{} {} ({} {}, {} {})",
+                        tl!("Book written:"),
+                        r["path"].as_str().unwrap_or_default(),
+                        r["headings"],
+                        tl!("headings"),
+                        r["floats"],
+                        tl!("figures and listings")
+                    )),
+                },
+                Err(e) => app.set_status(e),
+            }
+        }
         (Picked::Paths(paths), Action::Adoc { wide }) => {
             let Some(path) = paths.first() else { return };
             match app.run("edu.importAsciidoc", json!({"path": path.to_string_lossy(), "aspect": aspect(wide)})) {

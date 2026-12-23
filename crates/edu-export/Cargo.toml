@@ -14,5 +14,12 @@ edu-code = { path = "../edu-code" }
 edu-console = { path = "../edu-console" }
 edu-core = { path = "../edu-core" }
 edu-markdown = { path = "../edu-markdown" }
+image = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Word export (D-093): the shared Markdown reader and DOCX writer of storytold/craft-libs, at the workspace rev.
+craft-docx = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+craft-markdown = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+craft-wordmodel = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }

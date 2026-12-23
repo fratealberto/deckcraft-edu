@@ -164,11 +164,11 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B1 AsciiMath `\name` and `\]` (D-097): `edu-math` translator; test
 - [x] B2 Show: wheel/touchpad scroll never turns slides (D-096), setting `show_wheel_turns`
 - [x] B3 Text size A−/A+ for documentation and Markdown (pane + show, D-096)
-- [ ] B4 Book notes parser → `book::Doc` model (D-092): headings, placements, references, numbering, `::: lang`/`::: speaker`
-- [ ] B5 PDF writer on the model (numbered captions, a bookmark per heading)
-- [ ] B6 HTML writer on the model (`index.html` + `media/`)
-- [ ] B7 Word writer on the model (`craft-docx`, D-093)
-- [ ] B8 `edu.exportBook {path, format, lang, scope}`; Import/Export ▸ Lesson as Book… / Library as Book…
+- [x] B4 Book notes parser → `book::Doc` model (D-092): headings, placements, references, numbering, `::: lang`/`::: speaker`
+- [x] B5 PDF writer on the model (numbered captions, a bookmark per heading)
+- [x] B6 HTML writer on the model (`index.html` + `media/`)
+- [x] B7 Word writer on the model (`craft-docx`, D-093)
+- [x] B8 `edu.exportBook {path, format, lang, scope}`; Import/Export ▸ Lesson as Book… / Library as Book…
 - [ ] B9 AsciiDoc import: newer extensions (`arrow`, `clsstyle`, `smartspan`, `wstyle`), `pycode` from the file
 - [ ] B10 AsciiDoc import: chapters merged into the notes in book syntax (alignment by pictures and titles; tables, code, formulas, extra pictures as Markdown)
 - [ ] B11 `course.toml` + `edu.importCourse` (assets and `pyexe` scripts copied, `library.toml` written) (D-094)

@@ -1,4 +1,5 @@
-//! # command — `edu.lessonModel`, `edu.exportLessonFolder`, `edu.exportLessonHtml` and `edu.exportLessonPdf`
+//! # command — `edu.lessonModel`, `edu.exportLessonFolder`, `edu.exportLessonHtml`, `edu.exportBook`
+//! and `edu.exportLessonPdf` (the book as PDF, kept for scripts written before `edu.exportBook`)
 
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
 use deckcraft_engine::{EngineError, Result, Session};
@@ -10,6 +11,7 @@ const MODEL: &str = "edu.lessonModel";
 const FOLDER: &str = "edu.exportLessonFolder";
 const HTML: &str = "edu.exportLessonHtml";
 const PDF: &str = "edu.exportLessonPdf";
+const BOOK: &str = "edu.exportBook";
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -54,6 +56,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             params: "{path: the .pdf to write, paper?: a4|letter|legal|a3 (default a4), orientation?: portrait|landscape, deck?: also save the laid-out pages as this .deckcraft, to touch up by hand} → {path, pages, slides, cited, unset: [{source, reason}], warning?} (desktop; the lesson as chapters: a level-1 heading per section-header slide or chapter, a level-2 heading per other visible slide, its notes; a notes paragraph naming an element label (code#1, fig#2…) is followed by that element, a slide whose notes name none shows its picture first; a bookmark per page)",
             enabled: has_doc,
             run: book_pdf,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: BOOK,
+            label: "Export Lesson as Book",
+            menu: &[],
+            shortcut: None,
+            params: "{path: the file to write (.pdf, .html, .docx), format?: pdf|html|docx (default: from the extension), lang?: the notes' language divs to keep (it, en…; default: the first the notes use), paper?, orientation? (PDF and Word), deck? (PDF: also save the laid-out pages)} → {path, format, headings, floats, missing: [label or file], pages? (PDF), unset?, warning?} (desktop; the notes read as book text, FORMATS §8: headings, numbered figures, listings, tables and boxes placed with `![Caption](@label)` and cited with `@label`; HTML writes a folder beside the page for its pictures)",
+            enabled: has_doc,
+            run: export_book,
             journal: false,
             undoable: false,
         },
@@ -133,35 +146,136 @@ fn html(_: &mut Session, _: &Value) -> Result<Value> {
     Err(bad(HTML, "the web build can't write folders: export the web page from the desktop app"))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-fn book_pdf(s: &mut Session, p: &Value) -> Result<Value> {
-    let to = p.get("path").and_then(Value::as_str).filter(|t| !t.is_empty()).ok_or_else(|| bad(PDF, "`path` must name the PDF file to write"))?;
+/// The book formats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    Pdf,
+    Html,
+    Docx,
+}
+
+impl Format {
+    /// `name`, or else the extension of `path`.
+    pub fn of(name: Option<&str>, path: &str) -> Option<Format> {
+        let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+        match name.map(str::to_ascii_lowercase).or(ext).as_deref() {
+            Some("pdf") => Some(Format::Pdf),
+            Some("html" | "htm") => Some(Format::Html),
+            Some("docx" | "word") => Some(Format::Docx),
+            _ => None,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn name(self) -> &'static str {
+        match self {
+            Format::Pdf => "pdf",
+            Format::Html => "html",
+            Format::Docx => "docx",
+        }
+    }
+}
+
+/// Paper size in points from `paper` and `orientation` parameters.
+pub fn paper(cmd: &str, p: &Value) -> Result<(f64, f64)> {
     let paper = p.get("paper").and_then(Value::as_str).unwrap_or("a4");
     let landscape = match p.get("orientation").and_then(Value::as_str).unwrap_or("portrait") {
         "portrait" => false,
         "landscape" => true,
-        other => return Err(bad(PDF, format!("orientation “{other}” isn't portrait or landscape"))),
+        other => return Err(bad(cmd, format!("orientation “{other}” isn't portrait or landscape"))),
     };
-    let size =
-        deckcraft_engine::pdf::paper_size(paper, landscape).ok_or_else(|| bad(PDF, format!("paper “{paper}” isn't one of a4, letter, legal, a3")))?;
-    deckcraft_engine::file_access::check_write(to).map_err(|e| bad(PDF, e))?;
-    let d = s.doc()?;
-    let title = d.title();
-    let lesson = lesson(&d.doc, &title);
-    let (book, report) = crate::book::book(&d.doc, &lesson, size)?;
-    let bytes = crate::book::pdf(&book, &title)?;
-    std::fs::write(to, bytes).map_err(|e| bad(PDF, format!("{to}: {e}")))?;
-    if let Some(deck) = p.get("deck").and_then(Value::as_str).filter(|t| !t.is_empty()) {
-        deckcraft_engine::file_access::check_write(deck).map_err(|e| bad(PDF, e))?;
-        let bytes = deckcraft_engine::cmd::file::save_bytes(&book, "deckcraft")?;
-        std::fs::write(deck, bytes).map_err(|e| bad(PDF, format!("{deck}: {e}")))?;
+    deckcraft_engine::pdf::paper_size(paper, landscape).ok_or_else(|| bad(cmd, format!("paper “{paper}” isn't one of a4, letter, legal, a3")))
+}
+
+/// Write `book` to `to` as `format`; `deck` (PDF) also saves the laid-out pages.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write_book(cmd: &str, book: &crate::model::Book, to: &str, format: Format, paper: (f64, f64), deck: Option<&str>) -> Result<Value> {
+    deckcraft_engine::file_access::check_write(to).map_err(|e| bad(cmd, e))?;
+    let headings = book.blocks.iter().filter(|b| matches!(b, crate::model::Block::Heading { .. })).count();
+    let floats = book.blocks.iter().filter(|b| matches!(b, crate::model::Block::Float(_))).count();
+    let mut answer = json!({"path": to, "format": format.name(), "headings": headings, "floats": floats, "missing": book.missing});
+    let unset = match format {
+        Format::Pdf => {
+            let (pages, report) = crate::book::book(book, paper)?;
+            std::fs::write(to, crate::book::pdf(&pages, &book.title)?).map_err(|e| bad(cmd, format!("{to}: {e}")))?;
+            if let Some(deck) = deck.filter(|t| !t.is_empty()) {
+                deckcraft_engine::file_access::check_write(deck).map_err(|e| bad(cmd, e))?;
+                let bytes = deckcraft_engine::cmd::file::save_bytes(&pages, "deckcraft")?;
+                std::fs::write(deck, bytes).map_err(|e| bad(cmd, format!("{deck}: {e}")))?;
+            }
+            answer["pages"] = json!(report.pages);
+            answer["slides"] = json!(report.slides);
+            answer["cited"] = json!(report.cited);
+            report.unset
+        }
+        Format::Html => {
+            let page_path = std::path::Path::new(to);
+            let stem = page_path.file_stem().and_then(|n| n.to_str()).unwrap_or("book");
+            let folder = format!("{stem}_files");
+            let page = crate::html::book_page(book, &folder, None);
+            if !page.files.is_empty() {
+                let dir = page_path.with_file_name(&folder);
+                std::fs::create_dir_all(&dir).map_err(|e| bad(cmd, format!("{}: {e}", dir.display())))?;
+                for (name, bytes) in &page.files {
+                    std::fs::write(dir.join(name), bytes).map_err(|e| bad(cmd, format!("{name}: {e}")))?;
+                }
+                answer["folder"] = json!(dir.display().to_string());
+            }
+            std::fs::write(to, page.html).map_err(|e| bad(cmd, format!("{to}: {e}")))?;
+            page.unset
+        }
+        Format::Docx => {
+            let (bytes, unset) = crate::docx::docx(book).map_err(|e| bad(cmd, e))?;
+            std::fs::write(to, bytes).map_err(|e| bad(cmd, format!("{to}: {e}")))?;
+            unset
+        }
+    };
+    answer["unset"] = json!(unset.iter().map(|(source, reason)| json!({"source": source, "reason": reason})).collect::<Vec<_>>());
+    if let Some((source, reason)) = unset.first() {
+        answer["warning"] = json!(format!("{} formula(s) shown as source; first: ${source}$: {reason}", unset.len()));
     }
-    let unset: Vec<Value> = report.unset.iter().map(|(source, reason)| json!({"source": source, "reason": reason})).collect();
-    let mut answer = json!({"path": to, "pages": report.pages, "slides": report.slides, "cited": report.cited, "unset": unset});
-    if let Some((source, reason)) = report.unset.first() {
-        answer["warning"] = json!(format!("{} formula(s) shown as source; first: ${source}$: {reason}", report.unset.len()));
+    if let Some(first) = book.missing.first() {
+        let more = if book.missing.len() > 1 { format!(" and {} more", book.missing.len() - 1) } else { String::new() };
+        let line = format!("the notes name {first}{more}, which the lesson lacks");
+        answer["warning"] = json!(match answer["warning"].as_str() {
+            Some(w) => format!("{w}; {line}"),
+            None => line,
+        });
     }
     Ok(answer)
+}
+
+/// The open lesson as a book, with the options of `p`.
+#[cfg(not(target_arch = "wasm32"))]
+fn lesson_book(s: &Session, p: &Value) -> Result<crate::model::Book> {
+    let d = s.doc()?;
+    let lesson = lesson(&d.doc, &d.title());
+    let lang = p.get("lang").and_then(Value::as_str).filter(|l| !l.is_empty()).map(str::to_string);
+    let base = d.path.as_deref().and_then(|x| std::path::Path::new(x).parent()).map(std::path::Path::to_path_buf);
+    Ok(crate::model::build(&d.doc, &lesson, &crate::model::Options { lang, base, ..Default::default() }))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn export_book(s: &mut Session, p: &Value) -> Result<Value> {
+    let to = p.get("path").and_then(Value::as_str).filter(|t| !t.is_empty()).ok_or_else(|| bad(BOOK, "`path` must name the file to write"))?;
+    let format = Format::of(p.get("format").and_then(Value::as_str), to)
+        .ok_or_else(|| bad(BOOK, "`format` must be pdf, html or docx (or the path's extension one of them)"))?;
+    let paper = paper(BOOK, p)?;
+    let book = lesson_book(s, p)?;
+    write_book(BOOK, &book, to, format, paper, p.get("deck").and_then(Value::as_str))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn export_book(_: &mut Session, _: &Value) -> Result<Value> {
+    Err(bad(BOOK, "the web build can't write files: export the book from the desktop app"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn book_pdf(s: &mut Session, p: &Value) -> Result<Value> {
+    let to = p.get("path").and_then(Value::as_str).filter(|t| !t.is_empty()).ok_or_else(|| bad(PDF, "`path` must name the PDF file to write"))?;
+    let paper = paper(PDF, p)?;
+    let book = lesson_book(s, p)?;
+    write_book(PDF, &book, to, Format::Pdf, paper, p.get("deck").and_then(Value::as_str))
 }
 
 #[cfg(target_arch = "wasm32")]

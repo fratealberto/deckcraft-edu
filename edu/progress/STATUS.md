@@ -15,9 +15,9 @@ ROADMAP B1–B14, one checkpoint each. Sources (read only): `/home/carlo/Didatti
 `…/Classroom25_30/Documents/macro/*.rb`, styles in `…/Documents/styles`. Output library:
 `~/edu-preview/library/classroom` (old outputs `all-lessons*` stay).
 - [x] B1 backslashes in AsciiMath · [x] B2 wheel never turns slides · [x] B3 text size
-- [ ] B4 notes parser → `edu-export::notes` + `book::Doc` model (headings, placements, refs, numbering, divs)
-- [ ] B5 PDF writer on the model · [ ] B6 HTML writer · [ ] B7 Word writer (`craft-docx`)
-- [ ] B8 `edu.exportBook` + menus
+- [x] B4 notes parser `edu-export::notes` + `model::Book` (headings, placements, refs, numbering, divs)
+- [x] B5 PDF writer on the model · [x] B6 HTML writer · [x] B7 Word writer (`craft-docx`)
+- [x] B8 `edu.exportBook`, `edu.exportLibraryBook` + menus (Lesson as Book…, Library as Book…, Book Language)
 - [ ] B9 newer macros (arrow, clsstyle, smartspan, wstyle, pycode) · [ ] B10 chapters → notes
 - [ ] B11 `course.toml` + `edu.importCourse` · [ ] B12 `[aliases]` envs
 - [ ] B13 build `classroom` library, docs, sample runs (Linux + Windows/WSL) · [ ] B14 panes visual pass + GUI checks of B2/B3
@@ -150,9 +150,11 @@ D-051, D-052, D-053, D-055 confirmed. Changes, now roadmap tasks (in this order)
 `cargo-nextest` installed it takes 2–4 minutes (tests in parallel on 16 cores).
 
 ## Next action
-**2026-12-23 (Phase 6c):** next is B4 — `crates/edu-export/src/notes.rs`: parse a slide's notes
-(FORMATS §8) into blocks; then a `book::Doc` model built from `lesson.rs`'s outline, which
-`book.rs` (PDF) consumes instead of its own notes walk. Then B6/B7 writers on the same model.
+**2026-12-23 (Phase 6c):** B1–B8 done. Next is B9 — `crates/edu-adoc`: the newer macros of
+`/home/carlo/Didattica/Classroom25_30/Documents/macro/*.rb` (read only): `arrow` → arrow shape,
+`clsstyle` (smartdiv.rb) and `smartspan`/`wstyle` → styled boxes/spans, `pycode`/`runcode` → a
+file-backed code block from the script file. Then B10 (chapters → notes in book syntax). GUI check
+of the book menus pending with B14.
 
 **2026-12-23 (overnight, autonomous) — waiting for the author's feedback.** Done and committed:
 fields cap, Default Python over deck runners + activated PATH, SVG text/photos (S2), cvhelp import,

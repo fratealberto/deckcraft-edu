@@ -15,12 +15,12 @@
 //!   touching the user's open documents.
 
 use deckcraft_engine::model::style::PictureFill;
-use deckcraft_engine::model::{LayoutType, MediaId, Presentation, Shape, ShapeId, ShapeKind, Xfrm, walk};
+use deckcraft_engine::model::{Presentation, Shape, ShapeId, ShapeKind, Xfrm};
 use deckcraft_engine::{EngineError, Session};
 use edu_markdown::kind::{MarkdownData, View};
 use serde_json::json;
 
-use crate::lesson::{Lesson, LessonSlide};
+use crate::model::{Block, Book, Float, Picture};
 
 /// Page margin, in points.
 const MARGIN: f64 = 56.0;
@@ -31,23 +31,23 @@ const BODY_PT: f64 = 11.0;
 const TITLE_PT: f64 = 22.0;
 /// The tallest picture, as a share of the page's text height: two slides with their headings fit a page.
 const TALLEST: f64 = 0.42;
-/// Slide pictures are drawn at this many pixels per point.
-const SCALE: f64 = 2.0;
 
 /// What was put in the book.
 #[derive(Debug, Default)]
 pub struct Report {
     pub pages: usize,
+    /// Slide pictures and other floats put in.
     pub slides: usize,
     pub cited: usize,
+    /// Labels and files the notes name that the lesson lacks.
+    pub missing: Vec<String>,
     /// Formulas shown as source, with why.
     pub unset: Vec<(String, String)>,
 }
 
 /// The pages being filled.
-struct Flow<'a> {
+struct Flow {
     s: Session,
-    src: &'a Presentation,
     paper: (f64, f64),
     y: f64,
     heading: String,
@@ -65,7 +65,7 @@ fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {
     EngineError::BadParams { cmd: cmd.into(), msg: msg.to_string() }
 }
 
-impl Flow<'_> {
+impl Flow {
     fn width(&self) -> f64 {
         self.paper.0 - 2.0 * MARGIN
     }
@@ -131,7 +131,7 @@ impl Flow<'_> {
         self.put(text, size, h)
     }
 
-    /// A heading of `level` (1 or 2), put down with the next block; a title equal to the
+    /// A heading of `level` (1 to 3), put down with the next block; a title equal to the
     /// previous heading's (a slide named after its section) is not repeated.
     fn heading(&mut self, title: &str, level: usize) -> Result<(), EngineError> {
         let title = title.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ");
@@ -140,21 +140,26 @@ impl Flow<'_> {
         }
         self.heading.clone_from(&title);
         let size = if level == 1 { BODY_PT * 1.25 } else { BODY_PT };
-        let text = format!("{} {}", "#".repeat(level), escape(&title));
+        let text = format!("{} {}", "#".repeat(level.clamp(1, 3)), escape(&title));
         let h = self.measure(&text, size)?;
         self.waiting.push((text, size, h));
         Ok(())
     }
-    /// A picture of `size` (points, its natural size), at most the column's width and
-    /// [`TALLEST`] of the page; `fill` is its picture, already in the book.
-    fn picture(&mut self, size: (f64, f64), name: &str, fill: impl FnOnce(&mut Presentation) -> Option<PictureFill>) -> Result<(), EngineError> {
-        let (w, h) = (size.0.max(1.0), size.1.max(1.0));
+    /// A picture `pic` named `name`, at most the column's width and [`TALLEST`] of the page.
+    fn picture(&mut self, pic: &Picture, name: &str) -> Result<(), EngineError> {
+        let (w, h) = (pic.size.0.max(1.0), pic.size.1.max(1.0));
         let k = (self.width() / w).min((self.bottom() - MARGIN) * TALLEST / h).min(1.0);
         let (w, h) = (w * k, h * k);
         self.room(h)?;
         let rect = Xfrm::new(MARGIN + (self.width() - w) / 2.0, self.y, w, h);
         self.s.edit(|doc, sel| {
-            let fill = fill(doc).ok_or_else(|| bad(CMD, "the book has no room for more pictures"))?;
+            let full = || bad(CMD, "the book has no room for more pictures");
+            let media = doc.add_media(name, &pic.mime, pic.data.to_vec()).ok_or_else(full)?;
+            let svg = match &pic.svg {
+                Some(svg) => Some(doc.add_media(name, "image/svg+xml", svg.to_vec()).ok_or_else(full)?),
+                None => None,
+            };
+            let fill = PictureFill { media, svg, ..Default::default() };
             let id = ShapeId(doc.alloc_id().ok_or_else(|| bad(CMD, "the book has no room for more objects"))?);
             let shape = Shape { id, name: name.to_string(), xfrm: Some(rect), kind: ShapeKind::Picture { fill }, ..Default::default() };
             deckcraft_engine::shapes_mut(doc, sel).ok_or_else(|| bad(CMD, "no page"))?.push(shape);
@@ -164,64 +169,24 @@ impl Flow<'_> {
         Ok(())
     }
 
-    /// The picture of slide `index`.
-    fn slide_picture(&mut self, index: usize) -> Result<(), EngineError> {
-        let (png, ..) = deckcraft_engine::cmd::file::render_png(self.src, index, SCALE, false);
-        let size = (self.src.slide_size.width, self.src.slide_size.height);
-        self.picture(size, &format!("Slide {}", index + 1), |doc| {
-            Some(PictureFill { media: doc.add_media("slide.png", "image/png", png)?, ..Default::default() })
-        })
-    }
-
-    /// A copy of picture `shape` of the lesson (an element, a figure).
-    fn element(&mut self, shape: &Shape) -> Result<(), EngineError> {
-        let (ShapeKind::Picture { fill }, Some(x)) = (&shape.kind, shape.xfrm) else { return Ok(()) };
-        let src = self.src;
-        let copy = |doc: &mut Presentation, id: MediaId| {
-            let m = src.media.iter().find(|m| m.id == id)?;
-            doc.add_media(&m.name, &m.content_type, m.data.to_vec())
-        };
-        let fill = fill.clone();
-        self.picture((x.w, x.h), &shape.name, |doc| {
-            let media = copy(doc, fill.media)?;
-            let svg = fill.svg.and_then(|id| copy(doc, id));
-            Some(PictureFill { media, svg, ..fill })
-        })?;
-        self.report.cited += 1;
+    /// A float: its picture (or its Markdown as text), then its numbered caption.
+    fn float(&mut self, f: &Float, lang: Option<&str>) -> Result<(), EngineError> {
+        match (&f.picture, &f.markdown) {
+            (Some(pic), _) => self.picture(pic, &f.name)?,
+            (None, Some(md)) => self.text(md, BODY_PT)?,
+            (None, None) => return Ok(()),
+        }
+        let word = f.kind.word(lang);
+        let caption = if f.caption.is_empty() { String::new() } else { format!(" — {}", f.caption) };
+        self.y -= SPACE / 2.0;
+        self.text(&format!("*{word} {}*{caption}", f.number), BODY_PT * 0.85)?;
+        if f.slide.is_some() {
+            self.report.slides += 1;
+        } else {
+            self.report.cited += 1;
+        }
         Ok(())
     }
-
-    /// Slide `sl`: its heading, then its picture or the elements its notes name, with the notes.
-    fn slide(&mut self, sl: &LessonSlide) -> Result<(), EngineError> {
-        let Some(slide) = self.src.slides.get(sl.index) else { return Ok(()) };
-        let section = self.src.layout(slide.layout).is_some_and(|(_, l)| l.kind == LayoutType::SectionHeader);
-        self.heading(&sl.title, if section { 1 } else { 2 })?;
-        let mut labelled = Vec::new();
-        walk(&slide.shapes, &mut |x: &Shape, _| {
-            if x.name.contains('#') && matches!(x.kind, ShapeKind::Picture { .. }) {
-                labelled.push(x.clone());
-            }
-        });
-        let paragraphs: Vec<&str> = sl.notes.split("\n\n").map(str::trim).filter(|p| !p.is_empty()).collect();
-        let cites = |p: &str| labelled.iter().filter(|x| names(p, &x.name)).cloned().collect::<Vec<_>>();
-        if !section && paragraphs.iter().all(|p| cites(p).is_empty()) {
-            self.slide_picture(sl.index)?;
-        }
-        for p in paragraphs {
-            self.text(p, BODY_PT)?;
-            for x in cites(p) {
-                self.element(&x)?;
-            }
-        }
-        self.report.slides += 1;
-        Ok(())
-    }
-}
-
-/// Does `text` name `label` as a whole word (`code#1` but not `code#12`)?
-fn names(text: &str, label: &str) -> bool {
-    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '#' || c == '_');
-    text.match_indices(label).any(|(i, _)| !word(text[..i].chars().next_back()) && !word(text[i + label.len()..].chars().next()))
 }
 
 /// `title` with the characters Markdown would read as markup escaped.
@@ -229,33 +194,29 @@ fn escape(title: &str) -> String {
     title.chars().flat_map(|c| if "\\*_`[]#<>$".contains(c) { vec!['\\', c] } else { vec![c] }).collect()
 }
 
-/// The lesson `lesson` of `src` laid out on pages of `paper` (points), as a presentation.
-pub fn book(src: &Presentation, lesson: &Lesson, paper: (f64, f64)) -> Result<(Presentation, Report), EngineError> {
+/// `book` laid out on pages of `paper` (points), as a presentation.
+pub fn book(book: &Book, paper: (f64, f64)) -> Result<(Presentation, Report), EngineError> {
     let mut s = Session::new();
     s.execute("file.new", &json!({}))?;
     s.execute("design.slideSize", &json!({"w": paper.0, "h": paper.1, "scale": "none"}))?;
-    let mut f = Flow { s, src, paper, y: MARGIN, heading: String::new(), waiting: Vec::new(), pages: 0, report: Report::default() };
+    let mut f = Flow { s, paper, y: MARGIN, heading: String::new(), waiting: Vec::new(), pages: 0, report: Report::default() };
     f.page()?;
     f.s.execute("slide.delete", &json!({"index": 0}))?;
-    f.heading.clone_from(&lesson.title);
-    f.text(&format!("# {}", escape(&lesson.title)), TITLE_PT / 1.5)?;
-    let own_chapters = lesson.chapters.len() > 1 || lesson.chapters.first().is_some_and(|c| c.title != lesson.title);
-    for chapter in &lesson.chapters {
-        let shown: Vec<&LessonSlide> = chapter.slides.iter().filter(|sl| !sl.hidden).collect();
-        let opens = shown
-            .first()
-            .and_then(|sl| src.slides.get(sl.index))
-            .and_then(|sl| src.layout(sl.layout))
-            .is_some_and(|(_, l)| l.kind == LayoutType::SectionHeader);
-        if own_chapters && !opens && !shown.is_empty() {
-            f.heading(&chapter.title, 1)?;
-        }
-        for sl in shown {
-            f.slide(sl)?;
+    f.heading.clone_from(&book.title);
+    f.text(&format!("# {}", escape(&book.title)), TITLE_PT / 1.5)?;
+    for block in &book.blocks {
+        match block {
+            Block::Heading { level, number, text, .. } => {
+                let title = if number.is_empty() { text.clone() } else { format!("{number} {text}") };
+                f.heading(&title, usize::from(*level))?;
+            }
+            Block::Text(t) => f.text(t, BODY_PT)?,
+            Block::Float(x) => f.float(x, book.lang.as_deref())?,
         }
     }
     f.room(0.0)?;
     f.report.pages = f.pages;
+    f.report.missing.clone_from(&book.missing);
     let doc = (*f.s.doc()?.doc).clone();
     Ok((doc, f.report))
 }
@@ -266,17 +227,4 @@ pub fn pdf(book: &Presentation, title: &str) -> Result<Vec<u8>, EngineError> {
     use deckcraft_engine::pdf::{PdfOptions, export};
     let opts = PdfOptions { title: Some(title.to_string()), ..PdfOptions::default() };
     export(book, &opts).map_err(|e| bad("edu.exportLessonPdf", e))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_label_is_named_only_as_a_whole_word() {
-        assert!(names("See code#1, then run it.", "code#1"));
-        assert!(names("code#1", "code#1"));
-        assert!(!names("See code#12.", "code#1"));
-        assert!(!names("mycode#1", "code#1"));
-    }
 }

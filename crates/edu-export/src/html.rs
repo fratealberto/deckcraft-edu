@@ -70,6 +70,70 @@ pub fn page(lesson: &Lesson, doc: &Presentation, colors: Option<[Rgb; 12]>) -> P
     Page { html: w.out, unset: w.unset }
 }
 
+/// A book page and the picture files it links to: (file name inside the page's folder, bytes).
+pub struct BookPage {
+    pub html: String,
+    pub unset: Vec<(String, String)>,
+    pub files: Vec<(String, std::sync::Arc<[u8]>)>,
+}
+
+/// `book` as one HTML page whose pictures are files in `folder` (a name relative to the page),
+/// written by the caller; `colors` are the deck's theme colours.
+pub fn book_page(book: &crate::model::Book, folder: &str, colors: Option<[Rgb; 12]>) -> BookPage {
+    use crate::model::Block as B;
+    let mut w = Writer { out: String::new(), unset: Vec::new(), colors, links: Vec::new() };
+    let mut files = Vec::new();
+    let title = esc(&book.title);
+    let lang = esc(book.lang.as_deref().unwrap_or("en"));
+    let _ = write!(
+        w.out,
+        "<!DOCTYPE html>\n<html lang=\"{lang}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>{title}</title>\n<style>{CSS}{BOOK_CSS}</style>\n</head>\n<body>\n<header><h1>{title}</h1></header>\n<nav aria-label=\"Contents\"><h2>{}</h2><ul>",
+        if lang == "it" { "Indice" } else { "Contents" }
+    );
+    for b in &book.blocks {
+        if let B::Heading { level: level @ 1..=2, number, text, id } = b {
+            let _ = write!(w.out, "<li class=\"toc{level}\"><a href=\"#{id}\">{} {}</a></li>", esc(number), esc(text));
+        }
+    }
+    w.out.push_str("</ul></nav>\n<main>\n");
+    for b in &book.blocks {
+        match b {
+            B::Heading { level, number, text, id } => {
+                let h = (level + 1).min(6);
+                let _ = writeln!(w.out, "<h{h} id=\"{id}\">{} {}</h{h}>", esc(number), esc(text));
+            }
+            B::Text(t) => w.markdown(&parse(t)),
+            B::Float(f) => {
+                let _ = write!(w.out, "<figure id=\"{}\" class=\"{}\">", esc(&f.id), format!("{:?}", f.kind).to_lowercase());
+                if let Some((language, text)) = &f.code {
+                    let code = CodeData { language: language.clone(), text: text.clone(), ..CodeData::default() };
+                    w.out.push_str("<div class=\"code\">");
+                    w.code(&code);
+                    w.out.push_str("</div>");
+                } else if let Some(md) = &f.markdown {
+                    w.out.push_str("<div class=\"box\">");
+                    w.markdown(&parse(md));
+                    w.out.push_str("</div>");
+                } else if let Some(pic) = &f.picture {
+                    let (ext, bytes) = match &pic.svg {
+                        Some(svg) => ("svg", svg.clone()),
+                        None => (pic.mime.rsplit('/').next().map(|e| if e == "jpeg" { "jpg" } else { e }).unwrap_or("png"), pic.data.clone()),
+                    };
+                    let name = format!("{}.{ext}", f.id);
+                    let alt = if f.caption.is_empty() { f.name.clone() } else { f.caption.clone() };
+                    let _ = write!(w.out, "<img src=\"{}/{}\" alt=\"{}\" loading=\"lazy\">", esc(folder), esc(&name), esc(&alt));
+                    files.push((name, bytes));
+                }
+                let word = f.kind.word(book.lang.as_deref());
+                let caption = if f.caption.is_empty() { String::new() } else { format!(" — {}", esc(&f.caption)) };
+                let _ = writeln!(w.out, "<figcaption><b>{word} {}</b>{caption}</figcaption></figure>", esc(&f.number));
+            }
+        }
+    }
+    let _ = write!(w.out, "</main>\n<script>{BOOK_SCRIPT}</script>\n</body>\n</html>\n");
+    BookPage { html: w.out, unset: w.unset, files }
+}
+
 fn slide_title(s: &LessonSlide) -> String {
     if s.title.trim().is_empty() { format!("Slide {}", s.index + 1) } else { s.title.clone() }
 }
@@ -347,6 +411,16 @@ button.copy{float:right;margin:.25rem}\
 
 /// Adds a Copy button to every code block; without scripts the page is the same minus the buttons.
 const SCRIPT: &str = "document.querySelectorAll('details.code pre').forEach(function(p){var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);});});p.parentNode.insertBefore(b,p);});";
+
+/// The book page's own rules: numbered headings, figures with captions, a contents list.
+const BOOK_CSS: &str = "figure{margin:1.25rem 0;text-align:center}figure .code,figure .box{text-align:left}\
+figcaption{font-size:.9rem;color:#5a5a60;margin-top:.35rem}\
+nav ul{list-style:none;padding-left:0}nav .toc2{padding-left:1.25rem}\
+main h2{margin-top:2.5rem;border-bottom:1px solid #e0e0e4}\
+.box{border:1px solid #e0e0e4;border-radius:4px;padding:.25rem 1rem}";
+
+/// Copy buttons on the book's code.
+const BOOK_SCRIPT: &str = "document.querySelectorAll('figure .code pre').forEach(function(p){var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);});});p.parentNode.insertBefore(b,p);});";
 
 #[cfg(test)]
 mod tests {

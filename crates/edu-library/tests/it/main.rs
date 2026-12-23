@@ -54,6 +54,15 @@ fn a_course_folder_is_listed_searched_and_any_slide_of_it_opened() {
     for path in ["../course/Ch1/1.2.Intro.deckcraft", "Ch1/none.deckcraft"] {
         assert!(s.execute("edu.libraryGoTo", &json!({"path": path})).is_err(), "{path}");
     }
+    // The library as one book: a chapter per lesson, in the library's order.
+    let page = base.join("book.html");
+    let r = s.execute("edu.exportLibraryBook", &json!({"path": page.to_string_lossy(), "folder": "Ch1"})).unwrap();
+    assert_eq!(r["lessons"], 2, "{r}");
+    let html = std::fs::read_to_string(&page).unwrap();
+    let at = |t: &str| html.find(t).unwrap_or_else(|| panic!("{t} not in the page"));
+    assert!(at(">1 1.2.Intro<") < at(">2 1.10.Later<"), "a numbered chapter per lesson, in order");
+    assert!(at(">2 1.10.Later<") < at(">2.2 Homogeneous coordinates<"), "slides are sections of their lesson's chapter");
+    assert!(s.execute("edu.exportLibraryBook", &json!({"path": page.to_string_lossy(), "folder": "../x"})).is_err());
     edu_tools::config::set_user_path(None);
     let _ = std::fs::remove_dir_all(&base);
 }

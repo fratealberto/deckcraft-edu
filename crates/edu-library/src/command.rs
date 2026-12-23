@@ -11,6 +11,9 @@
 //! - `edu.libraryGoTo {path, slide?}`: open the presentation (or bring it forward) and show
 //!   `slide`.
 //!
+//! - `edu.exportLibraryBook {path, format?, lang?, folder?, title?}`: the library (or one folder of
+//!   it) as one book, a level-1 chapter per presentation in the library's order (F15, D-093).
+//!
 //! Paths are relative to the library's folder; `..` is refused.
 
 use std::collections::HashMap;
@@ -30,6 +33,7 @@ const CONTENTS: &str = "edu.libraryContents";
 const SEARCH: &str = "edu.librarySearch";
 const GO_TO: &str = "edu.libraryGoTo";
 const SAVE: &str = "edu.librarySaveTree";
+const BOOK: &str = "edu.exportLibraryBook";
 /// Search hits answered when the caller gives no `limit`.
 const HITS: usize = 50;
 /// The settings file that remembers the library's folder.
@@ -97,7 +101,78 @@ fn specs() -> Vec<CommandSpec> {
             journal: true,
             undoable: false,
         },
+        CommandSpec {
+            id: BOOK,
+            label: "Export Library as Book",
+            menu: &[],
+            shortcut: None,
+            params: "{path: the file to write (.pdf, .html, .docx), format?: pdf|html|docx, lang?: language divs to keep (default: the first the notes use), folder?: only the presentations under this library folder, title?: (default: the library folder's name), paper?, orientation?} → {path, format, lessons, headings, floats, missing, pages?, warning?} (desktop; a level-1 chapter per presentation, in the library's order, its notes read as book text, FORMATS §8; figures numbered per chapter)",
+            enabled: always,
+            run: library_book,
+            journal: false,
+            undoable: false,
+        },
     ]
+}
+
+/// The library (or its `folder`) as one book: each presentation read, turned into its chapter
+/// and dropped before the next, so only the book is held at once.
+fn library_book(_: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> {
+    let to = p.get("path").and_then(Value::as_str).filter(|t| !t.is_empty()).ok_or_else(|| bad(BOOK, "`path` must name the file to write"))?;
+    let format = edu_export::Format::of(p.get("format").and_then(Value::as_str), to)
+        .ok_or_else(|| bad(BOOK, "`format` must be pdf, html or docx (or the path's extension one of them)"))?;
+    let paper = edu_export::paper(BOOK, p)?;
+    let root = root(BOOK)?;
+    let folder = p.get("folder").and_then(Value::as_str).unwrap_or("").trim_matches('/').to_string();
+    if Path::new(&folder).components().any(|c| !matches!(c, Component::Normal(_))) {
+        return Err(bad(BOOK, "`folder` must be a folder inside the library"));
+    }
+    let decks: Vec<Deck> = scan::list(&root)
+        .decks
+        .into_iter()
+        .filter(|d| folder.is_empty() || d.folder == folder || d.folder.starts_with(&format!("{folder}/")))
+        .collect();
+    if decks.is_empty() {
+        return Err(bad(BOOK, "no presentation in that part of the library"));
+    }
+    let lang = p.get("lang").and_then(Value::as_str).filter(|l| !l.is_empty()).map(str::to_string);
+    let title = p.get("title").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).map(str::to_string).unwrap_or_else(|| {
+        let name = if folder.is_empty() { root.file_name() } else { Path::new(&folder).file_name() };
+        name.map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+    });
+    let mut book = edu_export::model::Book { title: title.clone(), ..Default::default() };
+    for (k, deck) in decks.iter().enumerate() {
+        let file = root.join(&deck.path);
+        let doc = read_file(&file).map_err(|e| bad(BOOK, format!("{}: {e}", deck.path)))?;
+        let l = lesson(&doc, &deck.name);
+        let opts = edu_export::model::Options { lang: lang.clone(), shift: 1, base: file.parent().map(Path::to_path_buf), chapter: k };
+        let part = edu_export::model::Part { doc: &doc, lesson: &l, base: opts.base.clone() };
+        let chapter = edu_export::model::build_all(&title, &[part], &opts);
+        // The first lesson that keeps a language decides it for the rest.
+        if lang.is_none() && book.lang.is_none() {
+            book.lang = chapter.lang;
+        }
+        book.blocks.extend(chapter.blocks);
+        for m in chapter.missing {
+            book.missing.push(format!("{}: {m}", deck.name));
+        }
+    }
+    if book.lang.is_none() {
+        book.lang = lang;
+    }
+    write(to, &book, format, paper, decks.len())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn write(to: &str, book: &edu_export::model::Book, format: edu_export::Format, paper: (f64, f64), lessons: usize) -> deckcraft_engine::Result<Value> {
+    let mut answer = edu_export::write_book(BOOK, book, to, format, paper, None)?;
+    answer["lessons"] = json!(lessons);
+    Ok(answer)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn write(_: &str, _: &edu_export::model::Book, _: edu_export::Format, _: (f64, f64), _: usize) -> deckcraft_engine::Result<Value> {
+    Err(bad(BOOK, "the web build can't write files: export the book from the desktop app"))
 }
 
 fn bad(cmd: &str, msg: impl std::fmt::Display) -> EngineError {

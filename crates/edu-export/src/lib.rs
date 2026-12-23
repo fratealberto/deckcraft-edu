@@ -29,9 +29,16 @@
 
 pub mod book;
 mod command;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod docx;
+#[cfg(not(target_arch = "wasm32"))]
+pub use command::write_book;
+pub use command::{Format, paper};
 pub mod folder;
 pub mod html;
 pub mod lesson;
+pub mod model;
+pub mod notes;
 
 /// Make the export commands known.
 pub fn register() -> Result<(), &'static str> {

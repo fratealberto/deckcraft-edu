@@ -1291,3 +1291,18 @@ Entry format:
   selected page size + new page size (14 pt); show Ctrl+[ / Ctrl+] over an element.
   GUI check of B2/B3 pending (batched with B14). Refs: F7e, F7a, D-096, D-097.
 
+
+## 2026-12-23 — Phase 6c B4–B8: book notes, one book model, PDF/HTML/Word writers
+- B4 (D-092): `edu-export::notes` parses notes (headings, `![cap](@label)` / `@slide` / file
+  placements, `@label` references outside code, `::: it|en|speaker` divs, fence-aware);
+  `edu-export::model::Book` numbers headings and floats per level-1 chapter (two passes), puts a
+  cited but unplaced element after its first citing paragraph, keeps one language, lists missing labels.
+  Notes without book syntax keep D-082's behaviour.
+- B5: `book.rs` (PDF) consumes the model: numbered italic captions. B6: `html::book_page`
+  (contents, ids, `<figure>`, links; pictures in `<stem>_files/`). B7 (D-093): `docx.rs` writes
+  CommonMark for `craft-markdown` → `craft-wordmodel` → `craft-docx`; formulas as PNG pictures.
+- B8: `edu.exportBook {path, format?, lang?, paper?, orientation?, deck?}` (format from the
+  extension); `edu.exportLibraryBook` (edu-library: one chapter per lesson, built deck by deck);
+  Import/Export ▸ Lesson as Book… / Library as Book… (PDF, Word, HTML filters) and Book Language.
+  Word deps are desktop only. Tests: model numbering/placement/language, HTML ids and links,
+  `.docx` zip, library chapter order. GUI check pending (B14). Refs: F15, D-092, D-093.

@@ -383,6 +383,52 @@ fn a_lesson_book_puts_a_cited_element_after_its_paragraph_and_a_slide_without_ci
 }
 
 #[test]
+fn book_notes_number_placed_and_cited_elements_and_keep_one_language() {
+    use edu_export::model::{Block, FloatKind, Options, build};
+    let mut s = session();
+    let code = insert(&mut s, "print(1)\n");
+    let code = shape(&s, &code).name;
+    let md = s.execute("edu.insertMarkdown", &json!({"text": "| a | b |\n|---|---|\n| 1 | 2 |", "rect": [40, 200, 200, 80]})).unwrap()["id"].clone();
+    let table = shape(&s, &md).name;
+    let notes = format!(
+        "# Colours\nAs @{table} shows, and later @{code}.\n\n![Values](@{table})\n\n::: it\nTesto italiano.\n:::\n::: en\nEnglish text.\n:::\n::: speaker\nNot exported.\n:::\n\nThe end, see @nope#9."
+    );
+    s.execute("slide.notes", &json!({"index": 0, "text": notes})).unwrap();
+    let book = {
+        let d = s.doc().unwrap();
+        let lesson = edu_export::lesson::lesson(&d.doc, "L");
+        build(&d.doc, &lesson, &Options { lang: Some("it".into()), ..Options::default() })
+    };
+    let first: Vec<&Block> = book.blocks.iter().take_while(|b| !matches!(b, Block::Heading { level: 2, .. })).collect();
+    assert!(matches!(first[0], Block::Heading { level: 1, number, text, .. } if number == "1" && text == "Colours"));
+    let Block::Text(t) = first[1] else { panic!("{first:?}") };
+    assert!(t.contains("[Tabella 1.1](#table-1-1)") && t.contains("[Listato 1.1](#listing-1-1)"), "references, forward too: {t}");
+    let floats: Vec<(FloatKind, &str, &str)> =
+        first.iter().filter_map(|b| if let Block::Float(f) = b { Some((f.kind, f.number.as_str(), f.name.as_str())) } else { None }).collect();
+    assert_eq!(
+        floats,
+        [(FloatKind::Listing, "1.1", code.as_str()), (FloatKind::Table, "1.1", table.as_str())],
+        "cited code placed after its paragraph, the table where placed"
+    );
+    let text: String = first.iter().filter_map(|b| if let Block::Text(t) = b { Some(t.as_str()) } else { None }).collect();
+    assert!(text.contains("Testo italiano") && !text.contains("English text") && !text.contains("Not exported"));
+    assert_eq!(book.missing, ["nope#9"]);
+    let dir = std::env::temp_dir().join(format!("edu-book-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let page = dir.join("book.html");
+    let r = s.execute("edu.exportBook", &json!({"path": page.to_str().unwrap(), "lang": "en"})).unwrap();
+    let html = std::fs::read_to_string(&page).unwrap();
+    assert!(html.contains("id=\"table-1-1\"") && html.contains("href=\"#table-1-1\""), "a reference links to its float");
+    assert!(html.contains("English text") && !html.contains("Testo italiano"), "the language asked for");
+    assert!(r["warning"].as_str().is_some_and(|w| w.contains("nope#9")), "{r}");
+    let word = dir.join("book.docx");
+    s.execute("edu.exportBook", &json!({"path": word.to_str().unwrap()})).unwrap();
+    assert!(std::fs::read(&word).unwrap().starts_with(b"PK"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas() {
     let mut s = session();
     let root = std::env::temp_dir().join(format!("edu-lesson-html-{}", std::process::id()));

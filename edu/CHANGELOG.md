@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
 
 ## [Unreleased]
 ### Added
+- **Lesson as Book…** and **Library as Book…** (Edu ▸ Import/Export) write a PDF, a Word
+  document or a web page, by the file type chosen. Speaker notes can now say where things go:
+  `#`/`##` headings, `![Caption](@code#1)` places an element (or `@slide`, or a picture file) as a
+  numbered figure, listing, table or box, and `@fig#2` in the text becomes "Figure 2.3" (a link in
+  HTML and Word). An element cited but never placed follows the paragraph that first cites it.
+  `::: it` / `::: en` blocks keep one language (**Book Language**: as the notes say, Italian,
+  English); `::: speaker` blocks stay out of the book. Automation: `edu.exportBook`,
+  `edu.exportLibraryBook`.
 - **The wheel and the touchpad no longer turn slides in the show**: they scroll code, Markdown
   and documentation only; keys and clicks move between slides. Edu ▸ Settings ▸ **Wheel Turns
   Slides in the Show** brings the old behaviour back.
@@ -25,7 +33,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   on the slide, in order: `fig#1`, then `fig#1.2`, `fig#1.3`… beside each other; the next run
   replaces them in place. **Figure** (Edu tab ▸ Run, or right-click a code block ▸ Insert Figure)
   adds an empty figure first, to place and size it before running.
-- **Lesson as Book PDF…** (Edu ▸ Import/Export): the lesson as chapters on A4 pages — a heading
+- **Lesson as Book PDF…** (Edu ▸ Import/Export; now **Lesson as Book…**): the lesson as chapters on A4 pages — a heading
   per section and per slide, the speaker notes as text with formulas; a notes paragraph naming
   an element (`code#1`, `fig#2`…) is followed by it, a slide whose notes name none shows its
   picture first. A bookmark per page.
