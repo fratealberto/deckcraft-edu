@@ -41,7 +41,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             label: "Import AsciiDoc Lesson",
             menu: &[],
             shortcut: None,
-            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, else the first of the user's environments that has the module, which runs that interpreter; a name picks one environment; false leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder), env?: environment or logical name (tools.toml [aliases]) its code blocks and launch buttons run in, search?: [folder] (a file the lesson names and that is not found beside it is looked for in these folders by its name, and used where it is)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
+            params: "{path: .adoc lesson, target?: .deckcraft to write (default: beside the lesson, same name; never overwritten), attributes?: {name: value} (as Asciidoctor's -a, e.g. {\"mystyle\": \"\"}; .asciidoctorconfig files in the lesson's folder and above are read first), download_pictures?: bool (default true: pictures on the web are downloaded and put in the deck; false keeps them as links), aspect?: \"canvas\" | \"16:9\" | \"16:10\" | \"w:h\" (default canvas: the slides have the reveal.js canvas's shape; a wider ratio makes wider slides with the content centred and the background across, as reveal.js shows the lesson on such a screen), docs?: bool | env (default true: cvhelp/pyhelp/pydoc blocks are looked up, as edu.importDocs, with the tools.toml environment marked Default Python, else the first of the user's environments that has the module, which runs that interpreter; a name picks one environment; false leaves a note), chapters?: bool | [{path, lang}] (default true: chapter files beside the lesson, ita.adoc/it.adoc → it and eng.adoc/en.adoc → en, are merged into the slides' notes in book syntax: each section goes to the slide showing its pictures or with its title; the slide's own notes go in a ::: speaker div; slide pictures are labelled img#n), assets?: [folder | {from, to, link?: bool}] (folders of the lesson, or absolute, copied into the deck's folder first, files already there kept; the deck's code files, launch buttons and book pictures then point inside its own folder; with link, or link_assets: true for all, a link to the folder or file is made instead (a symbolic link, on Windows else a junction), copied when no link can be made), env?: environment or logical name (tools.toml [aliases]) its code blocks and launch buttons run in, search?: [folder] (a file the lesson names and that is not found beside it is looked for in these folders by its name, and used where it is)} → {path, title, slides, elements: {kind: n}, skipped: [{line, what}], missing: [file], failed: [step], shrunk: [slide (scale)], theme: file|null, chapters: [{path, lang, sections, slides}], copied: n, linked: n} (a new document, left open, laid out as the lesson's reveal.js theme and styles show it; no code of the lesson is run, only the documentation lookups above; desktop only)",
             enabled: always,
             run: import,
             journal: true,
@@ -187,9 +187,9 @@ struct Options {
     aspect: Option<f64>,
     /// Chapter files merged into the notes: `None` finds them beside the lesson.
     chapters: Option<Vec<(PathBuf, String)>>,
-    /// Folders copied into the deck's folder first (from, relative to the lesson, or absolute;
-    /// to, inside the deck's folder).
-    assets: Vec<(PathBuf, PathBuf)>,
+    /// Folders (or files) copied, or linked, into the deck's folder first (from, relative to the
+    /// lesson, or absolute; to, inside the deck's folder; whether a link, D-105).
+    assets: Vec<Asset>,
     /// The environment its code blocks and launch buttons name.
     env: Option<String>,
     /// Folders files not found beside the lesson are looked for in, by name.
@@ -200,17 +200,31 @@ struct Options {
 const MAX_ASSET_FILES: usize = 20_000;
 const MAX_ASSET_BYTES: u64 = 2 << 30;
 
-/// `assets: ["imgs", {from, to}]`.
-fn assets(cmd: &str, p: &Value) -> deckcraft_engine::Result<Vec<(PathBuf, PathBuf)>> {
+/// A folder or file of the lesson put in the deck's folder.
+#[derive(Clone, Debug)]
+struct Asset {
+    from: PathBuf,
+    to: PathBuf,
+    /// A link to it instead of a copy (D-105).
+    link: bool,
+}
+
+/// `assets: ["imgs", {from, to, link?}]`; `link_assets: true` links them all.
+fn assets(cmd: &str, p: &Value) -> deckcraft_engine::Result<Vec<Asset>> {
     let Some(list) = p.get("assets").filter(|v| !v.is_null()) else { return Ok(Vec::new()) };
+    let all = match p.get("link_assets") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err(bad(cmd, "`link_assets` must be true or false")),
+    };
     let list = list.as_array().ok_or_else(|| bad(cmd, "`assets` must be a list of folders or {from, to}"))?;
     let inside = |to: &Path| !to.as_os_str().is_empty() && to.components().all(|c| matches!(c, std::path::Component::Normal(_)));
     list.iter()
         .map(|a| {
-            let (from, to) = match a {
-                Value::String(f) => (PathBuf::from(f), PathBuf::from(f)),
+            let (from, to, link) = match a {
+                Value::String(f) => (PathBuf::from(f), PathBuf::from(f), all),
                 Value::Object(_) => match (a.get("from").and_then(Value::as_str), a.get("to").and_then(Value::as_str)) {
-                    (Some(f), Some(t)) => (PathBuf::from(f), PathBuf::from(t)),
+                    (Some(f), Some(t)) => (PathBuf::from(f), PathBuf::from(t), a.get("link").and_then(Value::as_bool).unwrap_or(all)),
                     _ => return Err(bad(cmd, "an asset {from, to} needs both")),
                 },
                 _ => return Err(bad(cmd, "`assets` must be a list of folders or {from, to}")),
@@ -218,7 +232,7 @@ fn assets(cmd: &str, p: &Value) -> deckcraft_engine::Result<Vec<(PathBuf, PathBu
             if !inside(&to) {
                 return Err(bad(cmd, format!("asset `{}` must go to a folder inside the deck's folder", to.display())));
             }
-            Ok((from, to))
+            Ok(Asset { from, to, link })
         })
         .collect()
 }
@@ -414,16 +428,29 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
     std::fs::create_dir_all(&deck_dir).map_err(|e| bad(cmd, format!("{}: {e}", deck_dir.display())))?;
     let images = src.attrs.get("imagesdir").filter(|d| !d.contains('{')).map(|d| lesson_dir.join(d));
     let mut left = (MAX_ASSET_FILES, MAX_ASSET_BYTES);
-    let mut copied = 0;
-    for (from, to) in &opts.assets {
-        let from = lesson_dir.join(from);
+    let (mut copied, mut linked) = (0, 0);
+    for a in &opts.assets {
+        let from = lesson_dir.join(&a.from);
+        let to = deck_dir.join(&a.to);
         deckcraft_engine::file_access::check_read(&from.to_string_lossy()).map_err(|e| bad(cmd, e))?;
-        deckcraft_engine::file_access::check_write(&deck_dir.join(to).to_string_lossy()).map_err(|e| bad(cmd, e))?;
-        if !from.is_dir() {
+        deckcraft_engine::file_access::check_write(&to.to_string_lossy()).map_err(|e| bad(cmd, e))?;
+        if !from.exists() || (!a.link && !from.is_dir()) {
             unloaded.push(from.to_string_lossy().into_owned());
             continue;
         }
-        copied += copy_tree(&from, &deck_dir.join(to), &mut left).map_err(|e| bad(cmd, format!("{}: {e}", from.display())))?;
+        // A link when asked and possible; a folder that cannot be linked is copied.
+        if a.link {
+            match edu_tools::link::make(&from, &to) {
+                Ok(edu_tools::link::Made::Linked) => {
+                    linked += 1;
+                    continue;
+                }
+                Ok(edu_tools::link::Made::Kept) => continue,
+                Err(_) if from.is_dir() => {}
+                Err(e) => return Err(bad(cmd, format!("{}: {e}", to.display()))),
+            }
+        }
+        copied += copy_tree(&from, &to, &mut left).map_err(|e| bad(cmd, format!("{}: {e}", from.display())))?;
     }
     s.execute("file.new", &json!({}))?;
     // Saved first, so file-backed blocks and launch buttons have a folder to be relative to.
@@ -460,6 +487,7 @@ fn import_one(s: &mut Session, cmd: &str, lesson: &Path, target: &Path, opts: &O
         "theme": theme_file.map(|f| f.to_string_lossy().to_string()),
         "chapters": merged,
         "copied": copied,
+        "linked": linked,
     }))
 }
 

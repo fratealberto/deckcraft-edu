@@ -401,13 +401,19 @@ Said in class, never exported.
 version = 1
 title = "Elementi di Computer Vision e Analisi di Segnale"   # informative
 aspect = "16:9"                          # optional, as edu.importAsciidoc
+link_assets = false                      # optional: true links every asset instead of copying it (D-105)
+
+[[link]]                                 # optional, any number: a link in the library itself
+from = "/home/…/chapters/media"          # e.g. for demos that open ../../media from their folder
+to   = "03.MachineLearning/media"        # inside the library
 
 [[lesson]]
 out      = "02.Vision/CV_3.ImageAndColors"         # folder in the library; the deck is <out>/<name>.deckcraft
 name     = "CV_3.ImageAndColors"                    # optional: default the last part of `out`
 slides   = "/home/…/chapters/CV_3.ImageAndColors/pres.adoc"
 chapters = [{ path = "/home/…/chapters/CV_3.ImageAndColors/ita.adoc", lang = "it" }]  # default: found beside `slides`
-assets   = ["imgs", "demo", { from = "/home/…/Lessons/Ch2.Vision/Demo", to = "demo" }]
+assets   = ["imgs", "demo", { from = "/home/…/Lessons/Ch2.Vision/Demo", to = "demo" },
+            { from = "/home/…/Lessons/Ch3.NeuralNetworks/Demo/CarData", to = "demo/CarData", link = true }]
 env      = "opencv"                                 # logical environment of its programs (D-095)
 replaces = ["Ch2.Vision/2.02.ImageAndColorRepresentation.adoc"]   # informative
 ```
@@ -417,4 +423,12 @@ so the first asset wins. The deck's code files, launch buttons and book pictures
 inside `<out>`. `edu.importCourse` keeps decks that exist (a re-run adds only new lessons),
 writes `library.toml` in the order of the `[[lesson]]` entries (a group per parent folder of
 `out`) and never writes into the source folders.
+
+**Links (D-105).** An asset with `link = true` (or every asset with `link_assets = true`) and
+each `[[link]]` become a link to the source instead of a copy: a symbolic link on Linux, macOS
+and WSL; on Windows a symbolic link when allowed (Developer Mode), else a directory junction. A
+folder that cannot be linked is copied. A re-run adds the links a kept deck lacks; something
+already at `to` is kept. A program run through a link reads (and may write) the source folder
+itself. Windows programs do not follow Linux links: a Windows Python started from WSL needs
+copies, or a library on a Windows drive (junctions).
 

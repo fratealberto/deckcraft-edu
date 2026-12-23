@@ -32,6 +32,13 @@ const MAX_MANIFEST: u64 = 1 << 20;
 struct Manifest {
     #[serde(default)]
     aspect: Option<String>,
+    /// Every asset is linked, not copied (D-105).
+    #[serde(default)]
+    link_assets: bool,
+    /// Links made in the library itself, beside the lessons' folders (D-105): for demos that
+    /// reach a course's shared folder (`../../media`) from their own.
+    #[serde(default)]
+    link: Vec<Link>,
     #[serde(default)]
     lesson: Vec<Entry>,
 }
@@ -57,6 +64,14 @@ struct Entry {
     search: Vec<String>,
 }
 
+/// `[[link]] from = "chapters/media", to = "03.MachineLearning/media"`.
+#[derive(Debug, Deserialize)]
+struct Link {
+    from: String,
+    /// Inside the library.
+    to: String,
+}
+
 #[derive(Debug, Deserialize, serde::Serialize)]
 struct Chapter {
     path: String,
@@ -67,7 +82,12 @@ struct Chapter {
 #[serde(untagged)]
 enum Asset {
     Folder(String),
-    Moved { from: String, to: String },
+    Moved {
+        from: String,
+        to: String,
+        #[serde(default)]
+        link: Option<bool>,
+    },
 }
 
 pub(crate) fn spec() -> CommandSpec {
@@ -76,7 +96,7 @@ pub(crate) fn spec() -> CommandSpec {
         label: "Import Course",
         menu: &[],
         shortcut: None,
-        params: "{manifest: course.toml (FORMATS §9), target: the library's folder, docs?: bool | env, download_pictures?: bool, attributes?: {name: value}} → {decks: [{out, path, slides, chapters, copied, missing, failed}], existing: [path], errors: [{out, error}], library: path} (each [[lesson]] imported with edu.importAsciidoc into <target>/<out>/<name>.deckcraft with its chapters and assets; decks that exist are kept; library.toml written in the manifest's order; nothing is written into the source folders and nothing is run; desktop only)",
+        params: "{manifest: course.toml (FORMATS §9), target: the library's folder, docs?: bool | env, download_pictures?: bool, attributes?: {name: value}} → {decks: [{out, path, slides, chapters, copied, linked, missing, failed}], existing: [{path, linked}], linked: n ([[link]] entries made in the library), errors: [{out, error}], library: path} (each [[lesson]] imported with edu.importAsciidoc into <target>/<out>/<name>.deckcraft with its chapters and assets (link_assets = true, or link = true on an asset, links them instead of copying); decks that exist are kept, and get the asset links they lack; library.toml written in the manifest's order; nothing is written into the source folders and nothing is run; desktop only)",
         enabled: always,
         run: import_course,
         journal: true,
@@ -123,7 +143,11 @@ fn import_course(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
         let folder = rel.rsplit_once('/').map(|(f, _)| f.rsplit_once('/').map_or("", |(g, _)| g)).unwrap_or("").to_string();
         let entry = Deck { path: rel.clone(), folder: if folder.is_empty() { e.out.clone() } else { folder }, name: name.clone() };
         if deck.exists() {
-            existing.push(json!(deck.to_string_lossy()));
+            // A deck kept gets the links its lesson asks for and does not have yet.
+            let lesson_dir = resolve(&e.slides).parent().map(Path::to_path_buf).unwrap_or_else(|| base.clone());
+            let deck_dir = deck.parent().map(Path::to_path_buf).unwrap_or_else(|| target.clone());
+            let linked = links(&e.assets, course.link_assets, &lesson_dir, &deck_dir, &resolve, &mut errors, &e.out);
+            existing.push(json!({"path": deck.to_string_lossy(), "linked": linked}));
             order.push(entry);
             continue;
         }
@@ -131,8 +155,10 @@ fn import_course(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             .assets
             .iter()
             .map(|a| match a {
-                Asset::Folder(f) => json!(f),
-                Asset::Moved { from, to } => json!({"from": resolve(from).to_string_lossy(), "to": to}),
+                Asset::Folder(f) => json!({"from": f, "to": f, "link": course.link_assets}),
+                Asset::Moved { from, to, link } => {
+                    json!({"from": resolve(from).to_string_lossy(), "to": to, "link": link.unwrap_or(course.link_assets)})
+                }
             })
             .collect();
         let mut q = json!({
@@ -162,7 +188,7 @@ fn import_course(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             Ok(r) => {
                 decks.push(json!({
                     "out": e.out, "path": r["path"], "slides": r["slides"], "chapters": r["chapters"],
-                    "copied": r["copied"], "missing": r["missing"], "failed": r["failed"],
+                    "copied": r["copied"], "linked": r["linked"], "missing": r["missing"], "failed": r["failed"],
                 }));
                 order.push(entry);
                 let _ = s.execute("file.close", &json!({}));
@@ -170,10 +196,58 @@ fn import_course(s: &mut Session, p: &Value) -> deckcraft_engine::Result<Value> 
             Err(err) => errors.push(json!({"out": e.out, "error": err.to_string()})),
         }
     }
+    let mut linked = 0;
+    for l in &course.link {
+        let (from, dest) = (resolve(&l.from), target.join(&l.to));
+        if !inside(&l.to) || !from.exists() {
+            errors.push(
+                json!({"out": l.to, "error": format!("a [[link]] needs an existing `from` and a `to` inside the library ({})", from.display())}),
+            );
+            continue;
+        }
+        match edu_tools::link::make(&from, &dest) {
+            Ok(edu_tools::link::Made::Linked) => linked += 1,
+            Ok(edu_tools::link::Made::Kept) => {}
+            Err(err) => errors.push(json!({"out": l.to, "error": format!("{}: {err}", dest.display())})),
+        }
+    }
     let library = target.join(scan::TREE);
     let tree = scan::tree_text(&order).map_err(bad)?;
     std::fs::create_dir_all(&target).and_then(|_| std::fs::write(&library, tree)).map_err(|e| bad(format!("{}: {e}", library.display())))?;
-    Ok(json!({"decks": decks, "existing": existing, "errors": errors, "library": library.to_string_lossy()}))
+    Ok(json!({"decks": decks, "existing": existing, "linked": linked, "errors": errors, "library": library.to_string_lossy()}))
+}
+
+/// Make the links `assets` ask for (all of them when `all`) that a kept deck lacks; how many.
+fn links(
+    assets: &[Asset],
+    all: bool,
+    lesson_dir: &Path,
+    deck_dir: &Path,
+    resolve: &dyn Fn(&str) -> PathBuf,
+    errors: &mut Vec<Value>,
+    out: &str,
+) -> usize {
+    let mut made = 0;
+    for a in assets {
+        let (from, to) = match a {
+            Asset::Folder(f) if all => (lesson_dir.join(f), f.clone()),
+            Asset::Moved { from, to, link } if link.unwrap_or(all) => (resolve(from), to.clone()),
+            _ => continue,
+        };
+        if !inside(&to) || !from.exists() {
+            continue;
+        }
+        let dest = deck_dir.join(&to);
+        if deckcraft_engine::file_access::check_write(&dest.to_string_lossy()).is_err() {
+            continue;
+        }
+        match edu_tools::link::make(&from, &dest) {
+            Ok(edu_tools::link::Made::Linked) => made += 1,
+            Ok(edu_tools::link::Made::Kept) => {}
+            Err(err) => errors.push(json!({"out": out, "error": format!("{}: {err}", dest.display())})),
+        }
+    }
+    made
 }
 
 #[cfg(test)]

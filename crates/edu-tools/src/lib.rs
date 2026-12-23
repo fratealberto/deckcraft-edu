@@ -23,6 +23,7 @@
 
 pub mod config;
 pub mod edit;
+pub mod link;
 pub mod plan;
 pub mod platform;
 pub mod render;

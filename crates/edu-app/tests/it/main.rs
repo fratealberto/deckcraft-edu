@@ -618,6 +618,20 @@ fn a_course_manifest_builds_a_self_contained_library() {
     assert_eq!(std::fs::read_dir(&src).unwrap().count(), before, "nothing written into the sources");
     let again = s.execute("edu.importCourse", &p).unwrap();
     assert_eq!(again["existing"].as_array().map(Vec::len), Some(1));
+    // A link asked for later reaches the kept deck: the shared media are seen, not copied.
+    #[cfg(unix)]
+    {
+        std::fs::create_dir_all(root.join("src/media")).unwrap();
+        std::fs::write(root.join("src/media/clip.txt"), "frame").unwrap();
+        let manifest = std::fs::read_to_string(root.join("src/course.toml")).unwrap();
+        let linked = manifest.replace("assets = [\"demo\"]", "assets = [\"demo\", { from = \"media\", to = \"media\", link = true }]");
+        std::fs::write(root.join("src/course.toml"), linked).unwrap();
+        let third = s.execute("edu.importCourse", &p).unwrap();
+        assert_eq!(third["existing"][0]["linked"], 1, "{third}");
+        let seen = lib.join("02.Vision/CV_1.Light/media");
+        assert!(seen.symlink_metadata().unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read_to_string(seen.join("clip.txt")).unwrap(), "frame");
+    }
     let _ = std::fs::remove_dir_all(&root);
 }
 

@@ -1419,3 +1419,12 @@ Entry format:
   ~102 MB COFF symbols in the exe (MSVC keeps them in the .pdb), `.text` 126.9 vs 52.5 MB
   (upstream grew 1079 commits / +122 crates since v0.20.0; GNU toolchain; Edu ~8 MB),
   fonts the same (~70 MB in both). lld `--icf=all` on Linux saved only ~6 MB.
+
+## 2026-12-23 — B22/B23: figure handles in the show; links to course folders
+- `show_console` handles `edu.figure` pictures too (`What::{Console, Figure}`); figure resize
+  keeps the ratio (test). D-104.
+- `edu_tools::link` (symlink / Windows symlink or junction), `assets[].link`, `link_assets`,
+  `[[link]]` in course.toml; kept decks get missing links on a re-run (edu-app test). D-105.
+- Classroom course.toml (backup `/tmp/edux/course.toml.bak`): 6 `[[link]]` media folders, CarData
+  for DL_1.*, diabetes.csv for DL_2.*; re-import made 15 links. Two demo files are missing in the
+  sources too (CV_7 `6.heatmap/labels.txt`, `findContours.py` → `../../imgs/…`).

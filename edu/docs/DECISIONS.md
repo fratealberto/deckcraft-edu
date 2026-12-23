@@ -1405,3 +1405,21 @@ read as the picture's caption (books) instead of bold text before the next parag
   chapters as section rows). Double click / Enter on a presentation opens its first slide; a
   click on a slide goes there. The same tree is a section of the Home page / start screen
   through a new S5 hook `Extension::home`.
+
+## D-104 — Figures handled in the show like consoles (UX; author 2026-12-23c)
+- The pictures a run draws (matplotlib, `edu.figure`) get the show console's strip: drag or
+  arrow keys move, the corner grip (or Shift+arrows) resizes keeping the proportions, Close
+  hides. Same temporary rule as consoles (D-084): put back when the show ends. Through
+  `shape.resize` + `shape.move` and `shape.visible`, so automation can do the same.
+
+## D-105 — Links to course folders instead of copies (author 2026-12-23c)
+- `course.toml`: an asset `{from, to, link = true}`, `link_assets = true` for all, and
+  `[[link]] {from, to}` for links in the library itself (demos that open `../../media` from
+  their folder). `edu.importAsciidoc` takes `assets[].link` / `link_assets`.
+- `edu_tools::link::make`: symlink on Unix (Linux, macOS, WSL); on Windows `symlink_dir` (needs
+  Developer Mode) else a junction through `cmd /C mklink /J` (no rights needed; avoids an
+  `unsafe` reparse-point call or a new dependency). Something at `to` is kept; a folder that
+  cannot be linked is copied. A re-run of `edu.importCourse` adds missing links to kept decks.
+- Limit, said in FORMATS §9: Windows programs cannot follow Linux symlinks (checked: `type` on
+  `\\wsl.localhost\…\link\f.txt` fails), so a Windows Python started from WSL needs copies. A
+  program run through a link reads and may write the source folder: links are opt-in.

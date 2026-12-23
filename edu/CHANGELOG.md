@@ -14,6 +14,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   (built in) in tools.toml" when tools.toml has Python environments but no Python runner.
 - Slide show: the Lessons panel (Ctrl+L) shows the same compact tree as the Lessons pane.
 
+### Added (2026-12-23c)
+- Slide show: the figures a run draws can be moved, resized (keeping their proportions) and
+  closed, like a console; they go back when the show ends.
+- Course import: `link = true` on an asset, `link_assets = true`, and `[[link]]` entries make
+  links to the course's folders (symbolic links; junctions on Windows) instead of copies, so
+  demos find shared media and example files.
+
 ### Added (2026-12-23b)
 - Slide show: a Stop button beside a running block's ▶, and an environment button that runs the
   block in another environment of `tools.toml` for the rest of the show.

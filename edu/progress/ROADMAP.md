@@ -181,6 +181,8 @@ Markdown in the payload, so P5.2–P5.6 do not wait for Phase 4b. Order: Python 
 - [x] B18 Show console: Play goes with the console; scrollback setting; Stop and env switch beside Play
 - [x] B19 Lessons: compact tree; Open Lessons on the start screen; double click opens the first slide
 - [x] B20 Rebuild the classroom library and books; previews
+- [x] B22 Show: move/resize/close handles on run figures (D-104)
+- [x] B23 Links (symlink/junction) to course media and example folders (D-105)
 - [x] B21 Built-in Python runner runs again from its console; show Lessons panel as the compact tree
 
 ## Phase 7 — Upstream contribution

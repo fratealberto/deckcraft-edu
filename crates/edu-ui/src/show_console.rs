@@ -1,18 +1,21 @@
-//! # show_console — move, resize and close a console in the slide show (UX29, D-084)
+//! # show_console — move, resize and close consoles and figures in the slide show (UX29, D-084, D-104)
 //!
 //! ## What it does
-//! A run in the show can put a new console on the slide (a code block without one). Each console
-//! on the shown slide gets a thin **strip** along its top edge: drag it to move the console, or
-//! Tab to it and use the arrow keys (Shift+arrows resize). A **grip** in the bottom-right corner
-//! resizes it by dragging, and **Close** in the strip hides it for the rest of the show.
+//! A run in the show can put a new console on the slide (a code block without one), and the
+//! figures a run draws (matplotlib) are pictures on the slide. Each console and figure on the
+//! shown slide gets a thin **strip** along its top edge: drag it to move it, or Tab to it and use
+//! the arrow keys (Shift+arrows resize). A **grip** in the bottom-right corner resizes it by
+//! dragging (a figure keeps its proportions), and **Close** in the strip hides it for the rest
+//! of the show.
 //!
 //! Like code edited in the show (D-071), these changes are temporary: when the show ends every
-//! console moved, resized or closed in it goes back to where it was, visible.
+//! console or figure moved, resized or closed in it goes back to where it was, visible.
 //!
 //! ## How
 //! The show overlay sees the deck read-only (seam S5), so it queues what to do; the `frame` hook
 //! applies it with the same commands the automation interface has: `edu.updateConsole {id, rect}`
-//! (moves and redraws at the new size in one step) and `shape.visible`.
+//! (moves and redraws at the new size in one step), `shape.resize` and `shape.move` for a
+//! figure, and `shape.visible`.
 //!
 //! ## Rust concepts used here
 //! - The hooks are plain `fn`s, so the state between them lives in a `static Mutex`.
@@ -44,17 +47,26 @@ const STEP_PT: f64 = 10.0;
 const MIN_W: f64 = 80.0;
 const MIN_H: f64 = 40.0;
 
+/// What the strip handles.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum What {
+    Console,
+    /// A figure a run drew: resized with its proportions.
+    Figure,
+}
+
 /// A change queued by the overlay for the `frame` hook.
 #[derive(Clone, Debug)]
 enum Op {
-    Place { uid: u64, slide: usize, id: u32, before: Xfrm, to: Xfrm },
-    Hide { uid: u64, slide: usize, id: u32, before: Xfrm },
+    Place { uid: u64, slide: usize, id: u32, what: What, before: Xfrm, to: Xfrm },
+    Hide { uid: u64, slide: usize, id: u32, what: What, before: Xfrm },
 }
 
 /// A pointer drag in progress: the console, whether it resizes, its place and the pointer at the start.
 #[derive(Clone, Copy, Debug)]
 struct Drag {
     id: u32,
+    what: What,
     resize: bool,
     start: Xfrm,
     from: Point,
@@ -64,8 +76,8 @@ struct Drag {
 struct State {
     queue: Vec<Op>,
     drag: Option<Drag>,
-    /// The document shown and, per console changed in this show, its slide and its place before.
-    changed: Option<(u64, BTreeMap<u32, (usize, Xfrm)>)>,
+    /// The document shown and, per console or figure changed in this show, its slide and its place before.
+    changed: Option<(u64, BTreeMap<u32, (usize, What, Xfrm)>)>,
     showing: Option<u64>,
     /// The strips drawn last frame, and the window's context: [`show_step`] keeps the show where
     /// it is when a focused strip takes the arrow keys.
@@ -83,10 +95,16 @@ fn state() -> MutexGuard<'static, Option<State>> {
     s
 }
 
-/// `x` moved by `(dx, dy)` or, when `resize`, grown by it (never below the smallest console).
-fn moved(x: Xfrm, dx: f64, dy: f64, resize: bool) -> Xfrm {
+/// `x` moved by `(dx, dy)` or, when `resize`, grown by it (never below the smallest console); a
+/// figure grows by the larger of the two, keeping its proportions.
+fn moved(x: Xfrm, dx: f64, dy: f64, resize: bool, what: What) -> Xfrm {
     let mut to = x;
-    if resize {
+    if resize && what == What::Figure && x.w > 0.0 && x.h > 0.0 {
+        let ratio = x.w / x.h;
+        let grow = if dx.abs() * x.h >= dy.abs() * x.w { dx } else { dy * ratio };
+        to.w = (x.w + grow).max(MIN_W).max(MIN_H * ratio);
+        to.h = to.w / ratio;
+    } else if resize {
         to.w = (x.w + dx).max(MIN_W);
         to.h = (x.h + dy).max(MIN_H);
     } else {
@@ -127,7 +145,7 @@ pub(crate) fn show_step(step: &mut deckcraft_ui_egui::extensions::ShowStep<'_>) 
     }
 }
 
-/// The show overlay: a strip, a grip and Close on each console of the shown slide.
+/// The show overlay: a strip, a grip and Close on each console and figure of the shown slide.
 pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     let Some(slide) = f.doc.slides.get(f.state.slide) else { return };
     let mut guard = state();
@@ -136,8 +154,18 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
     s.handles.clear();
     s.ctx = Some(ui.ctx().clone());
     for shape in &slide.shapes {
-        let console = element::read(shape).ok().flatten().is_some_and(|e| e.kind == edu_console::kind::KIND);
-        let Some(x) = shape.xfrm.filter(|_| console && !shape.hidden) else { continue };
+        let what = if element::read(shape).ok().flatten().is_some_and(|e| e.kind == edu_console::kind::KIND) {
+            What::Console
+        } else if element::figure_of(shape).is_some() {
+            What::Figure
+        } else {
+            continue;
+        };
+        let Some(x) = shape.xfrm.filter(|_| !shape.hidden) else { continue };
+        let (move_name, resize_name, close_name) = match what {
+            What::Console => (tl!("Move console"), tl!("Resize console"), tl!("Close console")),
+            What::Figure => (tl!("Move figure"), tl!("Resize figure"), tl!("Close figure")),
+        };
         let id = shape.id.0;
         let label = crate::labels::label_of(shape);
         let rect = screen_rect(view, x);
@@ -146,12 +174,13 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         let top = if rect.min.y - STRIP >= view.rect.min.y { rect.min.y - STRIP } else { rect.min.y };
         let strip = Rect::from_min_max(pos2(rect.min.x, top), pos2(rect.max.x, top + STRIP));
         let grip = Rect::from_min_max(rect.max - vec2(GRIP, GRIP), rect.max);
-        let place = |to: Xfrm| Op::Place { uid: f.doc_uid, slide: f.state.slide, id, before: x, to };
+        let place = |to: Xfrm| Op::Place { uid: f.doc_uid, slide: f.state.slide, id, what, before: x, to };
 
-        // Close at the strip's left end; the right end is left to the Run again button.
+        // Close at the strip's left end; a console's right end is left to the Run again button.
         let close_at = Rect::from_min_size(strip.min, vec2(STRIP, strip.height()));
-        let move_at = Rect::from_min_max(pos2(close_at.max.x, strip.min.y), pos2((strip.max.x - 64.0).max(close_at.max.x), strip.max.y));
-        let name = format!("{} {label}", tl!("Move console"));
+        let right = if what == What::Console { 64.0 } else { 0.0 };
+        let move_at = Rect::from_min_max(pos2(close_at.max.x, strip.min.y), pos2((strip.max.x - right).max(close_at.max.x), strip.max.y));
+        let name = format!("{move_name} {label}");
         let handle_id = egui::Id::unique("edu.show.console.move").with((f.doc_uid, id));
         s.handles.push(handle_id);
         let handle = ui.interact(move_at, handle_id, egui::Sense::click_and_drag());
@@ -162,7 +191,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
         }
         handle.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
         let grip_r = ui.interact(grip, egui::Id::unique("edu.show.console.grip").with((f.doc_uid, id)), egui::Sense::drag());
-        let grip_name = format!("{} {label}", tl!("Resize console"));
+        let grip_name = format!("{resize_name} {label}");
         grip_r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &grip_name));
         // Read from memory: in the show's canvas the response's own flag stays false.
         let focused = ui.memory(|m| m.has_focus(handle_id));
@@ -173,13 +202,13 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             if r.drag_started()
                 && let Some(from) = pointer
             {
-                s.drag = Some(Drag { id, resize, start: x, from });
+                s.drag = Some(Drag { id, what, resize, start: x, from });
             }
         }
         let mut preview = None;
         if let (Some(d), Some(p)) = (s.drag.filter(|d| d.id == id), pointer) {
             let v = p - d.from;
-            let to = moved(d.start, v.x, v.y, d.resize);
+            let to = moved(d.start, v.x, v.y, d.resize, d.what);
             if handle.drag_stopped() || grip_r.drag_stopped() {
                 s.drag = None;
                 if to != d.start {
@@ -194,7 +223,7 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             ui.memory_mut(|m| m.set_focus_lock_filter(handle_id, filter));
         }
         if focused && let Some((dx, dy, resize)) = s.key.take().or_else(|| ui.input(arrows)) {
-            s.queue.push(place(moved(x, dx, dy, resize)));
+            s.queue.push(place(moved(x, dx, dy, resize, what)));
         }
         if handle.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
@@ -226,17 +255,17 @@ pub(crate) fn overlay(ui: &mut Ui, view: &CanvasView, f: &ShowFrame<'_>) {
             painter.rect_stroke(screen_rect(view, to), 2.0, egui::Stroke::new(2.0, visuals.selection.bg_fill), egui::StrokeKind::Outside);
         }
         let close = IconButton::new(Icon::Close.id())
-            .label(Word::plain(tl!("Close console")))
-            .tooltip(tl!("Close console"))
+            .label(Word::plain(close_name))
+            .tooltip(close_name)
             .id_salt(("edu.show.console.close", f.doc_uid, id))
             .show_at(ui, close_at);
         if close.clicked() {
-            s.queue.push(Op::Hide { uid: f.doc_uid, slide: f.state.slide, id, before: x });
+            s.queue.push(Op::Hide { uid: f.doc_uid, slide: f.state.slide, id, what, before: x });
         }
     }
 }
 
-/// The `frame` hook: apply the queue; at the show's end put every changed console back.
+/// The `frame` hook: apply the queue; at the show's end put every changed console and figure back.
 pub(crate) fn frame(app: &mut SlideApp) {
     let showing = app.show.is_some();
     let uid = app.session.active().map(|d| d.uid);
@@ -266,15 +295,15 @@ pub(crate) fn frame(app: &mut SlideApp) {
 }
 
 fn apply(app: &mut SlideApp, op: Op) {
-    let (uid, slide, id, before) = match &op {
-        Op::Place { uid, slide, id, before, .. } | Op::Hide { uid, slide, id, before } => (*uid, *slide, *id, *before),
+    let (uid, slide, id, what, before) = match &op {
+        Op::Place { uid, slide, id, what, before, .. } | Op::Hide { uid, slide, id, what, before } => (*uid, *slide, *id, *what, *before),
     };
     if app.session.active().is_none_or(|d| d.uid != uid) {
         return;
     }
     let _ = app.session.execute("slide.go", &json!({"index": slide}));
     let done = match &op {
-        Op::Place { to, .. } => app.session.execute("edu.updateConsole", &json!({"id": id, "rect": [to.x, to.y, to.w, to.h]})),
+        Op::Place { to, .. } => place(app, id, what, *to),
         Op::Hide { .. } => app.session.execute("shape.visible", &json!({"visible": false, "ids": [id]})),
     };
     match done {
@@ -282,20 +311,31 @@ fn apply(app: &mut SlideApp, op: Op) {
             if let Some(s) = state().as_mut() {
                 let (_, changed) = s.changed.get_or_insert_with(|| (uid, BTreeMap::new()));
                 // The first place seen in this show is the one to put back.
-                changed.entry(id).or_insert((slide, before));
+                changed.entry(id).or_insert((slide, what, before));
             }
         }
         Err(e) => app.set_status(e.to_string()),
     }
 }
 
-/// Put the consoles changed in the show of `uid` back where they were, visible.
-fn restore(app: &mut SlideApp, uid: u64, changed: &BTreeMap<u32, (usize, Xfrm)>) {
+/// Put console or figure `id` (on the current slide) at `to`.
+fn place(app: &mut SlideApp, id: u32, what: What, to: Xfrm) -> deckcraft_engine::Result<serde_json::Value> {
+    match what {
+        What::Console => app.session.execute("edu.updateConsole", &json!({"id": id, "rect": [to.x, to.y, to.w, to.h]})),
+        What::Figure => {
+            app.session.execute("shape.resize", &json!({"ids": [id], "w": to.w, "h": to.h}))?;
+            app.session.execute("shape.move", &json!({"ids": [id], "x": to.x, "y": to.y}))
+        }
+    }
+}
+
+/// Put the consoles and figures changed in the show of `uid` back where they were, visible.
+fn restore(app: &mut SlideApp, uid: u64, changed: &BTreeMap<u32, (usize, What, Xfrm)>) {
     let Some(back) = app.session.active().filter(|d| d.uid == uid).map(|d| d.selection.slide) else { return };
-    for (id, (slide, x)) in changed {
+    for (id, (slide, what, x)) in changed {
         let _ = app.session.execute("slide.go", &json!({"index": slide}));
         let _ = app.session.execute("shape.visible", &json!({"visible": true, "ids": [id]}));
-        if let Err(e) = app.session.execute("edu.updateConsole", &json!({"id": id, "rect": [x.x, x.y, x.w, x.h]})) {
+        if let Err(e) = place(app, *id, *what, *x) {
             app.set_status(e.to_string());
         }
     }
@@ -309,9 +349,21 @@ mod tests {
     #[test]
     fn a_console_moves_by_the_drag_and_never_resizes_below_its_smallest_size() {
         let x = Xfrm::new(100.0, 100.0, 300.0, 120.0);
-        let m = moved(x, 25.0, -10.0, false);
+        let m = moved(x, 25.0, -10.0, false, What::Console);
         assert!(m.x > x.x && m.y < x.y && m.w == x.w && m.h == x.h);
-        let small = moved(x, -1000.0, -1000.0, true);
+        let small = moved(x, -1000.0, -1000.0, true, What::Console);
         assert!(small.w >= MIN_W && small.h >= MIN_H && small.x == x.x && small.y == x.y);
+    }
+
+    #[test]
+    fn a_figure_resizes_with_its_proportions_and_never_below_the_smallest_size() {
+        let x = Xfrm::new(100.0, 100.0, 400.0, 300.0);
+        let ratio = |r: Xfrm| r.w / r.h;
+        for (dx, dy) in [(60.0, 0.0), (0.0, 45.0), (-50.0, 80.0), (-2000.0, -2000.0)] {
+            let r = moved(x, dx, dy, true, What::Figure);
+            assert!((ratio(r) - ratio(x)).abs() < 1e-9, "{dx},{dy}: {r:?}");
+            assert!(r.w >= MIN_W && r.h >= MIN_H && r.x == x.x && r.y == x.y);
+        }
+        assert!(moved(x, 60.0, 0.0, true, What::Figure).w > x.w);
     }
 }
