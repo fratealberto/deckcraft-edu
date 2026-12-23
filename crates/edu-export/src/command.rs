@@ -1,4 +1,4 @@
-//! # command — `edu.lessonModel` and `edu.exportLessonFolder`
+//! # command — `edu.lessonModel`, `edu.exportLessonFolder`, `edu.exportLessonHtml` and `edu.exportLessonPdf`
 
 use deckcraft_engine::cmd::{CommandSpec, has_doc};
 use deckcraft_engine::{EngineError, Result, Session};
@@ -9,6 +9,7 @@ use crate::lesson::lesson;
 const MODEL: &str = "edu.lessonModel";
 const FOLDER: &str = "edu.exportLessonFolder";
 const HTML: &str = "edu.exportLessonHtml";
+const PDF: &str = "edu.exportLessonPdf";
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -42,6 +43,17 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             params: "{path: a new or empty folder, scale?: slide picture pixels per point (default 1.5)} → {folder, index, slides, unset: [{source, reason}], warning?} (desktop; index.html with contents, each visible slide's picture, its notes as text with formulas, its code blocks highlighted with a Copy button and its Markdown and documentation text; code runs only in the desktop app)",
             enabled: has_doc,
             run: html,
+            journal: false,
+            undoable: false,
+        },
+        CommandSpec {
+            id: PDF,
+            label: "Export Lesson as Book PDF",
+            menu: &[],
+            shortcut: None,
+            params: "{path: the .pdf to write, paper?: a4|letter|legal|a3 (default a4), orientation?: portrait|landscape, deck?: also save the laid-out pages as this .deckcraft, to touch up by hand} → {path, pages, slides, cited, unset: [{source, reason}], warning?} (desktop; the lesson as chapters: a level-1 heading per section-header slide or chapter, a level-2 heading per other visible slide, its notes; a notes paragraph naming an element label (code#1, fig#2…) is followed by that element, a slide whose notes name none shows its picture first; a bookmark per page)",
+            enabled: has_doc,
+            run: book_pdf,
             journal: false,
             undoable: false,
         },
@@ -119,4 +131,40 @@ fn html(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(target_arch = "wasm32")]
 fn html(_: &mut Session, _: &Value) -> Result<Value> {
     Err(bad(HTML, "the web build can't write folders: export the web page from the desktop app"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn book_pdf(s: &mut Session, p: &Value) -> Result<Value> {
+    let to = p.get("path").and_then(Value::as_str).filter(|t| !t.is_empty()).ok_or_else(|| bad(PDF, "`path` must name the PDF file to write"))?;
+    let paper = p.get("paper").and_then(Value::as_str).unwrap_or("a4");
+    let landscape = match p.get("orientation").and_then(Value::as_str).unwrap_or("portrait") {
+        "portrait" => false,
+        "landscape" => true,
+        other => return Err(bad(PDF, format!("orientation “{other}” isn't portrait or landscape"))),
+    };
+    let size =
+        deckcraft_engine::pdf::paper_size(paper, landscape).ok_or_else(|| bad(PDF, format!("paper “{paper}” isn't one of a4, letter, legal, a3")))?;
+    deckcraft_engine::file_access::check_write(to).map_err(|e| bad(PDF, e))?;
+    let d = s.doc()?;
+    let title = d.title();
+    let lesson = lesson(&d.doc, &title);
+    let (book, report) = crate::book::book(&d.doc, &lesson, size)?;
+    let bytes = crate::book::pdf(&book, &title)?;
+    std::fs::write(to, bytes).map_err(|e| bad(PDF, format!("{to}: {e}")))?;
+    if let Some(deck) = p.get("deck").and_then(Value::as_str).filter(|t| !t.is_empty()) {
+        deckcraft_engine::file_access::check_write(deck).map_err(|e| bad(PDF, e))?;
+        let bytes = deckcraft_engine::cmd::file::save_bytes(&book, "deckcraft")?;
+        std::fs::write(deck, bytes).map_err(|e| bad(PDF, format!("{deck}: {e}")))?;
+    }
+    let unset: Vec<Value> = report.unset.iter().map(|(source, reason)| json!({"source": source, "reason": reason})).collect();
+    let mut answer = json!({"path": to, "pages": report.pages, "slides": report.slides, "cited": report.cited, "unset": unset});
+    if let Some((source, reason)) = report.unset.first() {
+        answer["warning"] = json!(format!("{} formula(s) shown as source; first: ${source}$: {reason}", report.unset.len()));
+    }
+    Ok(answer)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn book_pdf(_: &mut Session, _: &Value) -> Result<Value> {
+    Err(bad(PDF, "the web build can't write files: export the book from the desktop app"))
 }

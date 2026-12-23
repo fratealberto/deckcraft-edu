@@ -8,6 +8,8 @@
 //!   elements use, at the same relative paths, so no path is rewritten (`edu.exportLessonFolder`).
 //! - [`html`] writes the lesson as one web page with the slides' pictures, the notes and the
 //!   elements' text (`edu.exportLessonHtml`, P6.2).
+//! - [`book`] lays the lesson out as a book of chapters on paper and writes it as PDF
+//!   (`edu.exportLessonPdf`, P6.3, D-082).
 //!
 //! ## Libraries used and why
 //! `deckcraft-engine` for the model and commands, `edu-core` to read element payloads,
@@ -25,6 +27,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
+pub mod book;
 mod command;
 pub mod folder;
 pub mod html;

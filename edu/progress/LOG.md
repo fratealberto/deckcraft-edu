@@ -1252,3 +1252,10 @@ Entry format:
   (placeholder picture); `edu.runOutput`/`edu.run` answer `figures`. UI: Edu tab ▸ Run ▸ Figure
   and the code block's context menu. Tests: placement unit test, edu-console it (two figures, the
   first in the inserted placeholder). Refs: F5g, UX32, D-084.
+
+## 2026-12-23 — P6.3 lesson as book PDF (D-082)
+- `edu-export/src/book.rs` + `edu.exportLessonPdf {path, paper?, orientation?, deck?}`; menu
+  Edu ▸ Import/Export ▸ Lesson as Book PDF…. Tried on the re-imported 2.03 (98 visible slides):
+  60 A4 pages in ~30 s (dev build); headings kept with their slide. Test in edu-app (cited element
+  right after its paragraph, slide picture before uncited notes, no page ends with a heading).
+  Limits: bookmark per page, no figure numbering, text not searchable (pictures). Refs: F10, P6.3, D-082.

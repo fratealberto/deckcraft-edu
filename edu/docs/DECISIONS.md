@@ -1240,3 +1240,13 @@ else below, else offset, always on the slide) and labelled `<first label>.k`. Fi
 run's count keep their last picture (deleting would lose the author's placement). `edu.insertFigure
 {id}` adds the block's next figure as a dashed placeholder (SVG + PNG) until a run fills it.
 `edu.runOutput` answers `figures` (all ids) beside `figure` (the first).
+
+**D-082 amendment · 2026-12-23 · P6.3 as built.** `edu-export::book` lays the lesson out in a
+presentation of its own (a second `Session`, paper-sized pages, 56 pt margins), with
+`edu.insertMarkdown` blocks measured by `edu-markdown` (so formulas work) and pictures (slide
+renders at 2 px/pt, copies of cited elements with their SVG), then writes it with upstream's
+`pdf::export` — no seam. Headings wait for the block they introduce, so none ends a page; a
+heading equal to the previous one is not repeated. Each page has a hidden title (the heading it
+continues), which upstream turns into the page's bookmark: a bookmark per page, not per heading,
+until a seam lets the export take an outline. Text is drawn as pictures (Edu Markdown), so only
+those words are not searchable in the PDF. Figure numbering per chapter is left for later.

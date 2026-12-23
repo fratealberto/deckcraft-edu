@@ -16,6 +16,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Requirement ID
   on the slide, in order: `fig#1`, then `fig#1.2`, `fig#1.3`… beside each other; the next run
   replaces them in place. **Figure** (Edu tab ▸ Run, or right-click a code block ▸ Insert Figure)
   adds an empty figure first, to place and size it before running.
+- **Lesson as Book PDF…** (Edu ▸ Import/Export): the lesson as chapters on A4 pages — a heading
+  per section and per slide, the speaker notes as text with formulas; a notes paragraph naming
+  an element (`code#1`, `fig#2`…) is followed by it, a slide whose notes name none shows its
+  picture first. A bookmark per page.
 ### Changed
 - **AsciiDoc Lesson as 16:9 Slides…**: wide slides for a wide screen, content centred and the
   background across, as reveal.js shows a lesson there.

@@ -318,6 +318,54 @@ fn a_lesson_has_chapters_from_sections_and_its_folder_holds_the_files_its_elemen
 }
 
 #[test]
+fn a_lesson_book_puts_a_cited_element_after_its_paragraph_and_a_slide_without_citations_before_its_notes() {
+    let mut s = session();
+    let dir = std::env::temp_dir().join(format!("edu-lesson-book-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let code = insert(&mut s, "print(1)\n");
+    let label = shape(&s, &code).name;
+    s.execute("slide.notes", &json!({"index": 0, "text": format!("First the idea.\n\nThen run {label} and look.")})).unwrap();
+    s.execute("slide.notes", &json!({"index": 1, "text": "Plain notes."})).unwrap();
+    let (pdf, deck) = (dir.join("book.pdf"), dir.join("book.deckcraft"));
+    let r = s.execute("edu.exportLessonPdf", &json!({"path": pdf.to_str().unwrap(), "deck": deck.to_str().unwrap()})).unwrap();
+    assert_eq!(r["cited"], 1, "{r}");
+    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF"));
+    let book = deckcraft_engine::cmd::file::read_presentation_file(deck.to_str().unwrap()).unwrap().doc;
+    // Every page's blocks top to bottom: (y, name, Markdown text).
+    let pages: Vec<Vec<(f64, String, String)>> = book
+        .slides
+        .iter()
+        .map(|p| {
+            let mut v: Vec<_> = p
+                .shapes
+                .iter()
+                .filter(|x| x.ph_type().is_none())
+                .map(|x| {
+                    let text =
+                        edu_core::element::read(x).ok().flatten().and_then(|e| e.data["text"].as_str().map(str::to_string)).unwrap_or_default();
+                    (x.xfrm.unwrap().y, x.name.clone(), text)
+                })
+                .collect();
+            v.sort_by(|a, b| a.0.total_cmp(&b.0));
+            v
+        })
+        .collect();
+    let flat: Vec<&(f64, String, String)> = pages.iter().flatten().collect();
+    let at = |f: &dyn Fn(&(f64, String, String)) -> bool| flat.iter().position(|b| f(b)).unwrap_or_else(|| panic!("{flat:?}"));
+    let cited = at(&|b| b.1 == label);
+    let paragraph = at(&|b| b.2.contains(&label));
+    assert_eq!(cited, paragraph + 1, "the element right after the paragraph naming it");
+    assert!(!flat.iter().any(|b| b.1 == "Slide 1"), "a slide whose notes cite shows no picture of itself");
+    let picture = at(&|b| b.1 == "Slide 2");
+    assert!(at(&|b| b.2.contains("Plain notes.")) > picture, "a slide's picture comes before its notes");
+    for page in &pages {
+        assert!(!page.last().is_some_and(|b| b.2.starts_with('#')), "no page ends with a heading: {page:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_lesson_web_page_shows_every_visible_slide_with_its_notes_code_and_formulas() {
     let mut s = session();
     let root = std::env::temp_dir().join(format!("edu-lesson-html-{}", std::process::id()));

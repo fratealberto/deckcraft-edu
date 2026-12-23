@@ -8,7 +8,8 @@
 //! - **Export**: the selected element's source, or its picture as SVG or PNG
 //!   (`edu.exportElement`, desktop), the presentation as PDF (upstream's export), and the
 //!   lesson folder: the saved deck and the files its elements use (`edu.exportLessonFolder`, desktop),
-//!   and the lesson as a web page (`edu.exportLessonHtml`, desktop).
+//!   the lesson as a web page (`edu.exportLessonHtml`, desktop) and as a book PDF
+//!   (`edu.exportLessonPdf`, desktop).
 //!
 //! ## Libraries used and why
 //! `craft` menus and its host files service, the one upstream's Open and Export use.
@@ -46,6 +47,7 @@ enum Action {
     },
     LessonFolder,
     LessonHtml,
+    LessonBook,
     /// `wide`: 16:9 slides (the lesson's canvas centred, its background across).
     Adoc {
         wide: bool,
@@ -130,6 +132,15 @@ pub(crate) fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
         }
         if item(ui, tl!("Lesson as Web Page…"), desktop && app.session.active().is_some()) {
             pick(ui, PickRequest::folder("edu.exportLessonHtml"), Action::LessonHtml);
+            cx.request_close();
+        }
+        if item(ui, tl!("Lesson as Book PDF…"), desktop && app.session.active().is_some()) {
+            let stem = app.session.active().map(|d| d.title()).unwrap_or_default();
+            let request = PickRequest::save("edu.exportLessonPdf")
+                .file_name(format!("{stem}.pdf"))
+                .suggested_extension("pdf".to_string())
+                .filter("PDF".to_string(), &["pdf"]);
+            pick(ui, request, Action::LessonBook);
             cx.request_close();
         }
     });
@@ -246,6 +257,15 @@ fn answer(app: &mut SlideApp, action: Action, picked: Picked, ctx: &egui::Contex
                 Err(e) => app.set_status(e),
             }
         }
+        (Picked::Saved { path, .. }, Action::LessonBook) => match app.run("edu.exportLessonPdf", json!({"path": path.to_string_lossy()})) {
+            Ok(r) => match r["warning"].as_str() {
+                Some(w) => app.set_status(w.to_string()),
+                None => {
+                    app.set_status(format!("{} {} ({} {})", tl!("Book written:"), r["path"].as_str().unwrap_or_default(), r["pages"], tl!("pages")))
+                }
+            },
+            Err(e) => app.set_status(e),
+        },
         (Picked::Paths(paths), Action::Adoc { wide }) => {
             let Some(path) = paths.first() else { return };
             match app.run("edu.importAsciidoc", json!({"path": path.to_string_lossy(), "aspect": aspect(wide)})) {
